@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rutina 5 Días Pedro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: gym logbook. Sticky day tabs, one card per exercise slot with a body map,
+   three options color-coded like competition plates (blue / yellow / green). */
+:root{
+  --bg:#ECEEF1; --surface:#FFFFFF; --sunk:#F4F5F7; --ink:#15191E; --muted:#5A636E; --line:#D6DBE1;
+  --accent:#C8242F; --accent-soft:rgba(200,36,47,.32);
+  --plate-m:#1F5FBF; --plate-d:#B07A00; --plate-a:#1E8A4C;
+  --body:#C9CFD7;
+  --f-display:"Saira Condensed","Arial Narrow",Impact,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101317; --surface:#181C22; --sunk:#1F242B; --ink:#E8EBEE; --muted:#9AA3AD; --line:#2B3139;
+  --accent:#EF5A5F; --accent-soft:rgba(239,90,95,.35);
+  --plate-m:#6AA2F2; --plate-d:#E6B23A; --plate-a:#45C47A; --body:#39404A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101317; --surface:#181C22; --sunk:#1F242B; --ink:#E8EBEE; --muted:#9AA3AD; --line:#2B3139;
+  --accent:#EF5A5F; --accent-soft:rgba(239,90,95,.35);
+  --plate-m:#6AA2F2; --plate-d:#E6B23A; --plate-a:#45C47A; --body:#39404A; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;margin:0}
+.wrap{max-width:860px;margin:0 auto;padding-inline:16px;padding-block:20px 56px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:.01em}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+header.top{display:grid;gap:14px;padding-block:8px 18px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(38px,8vw,58px);font-weight:800;line-height:.95;text-transform:uppercase}
+h1 span{color:var(--accent)}
+.lede{max-width:62ch;color:var(--muted);margin:0}
+
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:560px}
+.week div{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 4px;text-align:center;min-width:0}
+.week b{display:block;font-family:var(--f-mono);font-size:11px;color:var(--muted);font-weight:500}
+.week i{display:block;font-style:normal;font-family:var(--f-display);font-weight:700;font-size:14px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.week .rest i{color:var(--muted);font-weight:600}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;color:var(--muted);align-items:center}
+.plate{display:inline-block;width:12px;height:12px;border-radius:50%;border:3px solid currentColor;vertical-align:-1px;flex:none}
+.k-m{color:var(--plate-m)} .k-d{color:var(--plate-d)} .k-a{color:var(--plate-a)}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.orig{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);color:var(--muted);border-radius:4px;padding:1px 5px;white-space:nowrap}
+
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.tabrow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tabrow::-webkit-scrollbar{display:none}
+.tab{flex:none;font-family:var(--f-display);font-weight:700;font-size:16px;text-transform:uppercase;letter-spacing:.02em;
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+.tab small{font-family:var(--f-mono);font-weight:500;font-size:11px;color:var(--muted);margin-right:5px}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab[aria-selected="true"] small{color:var(--bg);opacity:.7}
+
+.dayhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 20px;padding-block:18px 14px}
+.dayhead h2{font-size:34px;font-weight:800;text-transform:uppercase;line-height:1}
+.dayhead p{margin:4px 0 0;color:var(--muted);max-width:56ch}
+.toggle{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
+.toggle input{accent-color:var(--accent);width:16px;height:16px}
+
+.slots{display:grid;gap:12px}
+.slot{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.slot-h{display:grid;grid-template-columns:92px 1fr;gap:14px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.map{width:92px;height:auto;display:block}
+.slot-h .num{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.slot-h h3{font-size:22px;font-weight:700;text-transform:uppercase;line-height:1.05}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-family:var(--f-mono);font-size:13px;font-variant-numeric:tabular-nums}
+.meta b{font-weight:600}
+.meta .lbl{color:var(--muted)}
+.note{margin-top:6px;font-size:13px;color:var(--accent)}
+
+.opts{display:grid}
+.opt{display:grid;grid-template-columns:22px 1fr auto;gap:4px 12px;padding:12px 14px;border-top:1px solid var(--line);align-items:start}
+.opt:first-child{border-top:0}
+.opt .plate{margin-top:5px}
+.opt .body{min-width:0}
+.opt .name{font-weight:600;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.opt .type{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.opt .tip{margin:2px 0 0;color:var(--muted);font-size:14px}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.links a{font-size:12.5px;text-decoration:none;border:1px solid var(--line);background:var(--sunk);border-radius:6px;padding:3px 9px;display:inline-flex;gap:5px;align-items:center}
+.links a:hover{border-color:var(--ink)}
+.links svg{width:12px;height:12px;flex:none}
+.pick{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;background:transparent;color:var(--muted);
+  border:1px solid var(--line);border-radius:6px;padding:5px 8px;cursor:pointer;white-space:nowrap}
+.opt.chosen{background:var(--sunk)}
+.opt.chosen .pick{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.compact .opt:not(.chosen){display:none}
+
+.cardio{margin-top:14px;padding:12px 14px;border:1px dashed var(--line);border-radius:10px;font-size:14px;color:var(--muted)}
+.cardio b{color:var(--ink)}
+
+/* Por músculo */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px}
+.mcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;align-content:start}
+.mtop{display:grid;grid-template-columns:80px 1fr;gap:12px;align-items:center}
+.mtop .map{width:80px}
+.mtop h3{font-size:22px;text-transform:uppercase}
+.bar{height:6px;background:var(--sunk);border-radius:3px;margin-top:6px;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:3px}
+.bar u{position:absolute;top:0;bottom:0;border-left:1px dashed var(--muted);text-decoration:none}
+.mcard ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.mcard li{display:grid;grid-template-columns:16px 1fr;gap:8px;font-size:14px;align-items:start}
+.mcard li .plate{width:10px;height:10px;border-width:2.5px;margin-top:5px}
+.mcard li a{text-decoration:none;border-bottom:1px solid var(--line)}
+.mcard li a:hover{border-color:var(--ink)}
+.days{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);margin-left:4px}
+
+/* Claves */
+.keys{display:grid;gap:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.panel h3{font-size:22px;text-transform:uppercase;margin-bottom:8px}
+.panel ol,.panel ul{margin:0;padding-left:20px;display:grid;gap:6px;max-width:68ch}
+.panel p{margin:0 0 8px;max-width:68ch}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.foot{margin-top:28px;font-size:12.5px;color:var(--muted);max-width:68ch}
+
+@media (max-width:520px){
+  .slot-h{grid-template-columns:72px 1fr;gap:10px}
+  .map{width:72px}
+  .opt{grid-template-columns:18px 1fr}
+  .opt .pick{grid-column:2;justify-self:start;margin-top:6px}
+  .week i{font-size:12px}
+}
+@media (prefers-reduced-motion:no-preference){.tab,.pick,.links a{transition:background .15s,border-color .15s,color .15s}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Torso · Pierna · Empuje · Tirón · Pierna</div>
+    <h1>Rutina <span>5 días</span></h1>
+    <p class="lede">Tu rutina con 3 opciones por ejercicio: máquina, mancuernas y una alternativa por si alguna te resulta incómoda. Objetivo: bajar grasa y ganar músculo. Toca <b>Usar</b> en la opción que prefieras y activa la vista compacta para ver solo tus elecciones en el gimnasio.</p>
+    <div class="week" aria-label="Semana tipo (opción A)">
+      <div><b>LUN</b><i>Torso</i></div><div><b>MAR</b><i>Pierna 1</i></div><div class="rest"><b>MIÉ</b><i>Libre</i></div>
+      <div><b>JUE</b><i>Empuje</i></div><div><b>VIE</b><i>Tirón</i></div><div><b>SÁB</b><i>Pierna 2</i></div><div class="rest"><b>DOM</b><i>Libre</i></div>
+    </div>
+    <div class="legend">
+      <span><i class="plate k-m"></i>Máquina / polea</span>
+      <span><i class="plate k-d"></i>Mancuernas</span>
+      <span><i class="plate k-a"></i>Alternativa</span>
+      <span><em class="orig">Original</em> estaba en tu guía</span>
+    </div>
+  </header>
+
+  <nav class="tabs"><div class="tabrow" role="tablist" id="tabs"></div></nav>
+  <main id="view"></main>
+
+  <p class="foot">Basado en tu guía de 5 días (inspirada en Jeff Nippard). Los botones Video e Imágenes abren una búsqueda con la técnica de cada ejercicio. Si tienes una lesión o condición médica, consulta antes con un profesional.</p>
+</div>
+
+<script>
+const MUSCLES = {
+  pecho:{n:'Pecho', f:['chestL','chestR']},
+  espalda:{n:'Espalda', b:['traps','latL','latR']},
+  hombro:{n:'Hombro frontal', f:['deltL','deltR']},
+  lateral:{n:'Hombro lateral', f:['deltL','deltR'], b:['deltL','deltR']},
+  posterior:{n:'Hombro posterior', b:['deltL','deltR']},
+  biceps:{n:'Bíceps', f:['armL','armR']},
+  triceps:{n:'Tríceps', b:['armL','armR']},
+  cuads:{n:'Cuádriceps', f:['thighL','thighR']},
+  isquios:{n:'Isquios', b:['thighL','thighR']},
+  gluteos:{n:'Glúteos', b:['gluteL','gluteR']},
+  gemelos:{n:'Gemelos', b:['legL','legR']},
+  abdomen:{n:'Abdomen', f:['abs']},
+  lumbar:{n:'Lumbar', b:['low']},
+  antebrazo:{n:'Antebrazo', f:['foreL','foreR']}
+};
+const TYPE = {m:'Máquina / polea', d:'Mancuernas', a:'Alternativa'};
+
+const DAYS = [
+ {id:'dia1', short:'Torso', name:'Torso (fuerza)', time:'65–80 min',
+  desc:'Pecho, espalda, hombros y brazos con pesos pesados. Nuevo: elevaciones laterales para trabajar el hombro lateral 2 veces por semana.',
+  cardio:'<b>Cardio:</b> 25–30 min de caminata inclinada después de las pesas.',
+  slots:[
+   {m:'pecho', sec:['triceps','hombro'], role:'Press horizontal', sets:'3 × 6–8', rest:'2–3 min', opts:[
+     {k:'m', n:'Press de pecho en máquina', t:'Ajusta el asiento para que las manijas queden a la altura del pecho medio. Codos a unos 45° del cuerpo.'},
+     {k:'d', n:'Press de banca con mancuernas', t:'Baja hasta sentir el estiramiento del pecho, con las muñecas encima de los codos. Si fallas, las sueltas a los lados.'},
+     {k:'a', n:'Press de banca con barra', o:1, t:'Omóplatos juntos, barra al pecho bajo. Solo: siempre con barras de seguridad y sin llegar al fallo.'}]},
+   {m:'espalda', sec:['posterior','biceps'], role:'Remo pesado', sets:'3 × 6–8', rest:'2–3 min', opts:[
+     {k:'m', n:'Remo en máquina con apoyo en el pecho', t:'El apoyo protege la zona lumbar. Lleva los codos atrás y aprieta la espalda 1 segundo.'},
+     {k:'d', n:'Remo con mancuerna a una mano', t:'Mano y rodilla en el banco, espalda plana. Tira la mancuerna hacia la cadera.'},
+     {k:'a', n:'Remo con barra', o:1, t:'Espalda recta e inclinada, barra hacia el ombligo. Si te molesta la espalda baja, usa la máquina.'}]},
+   {m:'hombro', sec:['lateral','triceps'], role:'Press vertical', sets:'3 × 8–10', rest:'2 min', opts:[
+     {k:'m', n:'Press de hombro en máquina', t:'Trayectoria guiada: buena opción para empujar pesado sin preocuparte del equilibrio.'},
+     {k:'d', n:'Press militar sentado con mancuernas', o:1, t:'Respaldo casi vertical. Baja hasta la altura de las orejas.'},
+     {k:'a', n:'Landmine press (barra apoyada en esquina)', t:'Empuje en diagonal, más amable con el hombro. Ideal si el press por encima de la cabeza te molesta.'}]},
+   {m:'espalda', sec:['biceps'], role:'Tirón vertical', sets:'3 × 10–12', rest:'1,5–2 min', opts:[
+     {k:'m', n:'Jalón al pecho', o:1, t:'Estira completo arriba. Lleva los codos hacia las costillas, sin balancear el torso.'},
+     {k:'d', n:'Pullover con mancuerna en banco', t:'Brazos casi rectos, baja la mancuerna detrás de la cabeza hasta sentir el dorsal estirado.'},
+     {k:'a', n:'Dominadas asistidas', t:'Con máquina asistida o banda elástica. Cuelga completamente estirado en cada repetición.'}]},
+   {m:'lateral', role:'Elevación lateral', sets:'3 × 12–15', rest:'1 min', isNew:'Nuevo', opts:[
+     {k:'m', n:'Elevaciones laterales en máquina', t:'Codos apoyados en las almohadillas. Sube hasta la altura de los hombros.'},
+     {k:'d', n:'Elevaciones laterales con mancuernas', t:'Torso un poco inclinado hacia delante, sin impulso. Peso ligero, técnica estricta.'},
+     {k:'a', n:'Elevación lateral en polea a una mano', t:'La polea mantiene la tensión abajo, donde la mancuerna no la tiene.'}]},
+   {m:'biceps', sec:['antebrazo'], role:'Curl', sets:'2 × 10–12', rest:'1 min', ss:'Superserie con el siguiente', opts:[
+     {k:'m', n:'Curl en máquina predicador (Scott)', t:'El apoyo evita balancear el cuerpo. Baja hasta casi estirar el brazo.'},
+     {k:'d', n:'Curl con mancuernas alterno', t:'Gira la palma hacia arriba al subir. Codos quietos a los lados.'},
+     {k:'a', n:'Curl con barra Z', o:1, t:'Agarre más cómodo para las muñecas que la barra recta. Sin balanceo.'}]},
+   {m:'triceps', role:'Extensión', sets:'2 × 10–12', rest:'1 min', opts:[
+     {k:'m', n:'Extensión de tríceps en polea', o:1, t:'Codos pegados al cuerpo. Estira el brazo por completo abajo.'},
+     {k:'d', n:'Extensión acostado con mancuernas', t:'En banco plano, baja las mancuernas junto a la cabeza doblando solo el codo.'},
+     {k:'a', n:'Fondos entre bancos', t:'Peso corporal. Si te molesta el hombro, baja menos o vuelve a la polea.'}]}
+  ]},
+ {id:'dia2', short:'Pierna 1', name:'Pierna 1 (cuádriceps)', time:'60–75 min',
+  desc:'Parte delantera del muslo, isquios, gemelos y abdomen.',
+  cardio:'<b>Cardio:</b> opcional y suave, 15–20 min sin mucha inclinación.',
+  slots:[
+   {m:'cuads', sec:['gluteos'], role:'Sentadilla', sets:'3 × 6–8', rest:'2–3 min', opts:[
+     {k:'m', n:'Sentadilla hack en máquina', t:'Pies a media plataforma. Baja hasta que el muslo quede al menos paralelo.'},
+     {k:'d', n:'Sentadilla goblet con mancuerna', t:'Mancuerna pegada al pecho, torso erguido. Buena para aprender la técnica.'},
+     {k:'a', n:'Sentadilla trasera con barra', o:1, t:'Barras de seguridad del rack a la altura correcta. Solo: máximo RPE 8.'}]},
+   {m:'isquios', sec:['gluteos','lumbar'], role:'Bisagra de cadera', sets:'3 × 8–10', rest:'2 min', opts:[
+     {k:'m', n:'Hiperextensiones en banco a 45°', t:'Espalda neutra, el movimiento sale de la cadera. Sujeta un disco si se hace fácil.'},
+     {k:'d', n:'Peso muerto rumano con mancuernas', t:'Cadera hacia atrás, mancuernas rozando los muslos. Para cuando sientas el estiramiento.'},
+     {k:'a', n:'Peso muerto rumano con barra', o:1, t:'Rodillas apenas flexionadas, espalda recta. Más carga, más exigencia técnica.'}]},
+   {m:'cuads', sec:['gluteos'], role:'Prensa', sets:'2 × 10–12', rest:'2 min', opts:[
+     {k:'m', n:'Prensa de piernas', o:1, t:'Baja hasta donde la espalda baja no se despegue del respaldo.'},
+     {k:'d', n:'Sentadilla búlgara con mancuernas', t:'Pie de atrás sobre el banco. El peso va en la pierna de delante.'},
+     {k:'a', n:'Step-up al cajón', t:'Sube empujando con el talón de la pierna de arriba. Puedes sumar mancuernas.'}]},
+   {m:'isquios', role:'Curl femoral', sets:'3 × 10–12', rest:'1,5 min', opts:[
+     {k:'m', n:'Curl femoral sentado', o:1, t:'Inclínate un poco hacia delante para estirar más los isquios.'},
+     {k:'d', n:'Curl femoral acostado con mancuerna', t:'Boca abajo en banco, mancuerna sujeta entre los pies. Baja lento.'},
+     {k:'a', n:'Curl nórdico asistido', t:'Un compañero sujeta tus tobillos. Baja lo más lento posible y empújate con las manos para volver.'}]},
+   {m:'gemelos', role:'Gemelos de pie', sets:'3 × 10–15', rest:'1 min', opts:[
+     {k:'m', n:'Gemelos de pie en máquina', o:1, t:'Pausa de 1–2 segundos abajo, estirado.'},
+     {k:'d', n:'Gemelos a una pierna en escalón', t:'Mancuerna en una mano, la otra se apoya. Talón por debajo del escalón.'},
+     {k:'a', n:'Gemelos en prensa', t:'Solo la punta del pie en la plataforma. Rango completo.'}]},
+   {m:'abdomen', role:'Flexión de tronco', sets:'2 × 10–15', rest:'1 min', opts:[
+     {k:'m', n:'Crunch en polea alta de rodillas', o:1, t:'Enrolla la columna llevando el pecho hacia la pelvis. No tires con los brazos.'},
+     {k:'d', n:'Crunch en el suelo con mancuerna', t:'Mancuerna sobre el pecho. Sube despacio y baja controlado.'},
+     {k:'a', n:'Dead bug', t:'Peso corporal y muy cuidadoso con la espalda baja: la zona lumbar pegada al suelo.'}]}
+  ]},
+ {id:'dia3', short:'Empuje', name:'Empuje', time:'60–70 min',
+  desc:'Pecho, hombros y tríceps. Elevaciones laterales bajan de 4 a 3 series porque ahora también están el Día 1.',
+  cardio:'<b>Cardio:</b> 25–30 min de caminata inclinada después de las pesas.',
+  slots:[
+   {m:'pecho', sec:['hombro','triceps'], role:'Press inclinado', sets:'3 × 8–10', rest:'2 min', opts:[
+     {k:'m', n:'Press inclinado en máquina', t:'Trabaja la parte alta del pecho con trayectoria guiada.'},
+     {k:'d', n:'Press inclinado con mancuernas', o:1, t:'Banco a 30–45°. Baja hasta sentir el estiramiento del pecho.'},
+     {k:'a', n:'Press inclinado en máquina Smith', t:'Barra guiada: segura para entrenar solo. Baja a la parte alta del pecho.'}]},
+   {m:'pecho', sec:['triceps'], role:'Press plano', sets:'2 × 8–12', rest:'2 min', opts:[
+     {k:'m', n:'Press de pecho en máquina', o:1, t:'Empuja hasta casi extender los codos, sin bloquear de golpe.'},
+     {k:'d', n:'Press plano con mancuernas', t:'Agarre neutro (palmas enfrentadas) si te molestan los hombros.'},
+     {k:'a', n:'Fondos asistidos en paralelas', t:'Torso inclinado hacia delante para cargar el pecho. Si te molesta el hombro, elige otra opción.'}]},
+   {m:'pecho', role:'Aperturas', sets:'2 × 12–15', rest:'1–1,5 min', opts:[
+     {k:'m', n:'Aperturas en máquina (pec deck)', t:'Abre hasta sentir el pecho estirado, cierra sin chocar las manijas.'},
+     {k:'d', n:'Aperturas con mancuernas en banco', t:'Codos ligeramente flexionados y fijos. Peso moderado.'},
+     {k:'a', n:'Cruces en polea', o:1, t:'Un paso adelante, abre bien para estirar y cruza abajo.'}]},
+   {m:'lateral', role:'Elevación lateral', sets:'3 × 12–15', rest:'1 min', isNew:'4 → 3 series', opts:[
+     {k:'m', n:'Elevaciones laterales en máquina', t:'Codos en las almohadillas. Sube hasta la altura de los hombros.'},
+     {k:'d', n:'Elevaciones laterales con mancuernas', o:1, t:'Sin impulso. Si llegas a 15 limpias, sube al siguiente par.'},
+     {k:'a', n:'Elevación lateral en polea a una mano', t:'Polea baja, cable por delante del cuerpo. Tensión constante.'}]},
+   {m:'triceps', role:'Extensión tras nuca', sets:'3 × 10–12', rest:'1–1,5 min', opts:[
+     {k:'m', n:'Extensión de tríceps tras nuca en polea', o:1, t:'De espaldas a la polea, con cuerda. Trabaja el tríceps estirado: muy efectivo.'},
+     {k:'d', n:'Extensión tras nuca con mancuerna a dos manos', t:'Sentado con respaldo. Baja la mancuerna detrás de la cabeza con codos apuntando arriba.'},
+     {k:'a', n:'Press francés con barra Z', t:'Acostado, baja la barra hacia la frente o justo detrás de la cabeza.'}]}
+  ]},
+ {id:'dia4', short:'Tirón', name:'Tirón', time:'60–70 min',
+  desc:'Espalda, parte trasera del hombro y bíceps.',
+  cardio:'<b>Cardio:</b> 25–30 min de caminata inclinada después de las pesas.',
+  slots:[
+   {m:'espalda', sec:['biceps'], role:'Tirón vertical', sets:'3 × 8–12', rest:'2 min', opts:[
+     {k:'m', n:'Jalón con agarre neutro', o:1, t:'Palmas enfrentadas. Cuelga completamente estirado en cada repetición.'},
+     {k:'d', n:'Pullover con mancuerna en banco', t:'Brazos casi rectos, estira el dorsal detrás de la cabeza.'},
+     {k:'a', n:'Dominadas asistidas', o:1, t:'Máquina asistida o banda. Baja hasta estirar los brazos por completo.'}]},
+   {m:'espalda', sec:['posterior','biceps'], role:'Remo con apoyo', sets:'3 × 8–10', rest:'2 min', opts:[
+     {k:'m', n:'Remo en máquina con apoyo en el pecho', t:'Sin despegar el pecho del apoyo. Aprieta la espalda 1 segundo.'},
+     {k:'d', n:'Remo con mancuernas en banco inclinado', o:1, t:'Boca abajo en banco a 30–45°. Tira con los codos hacia atrás.'},
+     {k:'a', n:'Remo en T (T-bar)', t:'Con apoyo de pecho si tu gimnasio lo tiene. Espalda neutra.'}]},
+   {m:'espalda', sec:['biceps'], role:'Remo en polea', sets:'2 × 10–12', rest:'1,5–2 min', opts:[
+     {k:'m', n:'Remo en polea baja', o:1, t:'Deja que los hombros se estiren hacia delante al volver, luego tira.'},
+     {k:'d', n:'Remo con mancuerna a una mano', t:'Tira hacia la cadera. Estira bien abajo.'},
+     {k:'a', n:'Remo invertido en máquina Smith', t:'Peso corporal. Cuanto más horizontal el cuerpo, más difícil.'}]},
+   {m:'posterior', sec:['espalda'], role:'Hombro posterior', sets:'3 × 12–15', rest:'1 min', opts:[
+     {k:'m', n:'Pájaros en máquina (reverse pec deck)', t:'Sentado de frente al respaldo. Abre los brazos hacia atrás sin encoger hombros.'},
+     {k:'d', n:'Pájaros con mancuernas inclinado', t:'Torso inclinado o apoyado en banco. Peso muy ligero.'},
+     {k:'a', n:'Face pull en polea', o:1, t:'Cuerda a la altura de la cara, separa las manos al tirar. Clave para la postura.'}]},
+   {m:'biceps', role:'Curl con bíceps estirado', sets:'3 × 10–12', rest:'1–1,5 min', opts:[
+     {k:'m', n:'Curl en polea baja de espaldas (Bayesian)', t:'De espaldas a la polea, brazo detrás del cuerpo. Mucho estiramiento.'},
+     {k:'d', n:'Curl en banco inclinado con mancuernas', o:1, t:'Brazos colgando detrás del cuerpo = bíceps estirado.'},
+     {k:'a', n:'Curl con barra Z', t:'Más sencillo de cargar. Codos quietos, sin balanceo.'}]},
+   {m:'biceps', sec:['antebrazo'], role:'Curl martillo', sets:'2 × 10–12', rest:'1 min', opts:[
+     {k:'m', n:'Curl martillo en polea con cuerda', t:'Palmas enfrentadas, codos pegados.'},
+     {k:'d', n:'Curl martillo con mancuernas', o:1, t:'Palmas mirándose entre sí. Trabaja también el antebrazo.'},
+     {k:'a', n:'Curl invertido con barra Z', t:'Agarre con palmas hacia abajo. Útil si te molestan las muñecas en otros curls.'}]}
+  ]},
+ {id:'dia5', short:'Pierna 2', name:'Pierna 2 (glúteo e isquios)', time:'60–75 min',
+  desc:'Glúteos, parte trasera del muslo, cuádriceps, gemelos y abdomen.',
+  cardio:'<b>Cardio:</b> opcional y suave. El domingo, caminata libre de 30 min ayuda a recuperar.',
+  slots:[
+   {m:'cuads', sec:['gluteos'], role:'Unilateral / hack', sets:'3 × 8–10', rest:'2 min', opts:[
+     {k:'m', n:'Sentadilla hack en máquina', o:1, t:'Pies un poco más altos que el Día 2 para cargar más el glúteo.'},
+     {k:'d', n:'Sentadilla búlgara con mancuernas', o:1, t:'Peso en la pierna de delante; torso un poco inclinado = más glúteo.'},
+     {k:'a', n:'Zancada inversa', t:'Paso hacia atrás, rodilla de atrás casi al suelo. Más amable con las rodillas que la zancada hacia delante.'}]},
+   {m:'gluteos', sec:['isquios'], role:'Empuje de cadera', sets:'3 × 8–10', rest:'2 min', opts:[
+     {k:'m', n:'Hip thrust en máquina', t:'Si tu gimnasio la tiene, es la más cómoda de montar. Aprieta 1 s arriba.'},
+     {k:'d', n:'Hip thrust con mancuerna', t:'Mancuerna sobre la cadera, espalda alta en el banco. Mentón hacia el pecho.'},
+     {k:'a', n:'Hip thrust con barra', o:1, t:'Usa una almohadilla en la barra. Aprieta glúteos 1 segundo arriba.'}]},
+   {m:'cuads', role:'Extensión de cuádriceps', sets:'3 × 10–15', rest:'1–1,5 min', opts:[
+     {k:'m', n:'Extensión de cuádriceps en máquina', o:1, t:'Reclina el respaldo si puedes: más estiramiento.'},
+     {k:'d', n:'Sentadilla goblet con talones elevados', t:'Talones sobre un disco, torso erguido. Enfoca el cuádriceps.'},
+     {k:'a', n:'Sentadilla sissy asistida', t:'Sujétate de un poste y lleva las rodillas hacia delante. Peso corporal.'}]},
+   {m:'isquios', role:'Curl femoral', sets:'3 × 10–12', rest:'1,5 min', opts:[
+     {k:'m', n:'Curl femoral acostado', o:1, t:'Cadera pegada al banco. Baja lento y controlado.'},
+     {k:'d', n:'Peso muerto rumano a una pierna', t:'Mancuerna en la mano contraria a la pierna de apoyo. Equilibrio y estiramiento.'},
+     {k:'a', n:'Curl femoral con fitball', t:'Boca arriba, talones sobre la pelota, cadera elevada. Acerca la pelota hacia ti.'}]},
+   {m:'gemelos', role:'Gemelos sentado', sets:'3 × 12–15', rest:'1 min', opts:[
+     {k:'m', n:'Gemelos sentado en máquina', o:1, t:'Pausa abajo, estirado. Trabaja el sóleo.'},
+     {k:'d', n:'Gemelos sentado con mancuernas', t:'Mancuernas sobre las rodillas, puntas en un disco o escalón.'},
+     {k:'a', n:'Gemelos en prensa', t:'Solo la punta del pie en la plataforma. Rango completo.'}]},
+   {m:'abdomen', role:'Elevación de piernas', sets:'2 × 10–15', rest:'1 min', opts:[
+     {k:'m', n:'Elevaciones de piernas en silla romana', t:'Antebrazos apoyados. Sube la pelvis, no solo las piernas.'},
+     {k:'d', n:'Crunch en banco declinado con mancuerna', t:'Mancuerna o disco en el pecho. Baja controlado.'},
+     {k:'a', n:'Elevaciones de piernas colgado', o:1, t:'Sin balanceo. Si es difícil, empieza con rodillas dobladas.'}]}
+  ]}
+];
+
+/* ---------- helpers ---------- */
+const store = {
+  get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const yt = q => 'https://www.youtube.com/results?search_query='+encodeURIComponent(q+' técnica correcta');
+const img = q => 'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q+' ejercicio');
+const ICON_PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 2l7 4-7 4z" fill="currentColor"/></svg>';
+const ICON_IMG = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="2" width="10" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 9l2.5-3 2 2 1.2-1.3L10 9z" fill="currentColor"/></svg>';
+
+/* Body map: front figure at x=30, back figure at x=90 */
+function bodyMap(primary, secondary){
+  const pf = new Set(), pb = new Set(), sf = new Set(), sb = new Set();
+  (MUSCLES[primary].f||[]).forEach(p=>pf.add(p)); (MUSCLES[primary].b||[]).forEach(p=>pb.add(p));
+  (secondary||[]).forEach(m=>{(MUSCLES[m].f||[]).forEach(p=>sf.add(p));(MUSCLES[m].b||[]).forEach(p=>sb.add(p))});
+  const fill = (id,P,S)=> P.has(id)?'var(--accent)':(S.has(id)?'var(--accent-soft)':'var(--body)');
+  const fig = (cx, view)=>{
+    const P = view==='f'?pf:pb, S = view==='f'?sf:sb;
+    const r = (id,x,y,w,h,rx)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill(id,P,S)}" stroke="var(--surface)" stroke-width="1.1"/>`;
+    let g = `<circle cx="${cx}" cy="8" r="6" fill="var(--body)"/>`+
+      `<rect x="${cx-3}" y="12" width="6" height="6" fill="var(--body)"/>`+
+      `<rect x="${cx-13}" y="17" width="26" height="35" rx="5" fill="var(--body)"/>`;
+    // arms
+    g += r('armL',cx-21,24,6,16,3)+r('armR',cx+15,24,6,16,3)+r('foreL',cx-22,41,5.5,15,2.5)+r('foreR',cx+16.5,41,5.5,15,2.5);
+    g += `<circle cx="${cx-15}" cy="22" r="5" fill="${fill('deltL',P,S)}" stroke="var(--surface)" stroke-width="1.1"/>`+
+         `<circle cx="${cx+15}" cy="22" r="5" fill="${fill('deltR',P,S)}" stroke="var(--surface)" stroke-width="1.1"/>`;
+    if(view==='f'){
+      g += r('chestL',cx-12,18,11.5,12,3)+r('chestR',cx+0.5,18,11.5,12,3)+r('abs',cx-7.5,31,15,20,3)+
+           r('hips',cx-12,51,24,9,3)+r('thighL',cx-12,60,11.5,25,4)+r('thighR',cx+0.5,60,11.5,25,4)+
+           r('legL',cx-10.5,86,8.5,22,3)+r('legR',cx+2,86,8.5,22,3);
+    } else {
+      g += r('traps',cx-8,17,16,10,3)+r('latL',cx-12.5,27,12,16,4)+r('latR',cx+0.5,27,12,16,4)+r('low',cx-9,43.5,18,8,2)+
+           r('gluteL',cx-12,51.5,11.5,11,5)+r('gluteR',cx+0.5,51.5,11.5,11,5)+
+           r('thighL',cx-12,63,11.5,22,4)+r('thighR',cx+0.5,63,11.5,22,4)+
+           r('legL',cx-10.5,86,8.5,22,4)+r('legR',cx+2,86,8.5,22,4);
+    }
+    return g;
+  };
+  return `<svg class="map" viewBox="0 0 120 118" role="img" aria-label="Músculo trabajado: ${esc(MUSCLES[primary].n)}">`+
+    fig(30,'f')+fig(90,'b')+
+    `<text x="30" y="116" text-anchor="middle" font-size="7" font-family="IBM Plex Mono, monospace" fill="var(--muted)">FRENTE</text>`+
+    `<text x="90" y="116" text-anchor="middle" font-size="7" font-family="IBM Plex Mono, monospace" fill="var(--muted)">ESPALDA</text></svg>`;
+}
+
+const choices = store.get('rutina-choices', {});
+let compact = store.get('rutina-compact', false);
+function chosenIdx(dayId, i, slot){
+  const k = dayId+'-'+i;
+  if (k in choices) return choices[k];
+  const o = slot.opts.findIndex(x=>x.o); return o<0?0:o;
+}
+
+/* ---------- views ---------- */
+function renderDay(day){
+  const slots = day.slots.map((s,i)=>{
+    const ci = chosenIdx(day.id,i,s);
+    const opts = s.opts.map((o,j)=>`
+      <div class="opt${j===ci?' chosen':''}">
+        <i class="plate k-${o.k}"></i>
+        <div class="body">
+          <div class="name">${esc(o.n)} ${o.o?'<em class="orig">Original</em>':''}</div>
+          <div class="type k-${o.k}">${TYPE[o.k]}</div>
+          <p class="tip">${esc(o.t)}</p>
+          <div class="links">
+            <a href="${yt(o.n)}" target="_blank" rel="noopener">${ICON_PLAY}Video</a>
+            <a href="${img(o.n)}" target="_blank" rel="noopener">${ICON_IMG}Imágenes</a>
+          </div>
+        </div>
+        <button class="pick" data-k="${day.id}-${i}" data-j="${j}">${j===ci?'✓ En uso':'Usar'}</button>
+      </div>`).join('');
+    const sec = (s.sec||[]).map(m=>MUSCLES[m].n).join(', ');
+    return `<article class="slot">
+      <div class="slot-h">
+        ${bodyMap(s.m, s.sec)}
+        <div>
+          <div class="num">Ejercicio ${i+1} · ${esc(MUSCLES[s.m].n)}${sec?` <span style="opacity:.75">(+ ${esc(sec)})</span>`:''}</div>
+          <h3>${esc(s.role)}</h3>
+          <div class="meta"><span><span class="lbl">Series</span> <b>${s.sets}</b></span><span><span class="lbl">Descanso</span> <b>${s.rest}</b></span></div>
+          ${s.isNew?`<div class="note">${esc(s.isNew)}</div>`:''}
+          ${s.ss?`<div class="note">${esc(s.ss)}</div>`:''}
+        </div>
+      </div>
+      <div class="opts">${opts}</div>
+    </article>`;
+  }).join('');
+  return `<section class="dayhead">
+      <div><h2>${esc(day.name)}</h2><p>${esc(day.desc)} <span class="days">≈ ${day.time}</span></p></div>
+      <label class="toggle" for="compact"><input type="checkbox" id="compact" ${compact?'checked':''}>Ver solo mis elecciones</label>
+    </section>
+    <div class="slots${compact?' compact':''}" id="slots">${slots}</div>
+    <div class="cardio">${day.cardio}</div>`;
+}
+
+function parseSets(s){return parseInt(s,10)||0}
+function renderMuscles(){
+  const order = ['pecho','espalda','hombro','lateral','posterior','biceps','triceps','cuads','isquios','gluteos','gemelos','abdomen'];
+  const cards = order.map(m=>{
+    let sets = 0; const days = new Set(); const seen = new Map();
+    DAYS.forEach((d,di)=>d.slots.forEach(s=>{
+      if(s.m!==m) return;
+      sets += parseSets(s.sets); days.add(di+1);
+      s.opts.forEach(o=>{ if(!seen.has(o.n)) seen.set(o.n,{o,days:new Set()}); seen.get(o.n).days.add(di+1); });
+    }));
+    const indirect = DAYS.flatMap(d=>d.slots).filter(s=>(s.sec||[]).includes(m)).reduce((a,s)=>a+parseSets(s.sets),0);
+    const items = ['m','d','a'].flatMap(k=>[...seen.values()].filter(x=>x.o.k===k)).map(x=>
+      `<li><i class="plate k-${x.o.k}"></i><span><a href="${yt(x.o.n)}" target="_blank" rel="noopener">${esc(x.o.n)}</a>${x.o.o?' <em class="orig">Original</em>':''}<span class="days">Día ${[...x.days].join(', ')}</span></span></li>`).join('');
+    const pct = Math.min(100, sets/20*100);
+    const indirectTxt = indirect ? ` · +${indirect} indirectas` : '';
+    const directTxt = sets ? `${sets} series directas/semana${indirectTxt}` : `Solo trabajo indirecto: ${indirect} series/semana`;
+    return `<div class="mcard">
+      <div class="mtop">${bodyMap(m)}<div><h3>${MUSCLES[m].n}</h3>
+        <div class="meta"><span>${directTxt}</span></div>
+        <div class="bar" title="Rango recomendado: 10–20 series"><i style="width:${pct}%"></i><u style="left:50%"></u></div></div></div>
+      ${items?`<ul>${items}</ul>`:'<p class="tip">Se trabaja con los press del pecho y del hombro.</p>'}
+    </div>`;
+  }).join('');
+  return `<section class="dayhead"><div><h2>Por músculo</h2><p>Todas las opciones de cada músculo en un solo lugar. La barra muestra las series directas por semana; la línea marca 10, el mínimo recomendado (el máximo útil ronda 20).</p></div></section>
+    <div class="mgrid">${cards}</div>`;
+}
+
+function renderKeys(){
+  return `<section class="dayhead"><div><h2>Claves del plan</h2><p>Qué cambió respecto a tu guía y qué hace falta para bajar grasa mientras ganas músculo.</p></div></section>
+  <div class="keys">
+    <div class="panel"><h3>Qué cambié</h3><ul>
+      <li>Cada ejercicio tiene 3 opciones: máquina, mancuernas y una alternativa pensada por si las otras te resultan incómodas. La de tu guía va marcada como <em class="orig">Original</em>.</li>
+      <li>Añadí <b>elevaciones laterales al Día 1</b> (3 series). Antes el hombro lateral se entrenaba solo una vez por semana; ahora son dos, que es lo que pide la regla 7 de tu guía.</li>
+      <li>Las elevaciones laterales del Día 3 bajan de 4 a 3 series para no alargar la sesión: quedan 6 series semanales.</li>
+      <li>Bíceps y tríceps del Día 1 van en <b>superserie</b> (una serie de cada uno, 1 min de descanso). Ahorras unos 5 minutos.</li>
+      <li>Más opciones con apoyo de pecho o máquina guiada para los días en que entrenes solo o la espalda baja esté cargada.</li>
+    </ul></div>
+
+    <div class="panel"><h3>Bajar grasa y ganar músculo a la vez</h3>
+      <p>Se llama recomposición. Funciona mejor en los primeros meses de entrenamiento serio y depende más de la cocina y el sueño que de la rutina.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Qué</th><th>Objetivo</th><th>Por qué</th></tr></thead>
+        <tbody>
+          <tr><td>Calorías</td><td>300–500 kcal por debajo de mantenimiento</td><td>Un déficit pequeño quema grasa sin frenar la ganancia de fuerza.</td></tr>
+          <tr><td>Ritmo de bajada</td><td>0,5–1 % del peso por semana</td><td>Si bajas más rápido, pierdes músculo junto con la grasa.</td></tr>
+          <tr><td>Proteína</td><td>1,6–2,2 g por kg al día, en 3–5 comidas</td><td>Es lo que más protege el músculo en déficit.</td></tr>
+          <tr><td>Pesas</td><td>Sigue intentando subir peso o repeticiones</td><td>La señal de mantener músculo es seguir entrenando pesado, no hacer más series.</td></tr>
+          <tr><td>Cardio</td><td>Caminata inclinada 25–30 min, 4–5 veces</td><td>Suma gasto calórico sin cansar las piernas como el HIIT.</td></tr>
+          <tr><td>Pasos</td><td>8.000–10.000 al día</td><td>La forma más sencilla de gastar más sin afectar la recuperación.</td></tr>
+          <tr><td>Sueño</td><td>7–9 horas</td><td>Con poco sueño, en déficit se pierde más músculo.</td></tr>
+        </tbody></table></div>
+    </div>
+
+    <div class="panel"><h3>Cómo saber si funciona</h3><ol>
+      <li>Pésate 3–4 mañanas por semana en ayunas y compara el <b>promedio semanal</b>, no el día a día.</li>
+      <li>Mide la cintura a la altura del ombligo cada 2 semanas. Si baja la cintura y suben tus pesos en el gimnasio, vas bien aunque la báscula se mueva poco.</li>
+      <li>Si tu fuerza cae 2–3 semanas seguidas, el déficit es demasiado grande: suma unas 150–200 kcal.</li>
+      <li>Si en 3 semanas ni el peso ni la cintura bajan, resta unas 150–200 kcal o suma 2.000 pasos al día.</li>
+    </ol></div>
+
+    <div class="panel"><h3>Cómo usar las 3 opciones</h3><ul>
+      <li>Elige una opción por ejercicio y mantenla al menos 6–8 semanas para poder medir el progreso.</li>
+      <li>Si la máquina está ocupada, usa otra opción ese día y anótalo; el peso no es comparable entre opciones.</li>
+      <li>Si un ejercicio te causa dolor en la articulación (no muscular), cambia a la alternativa. Si sigue, consulta a un profesional.</li>
+      <li>Progresión: cuando completes el número alto de repeticiones en todas las series, sube el peso lo mínimo posible y vuelve al número bajo.</li>
+    </ul></div>
+  </div>`;
+}
+
+/* ---------- tabs & state ---------- */
+const TABS = [...DAYS.map((d,i)=>({id:d.id, label:d.short, pre:'D'+(i+1)})), {id:'musculos',label:'Por músculo'}, {id:'claves',label:'Claves'}];
+const valid = new Set(TABS.map(t=>t.id));
+let current = (location.hash||'').slice(1);
+if(!valid.has(current)) current = store.get('rutina-tab','dia1');
+if(!valid.has(current)) current = 'dia1';
+
+function render(){
+  document.getElementById('tabs').innerHTML = TABS.map(t=>
+    `<button class="tab" role="tab" id="tab-${t.id}" aria-selected="${t.id===current}" data-t="${t.id}">${t.pre?`<small>${t.pre}</small>`:''}${t.label}</button>`).join('');
+  const v = document.getElementById('view');
+  const day = DAYS.find(d=>d.id===current);
+  v.innerHTML = day ? renderDay(day) : current==='musculos' ? renderMuscles() : renderKeys();
+}
+document.addEventListener('click', e=>{
+  const t = e.target.closest('.tab');
+  if(t){ current = t.dataset.t; store.set('rutina-tab',current); try{history.replaceState(null,'','#'+current)}catch(_){}; render(); window.scrollTo({top:0}); t.scrollIntoView?.({inline:'center',block:'nearest'}); return; }
+  const p = e.target.closest('.pick');
+  if(p){ choices[p.dataset.k] = +p.dataset.j; store.set('rutina-choices',choices);
+    const y = window.scrollY; render(); window.scrollTo({top:y}); }
+});
+document.addEventListener('change', e=>{
+  if(e.target.id==='compact'){ compact = e.target.checked; store.set('rutina-compact',compact);
+    document.getElementById('slots')?.classList.toggle('compact',compact); }
+});
+render();
+</script>
+
+</body>
+</html>
