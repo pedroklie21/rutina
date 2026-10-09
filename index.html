@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rutina 5 Días Pedro</title>
+<title>Rutina 5 Días</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
 /* Layout: gym logbook. Sticky day tabs, one card per exercise slot with a body map,
-   three options color-coded like competition plates (blue / yellow / green). */
+   three options color-coded like competition plates (blue / yellow / green).
+   v1.2: a log strip under each exercise (weight × reps per set) and a Progress tab. */
 :root{
   --bg:#ECEEF1; --surface:#FFFFFF; --sunk:#F4F5F7; --ink:#15191E; --muted:#5A636E; --line:#D6DBE1;
   --accent:#C8242F; --accent-soft:rgba(200,36,47,.32);
@@ -100,6 +101,91 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:v
 .cardio{margin-top:14px;padding:12px 14px;border:1px dashed var(--line);border-radius:10px;font-size:14px;color:var(--muted)}
 .cardio b{color:var(--ink)}
 
+/* Controles comunes (v1.2) */
+.field{font:16px/1.3 var(--f-body);color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:40px;min-width:0;width:100%}
+.field:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.btn{font-family:var(--f-mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink);background:var(--surface);
+  border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.quiet{color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.frow{display:flex;gap:8px;align-items:stretch}
+.flabel{display:grid;gap:4px;font-size:13px;color:var(--muted);margin-top:10px}
+.small{font-size:13px;color:var(--muted)}
+
+/* Barra de sesión */
+.sessionbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;background:var(--surface);
+  border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.sb-l{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.who{font-family:var(--f-display);font-weight:700;font-size:18px;text-transform:uppercase}
+.sb-date{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.sb-date .field{width:auto;padding:6px 8px;min-height:36px;font-size:15px}
+.namebox{display:flex;gap:6px;flex:1 1 220px}
+.sync{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.sync.ok{color:var(--plate-a)} .sync.warn{color:var(--plate-d)}
+
+/* Registro por serie */
+.log{border-top:1px solid var(--line);padding:12px 14px 14px}
+.log-h{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;justify-content:space-between}
+.log-h .lbl{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.log-h .lbl span{letter-spacing:0;text-transform:none;font-family:var(--f-body);font-size:13px;font-weight:600}
+.cnt{font-family:var(--f-mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cnt.full{color:var(--plate-a)}
+.prev{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.prev b{color:var(--ink);font-weight:600}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
+.set{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:5px 6px 5px 8px;background:var(--sunk)}
+.set > span{font-family:var(--f-mono);font-size:11px;color:var(--muted);padding-right:2px}
+.set > i{font-style:normal;color:var(--muted);font-size:13px}
+.set input{width:100%;min-width:0;font:600 16px/1 var(--f-mono);color:var(--ink);text-align:center;background:var(--surface);
+  border:1px solid var(--line);border-radius:6px;padding:9px 2px;font-variant-numeric:tabular-nums}
+.set input::placeholder{color:var(--muted);opacity:.55;font-weight:500}
+.set input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.set.done{border-color:var(--plate-a)}
+.set.done > span{color:var(--plate-a)}
+
+/* Progreso */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface)}
+.segb{font-family:var(--f-display);font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.02em;border:0;background:transparent;
+  color:var(--muted);border-radius:999px;padding:5px 14px;min-height:34px;cursor:pointer}
+.segb[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.stat b{display:block;font-family:var(--f-display);font-size:34px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.stat b small{font-size:18px;color:var(--muted);font-weight:700}
+.stat span{display:block;margin-top:4px;font-size:12.5px;line-height:1.3;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--f-mono);font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--muted);background:var(--surface);white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.sect{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
+.xgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:10px}
+.xcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:6px}
+.xtop{display:grid;grid-template-columns:16px 1fr;gap:8px;align-items:start}
+.xtop .plate{width:10px;height:10px;border-width:2.5px;margin-top:6px}
+.xname{font-weight:600;line-height:1.3}
+.xrow{display:flex;justify-content:space-between;align-items:end;gap:10px}
+.xlast{font-family:var(--f-mono);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.up{color:var(--plate-a);font-weight:600} .down{color:var(--accent);font-weight:600}
+.spark{width:110px;height:34px;flex:none;display:block}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px}
+.pcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:8px;align-content:start}
+.pcard.me{border-color:var(--ink)}
+.pcard h3{font-size:22px;text-transform:uppercase;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pcard h3 small{font-family:var(--f-mono);font-size:11px;font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0}
+.pnums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pnums div{font-size:12px;color:var(--muted);line-height:1.25}
+.pnums b{display:block;font-family:var(--f-display);font-size:24px;font-weight:800;color:var(--ink);line-height:1}
+.rank{list-style:none;margin:10px 0 0;padding:0;display:grid}
+.rank li{display:grid;grid-template-columns:22px 1fr auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line);align-items:baseline}
+.rank li:first-child{border-top:0}
+.rank .pos{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.rank .val{font-family:var(--f-mono);font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.rank .sub{grid-column:2 / 4;font-size:12.5px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  background:var(--ink);color:var(--bg);font-size:14px;padding:10px 16px;border-radius:8px;max-width:calc(100% - 32px);z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
 /* Por músculo */
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px}
 .mcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;align-content:start}
@@ -134,8 +220,9 @@ th{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transfor
   .opt{grid-template-columns:18px 1fr}
   .opt .pick{grid-column:2;justify-self:start;margin-top:6px}
   .week i{font-size:12px}
+  .stat b{font-size:28px}
 }
-@media (prefers-reduced-motion:no-preference){.tab,.pick,.links a{transition:background .15s,border-color .15s,color .15s}}
+@media (prefers-reduced-motion:no-preference){.tab,.pick,.links a,.btn,.segb{transition:background .15s,border-color .15s,color .15s}.toast{transition:opacity .2s,transform .2s}}
 </style>
 </head>
 <body>
@@ -144,7 +231,7 @@ th{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transfor
   <header class="top">
     <div class="eyebrow">Torso · Pierna · Empuje · Tirón · Pierna</div>
     <h1>Rutina <span>5 días</span></h1>
-    <p class="lede">Tu rutina con 3 opciones por ejercicio: máquina, mancuernas y una alternativa por si alguna te resulta incómoda. Objetivo: bajar grasa y ganar músculo. Toca <b>Usar</b> en la opción que prefieras y activa la vista compacta para ver solo tus elecciones en el gimnasio.</p>
+    <p class="lede">Tu rutina con 3 opciones por ejercicio: máquina, mancuernas y una alternativa por si alguna te resulta incómoda. Objetivo: bajar grasa y ganar músculo. Toca <b>Usar</b> en la opción que prefieras, anota <b>peso × reps</b> en cada serie y mira tu avance en <b>Progreso</b>.</p>
     <div class="week" aria-label="Semana tipo (opción A)">
       <div><b>LUN</b><i>Torso</i></div><div><b>MAR</b><i>Pierna 1</i></div><div class="rest"><b>MIÉ</b><i>Libre</i></div>
       <div><b>JUE</b><i>Empuje</i></div><div><b>VIE</b><i>Tirón</i></div><div><b>SÁB</b><i>Pierna 2</i></div><div class="rest"><b>DOM</b><i>Libre</i></div>
@@ -160,7 +247,7 @@ th{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transfor
   <nav class="tabs"><div class="tabrow" role="tablist" id="tabs"></div></nav>
   <main id="view"></main>
 
-  <p class="foot">Basado en tu guía de 5 días (inspirada en Jeff Nippard). Los botones Video e Imágenes abren una búsqueda con la técnica de cada ejercicio. Si tienes una lesión o condición médica, consulta antes con un profesional.</p>
+  <p class="foot">Basado en tu guía de 5 días (inspirada en Jeff Nippard). Los botones Video e Imágenes abren una búsqueda con la técnica de cada ejercicio. Tus registros se guardan en este navegador y, si conectas un grupo, también en su hoja de Google. Si tienes una lesión o condición médica, consulta antes con un profesional. · v1.2</p>
 </div>
 
 <script>
@@ -335,7 +422,7 @@ const store = {
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const yt = q => 'https://www.youtube.com/results?search_query='+encodeURIComponent(q+' técnica correcta');
 const img = q => 'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q+' ejercicio');
 const ICON_PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 2l7 4-7 4z" fill="currentColor"/></svg>';
@@ -383,7 +470,180 @@ function chosenIdx(dayId, i, slot){
   const o = slot.opts.findIndex(x=>x.o); return o<0?0:o;
 }
 
+/* ---------- registro: fechas, números y estado ---------- */
+function pad(n){return String(n).padStart(2,'0')}
+function dstr(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function todayStr(){return dstr(new Date())}
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function fdate(s){const p=String(s).split('-');return (+p[2])+' '+(MESES[+p[1]-1]||'')}
+function weekStart(s){const [y,m,d]=s.split('-').map(Number);const dt=new Date(y,m-1,d);dt.setDate(dt.getDate()-((dt.getDay()+6)%7));return dstr(dt)}
+function ago(ms){if(!ms)return 'nunca';const m=Math.round((Date.now()-ms)/60000);if(m<1)return 'hace un momento';if(m<60)return `hace ${m} min`;const h=Math.round(m/60);if(h<24)return `hace ${h} h`;return `hace ${Math.round(h/24)} d`}
+function num(v){if(v===''||v==null)return null;const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>=0?n:null}
+function fkg(n){return String(Math.round(n*100)/100).replace('.',',')}
+function parseSets(s){return parseInt(s,10)||0}
+function range(sets){const m=/(\d+)\s*×\s*(\d+)\s*[–-]\s*(\d+)/.exec(sets)||[];return {n:+m[1]||parseSets(sets),lo:+m[2]||0,hi:+m[3]||0}}
+function newId(){try{if(window.crypto&&crypto.randomUUID)return crypto.randomUUID()}catch(e){}return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}
+const norm = s => String(s||'').trim().toLowerCase();
+const kOf = k => ({m:1,d:1,a:1}[k]?k:'a');
+
+/* Una "entrada" = un ejercicio de un día en una fecha: {id, date, day, slot, role, opt, k, sets:[{w,r}], updated, dirty} */
+const validSets = e => (e.sets||[]).filter(s=>s&&s.r>0).map(s=>({w:s.w==null?0:s.w, r:s.r}));
+const score = s => s.w>0 ? s.w*(1+s.r/30) : s.r;                 // 1RM estimado (Epley); sin peso, cuentan las reps
+const best = e => Math.max(0,...validSets(e).map(score));
+const loaded = e => validSets(e).some(s=>s.w>0);
+const totalReps = e => validSets(e).reduce((a,s)=>a+s.r,0);
+/* ¿a supera a b? Primero el 1RM estimado; si empata, más repeticiones en total (doble progresión) */
+const better = (a,b) => { const d = best(a)-best(b); return d>0.01 || (Math.abs(d)<=0.01 && totalReps(a)>totalReps(b)); };
+const topEntry = list => list.reduce((x,e)=>!x||better(e,x)?e:x, null);
+function trendTxt(first, last, kg){
+  if(first===last) return 'primera sesión';
+  const d = Math.round((best(last)-best(first))*2)/2;
+  if(d) return `<span class="${d>0?'up':'down'}">${d>0?'+':'−'}${fkg(Math.abs(d))}${kg?' kg':' reps'}</span> desde ${fdate(first.date)}`;
+  const r = totalReps(last)-totalReps(first);
+  if(r) return `<span class="${r>0?'up':'down'}">${r>0?'+':'−'}${Math.abs(r)} reps en total</span> desde ${fdate(first.date)}`;
+  return `igual que el ${fdate(first.date)}`;
+}
+function fmtSets(e){
+  const v = validSets(e); if(!v.length) return '';
+  const ws = new Set(v.map(s=>s.w));
+  if(ws.size===1){ const w=v[0].w; return (w>0?fkg(w)+' kg × ':'')+v.map(s=>s.r).join('/')+(w>0?'':' reps'); }
+  return v.map(s=>fkg(s.w)+'×'+s.r).join(', ')+' kg';
+}
+function advice(e, rng){
+  const v = validSets(e); if(!v.length) return '';
+  const w = Math.max(...v.map(s=>s.w)), top = v.filter(s=>s.w===w);
+  if(rng.hi && v.length>=rng.n && v.every(s=>s.r>=rng.hi)) return w>0?`Sube el peso lo mínimo y vuelve a ${rng.lo} reps`:`Hazlo más difícil y vuelve a ${rng.lo} reps`;
+  if(rng.lo && top.some(s=>s.r<rng.lo)) return w>0?`Mantén ${fkg(w)} kg hasta hacer ${rng.lo} reps en todas`:`Intenta llegar a ${rng.lo} reps en todas`;
+  return w>0?`Mantén ${fkg(w)} kg y suma 1 rep`:'Suma 1 rep';
+}
+function groupBy(list, fn){const m=new Map();list.forEach(x=>{const k=fn(x);if(!m.has(k))m.set(k,[]);m.get(k).push(x)});return m}
+const slotOrder = e => {const di=DAYS.findIndex(d=>d.id===e.day);return di*100+(+e.slot||0)};
+
+let profile = store.get('rutina-profile', null);
+if(!profile || !profile.uid){ profile = {name:(profile&&profile.name)||'', uid:newId()}; store.set('rutina-profile',profile); }
+let log = store.get('rutina-log', {});
+let group = store.get('rutina-group', {url:'',code:''});
+let groupCache = store.get('rutina-group-cache', {at:0,rows:[]});
+let pview = store.get('rutina-pview','yo');
+let sessionDate = todayStr();
+let cmpOpt = '';
+const syncState = {busy:false, at:store.get('rutina-sync-at',0), err:''};
+const saveLog = () => store.set('rutina-log', log);
+
+function findEntry(date, day, slot){
+  for(const id in log){const e=log[id];if(e.date===date&&e.day===day&&e.slot===slot)return e}
+  return null;
+}
+function setValue(dayId, slot, j, field, raw){
+  const d = DAYS.find(x=>x.id===dayId), s = d.slots[slot], o = s.opts[chosenIdx(dayId,slot,s)];
+  let e = findEntry(sessionDate, dayId, slot);
+  if(!e){ e = {id:profile.uid.slice(0,8)+'-'+sessionDate+'-'+dayId+'-'+slot, date:sessionDate, day:dayId, slot, sets:[]}; log[e.id]=e; }
+  e.role = s.role; e.opt = o.n; e.k = o.k;
+  while(e.sets.length<=j) e.sets.push({w:null,r:null});
+  let v = num(raw); if(field==='r' && v!=null) v = Math.round(v);
+  e.sets[j][field] = v;
+  e.updated = Date.now(); e.dirty = true;
+  saveLog(); scheduleSync();
+  return e;
+}
+
+/* ---------- sincronización con la hoja del grupo (Google Apps Script) ---------- */
+const grouped = () => !!(group.url && group.code);
+function pendingCount(){let n=0;for(const id in log)if(log[id].dirty)n++;return n}
+function syncInfo(){
+  if(!grouped()) return {cls:'', txt:'Guardado en este teléfono'};
+  if(!profile.name) return {cls:'warn', txt:'Escribe tu nombre para sincronizar'};
+  if(syncState.busy) return {cls:'', txt:'Sincronizando…'};
+  const p = pendingCount();
+  if(syncState.err) return {cls:'warn', txt:`${syncState.err}${p?` · ${p} por enviar`:''}`};
+  if(p) return {cls:'warn', txt:`${p} por enviar al grupo`};
+  return {cls:'ok', txt:'✓ Sincronizado con el grupo'};
+}
+function updateSync(){const i=syncInfo();document.querySelectorAll('[data-sync]').forEach(el=>{el.className='sync '+i.cls;el.textContent=i.txt})}
+async function api(method, payload){
+  const ctl = (typeof AbortController!=='undefined') ? new AbortController() : null;
+  const timer = setTimeout(()=>ctl&&ctl.abort(), 20000);
+  try{
+    const url = method==='GET' ? group.url+(group.url.includes('?')?'&':'?')+'group='+encodeURIComponent(group.code)+'&t='+Date.now() : group.url;
+    const res = method==='GET' ? await fetch(url,{signal:ctl&&ctl.signal}) :
+      await fetch(url,{method:'POST', body:JSON.stringify(payload), signal:ctl&&ctl.signal}); // texto plano: evita el "preflight" CORS
+    const j = await res.json();
+    if(!j.ok) throw new Error(j.error==='codigo'?'Código de grupo incorrecto':(j.error||'Error en la hoja'));
+    return j;
+  } catch(err){
+    if(err && err.message && /código|hoja/i.test(err.message)) throw err;
+    throw new Error(navigator.onLine===false?'Sin conexión':'No se pudo conectar con la hoja');
+  } finally { clearTimeout(timer); }
+}
+function toRow(e){return {id:e.id, usuario:profile.name, usuario_id:profile.uid, fecha:e.date, dia:e.day, ejercicio:e.slot,
+  rol:e.role||'', opcion:e.opt||'', tipo:e.k||'', series:(e.sets||[]).map(s=>({w:s.w,r:s.r})), actualizado:e.updated||Date.now()}}
+async function syncNow(manual){
+  if(!grouped() || !profile.name || syncState.busy){ updateSync(); return; }
+  const dirty = Object.values(log).filter(e=>e.dirty);
+  if(!dirty.length){ syncState.err=''; updateSync(); if(manual) toast('Todo está sincronizado'); return; }
+  syncState.busy = true; syncState.err = ''; updateSync();
+  const sent = {}; dirty.forEach(e=>sent[e.id]=e.updated);
+  try{
+    const j = await api('POST', {group:group.code, entries:dirty.map(toRow)});
+    (j.saved||[]).forEach(id=>{const e=log[id]; if(e && e.updated===sent[id]) e.dirty=false});
+    saveLog(); syncState.at = Date.now(); store.set('rutina-sync-at', syncState.at);
+    if(manual) toast(`${(j.saved||[]).length} registros enviados al grupo`);
+  } catch(err){ syncState.err = err.message; if(manual) toast(err.message); }
+  finally{ syncState.busy = false; updateSync(); }
+}
+let syncTimer;
+function scheduleSync(){ updateSync(); clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 3000); }
+async function fetchGroup(){
+  const j = await api('GET');
+  groupCache = {at:Date.now(), rows:Array.isArray(j.rows)?j.rows:[]};
+  store.set('rutina-group-cache', groupCache);
+  return groupCache;
+}
+function rowToEntry(r){
+  let sets = []; try{ sets = JSON.parse(r.series||'[]') }catch(e){}
+  const date = String(r.fecha||'').slice(0,10);
+  if(!r.id || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  return {id:String(r.id), date, day:String(r.dia), slot:+r.ejercicio||0, role:r.rol, opt:String(r.opcion||''), k:kOf(r.tipo),
+    sets:Array.isArray(sets)?sets.map(s=>({w:num(s&&s.w), r:num(s&&s.r)})):[], user:String(r.usuario||''), updated:+r.actualizado||0};
+}
+
 /* ---------- views ---------- */
+function renderSessionBar(){
+  const i = syncInfo();
+  const who = profile.name
+    ? `<span class="who">${esc(profile.name)}</span>`
+    : `<span class="namebox"><input class="field" id="name-quick" placeholder="Tu nombre" autocomplete="given-name" aria-label="Tu nombre"><button class="btn primary" data-act="save-name">Guardar</button></span>`;
+  return `<div class="sessionbar">
+    <div class="sb-l">${who}<label class="sb-date">Sesión <input type="date" class="field" id="session-date" value="${sessionDate}" max="${todayStr()}"></label></div>
+    <span class="sync ${i.cls}" data-sync>${esc(i.txt)}</span></div>`;
+}
+
+function renderLog(day, i, s){
+  const o = s.opts[chosenIdx(day.id,i,s)], rng = range(s.sets);
+  const e = findEntry(sessionDate, day.id, i);
+  const prevAll = Object.values(log).filter(x=>x.day===day.id && x.slot===i && x.date<sessionDate && validSets(x).length).sort((a,b)=>a.date<b.date?1:-1);
+  const prev = prevAll.find(x=>x.opt===o.n);
+  let prevTxt;
+  if(prev) prevTxt = `La vez pasada (${fdate(prev.date)}): ${esc(fmtSets(prev))} → <b>${esc(advice(prev,rng))}</b>`;
+  else if(prevAll.length) prevTxt = `La última vez usaste otra opción (${esc(prevAll[0].opt)}): el peso no es comparable. Empieza con uno que te deje hacer ${rng.lo} reps.`;
+  else prevTxt = `Primera vez: elige un peso con el que hagas ${rng.lo} reps y te queden 2–3 en reserva.`;
+  const n = Math.max(rng.n, e ? e.sets.length : 0);
+  const rows = Array.from({length:n}, (_,j)=>{
+    const cur = (e && e.sets[j]) || {}, ps = (prev && prev.sets[j]) || {};
+    const at = `data-d="${day.id}" data-s="${i}" data-j="${j}"`;
+    return `<div class="set${cur.r>0?' done':''}"><span>S${j+1}</span>
+      <input ${at} data-f="w" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${cur.w!=null?fkg(cur.w):''}" placeholder="${ps.w!=null?fkg(ps.w):'kg'}" aria-label="Serie ${j+1}: peso en kg">
+      <i>×</i>
+      <input ${at} data-f="r" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${cur.r!=null?cur.r:''}" placeholder="${ps.r!=null?ps.r:'reps'}" aria-label="Serie ${j+1}: repeticiones"></div>`;
+  }).join('');
+  const cnt = e ? validSets(e).length : 0;
+  return `<div class="log">
+      <div class="log-h"><span class="lbl">Registro · <span class="k-${o.k}">${esc(o.n)}</span></span><span class="cnt${cnt>=rng.n?' full':''}" data-cnt="${day.id}-${i}" data-n="${rng.n}">${cnt}/${rng.n} series</span></div>
+      <p class="prev">${prevTxt}</p>
+      <div class="sets">${rows}</div>
+    </div>`;
+}
+
 function renderDay(day){
   const slots = day.slots.map((s,i)=>{
     const ci = chosenIdx(day.id,i,s);
@@ -414,17 +674,150 @@ function renderDay(day){
         </div>
       </div>
       <div class="opts">${opts}</div>
+      ${renderLog(day, i, s)}
     </article>`;
   }).join('');
   return `<section class="dayhead">
       <div><h2>${esc(day.name)}</h2><p>${esc(day.desc)} <span class="days">≈ ${day.time}</span></p></div>
       <label class="toggle" for="compact"><input type="checkbox" id="compact" ${compact?'checked':''}>Ver solo mis elecciones</label>
     </section>
+    ${renderSessionBar()}
     <div class="slots${compact?' compact':''}" id="slots">${slots}</div>
     <div class="cardio">${day.cardio}</div>`;
 }
 
-function parseSets(s){return parseInt(s,10)||0}
+/* ---------- progreso ---------- */
+function summarize(entries, ws){
+  const valid = entries.filter(e=>validSets(e).length);
+  const wk = valid.filter(e=>e.date>=ws);
+  const byOpt = groupBy(valid, e=>e.opt);
+  let improved = 0, compared = 0;
+  byOpt.forEach(list=>{
+    const now = list.filter(e=>e.date>=ws), before = list.filter(e=>e.date<ws);
+    if(!now.length || !before.length) return;
+    const lastDate = before.reduce((a,e)=>e.date>a?e.date:a,'');
+    const ref = topEntry(before.filter(e=>e.date===lastDate));
+    compared++; if(better(topEntry(now), ref)) improved++;
+  });
+  return {
+    sessions: new Set(wk.map(e=>e.date)).size,
+    sets: wk.reduce((a,e)=>a+validSets(e).length,0),
+    days: new Set(wk.map(e=>e.day)),
+    improved, compared, byOpt,
+    last: valid.reduce((a,e)=>e.date>a?e.date:a,'')
+  };
+}
+function dayChips(days){return `<div class="chips">${DAYS.map((d,i)=>`<span class="chip${days.has(d.id)?' on':''}">D${i+1} ${esc(d.short)}</span>`).join('')}</div>`}
+function spark(vals){
+  if(vals.length<2) return '';
+  const W=110,H=34,p=4, mn=Math.min(...vals), mx=Math.max(...vals), rg=mx-mn;
+  const pts = vals.map((v,i)=>[p+i*(W-2*p)/(vals.length-1), rg?H-p-(v-mn)/rg*(H-2*p):H/2]);
+  const last = pts[pts.length-1];
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${pts.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3" fill="var(--accent)"/></svg>`;
+}
+function exerciseCard(list){
+  list = list.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  const first = list[0], last = list[list.length-1], kg = loaded(last);
+  const daysTxt = [...new Set(list.map(e=>DAYS.findIndex(d=>d.id===e.day)+1))].filter(n=>n>0).sort().join(', ');
+  const b1 = best(last), trend = trendTxt(first, last, kg);
+  return `<div class="xcard">
+    <div class="xtop"><i class="plate k-${kOf(last.k)}"></i><div><div class="xname">${esc(last.opt)}</div><div class="days" style="margin:0">Día ${daysTxt} · ${list.length} ${list.length===1?'sesión':'sesiones'}</div></div></div>
+    <div class="xrow"><div><div class="xlast">${esc(fmtSets(last))}</div>
+      <div class="small">${fdate(last.date)} · ${kg?`1RM est. ${fkg(Math.round(b1*2)/2)} kg`:`mejor serie ${b1} reps`}<br>${trend}</div></div>
+      ${spark(list.map(best))}</div></div>`;
+}
+function renderMine(){
+  const entries = Object.values(log), ws = weekStart(todayStr()), S = summarize(entries, ws);
+  if(!S.last) return `<div class="panel"><h3>Aún no hay registros</h3><p>Entra a un día, toca <b>Usar</b> en la opción que vas a hacer y anota <b>peso × reps</b> en cada serie. Se guarda solo, en este teléfono.</p><p class="small">Tu progreso por ejercicio y tu resumen semanal aparecerán aquí.</p></div>`;
+  const cards = [...S.byOpt.values()].sort((a,b)=>slotOrder(a[0])-slotOrder(b[0])).map(exerciseCard).join('');
+  return `<div class="stats">
+      <div class="stat"><b>${S.sessions}<small>/5</small></b><span>sesiones esta semana</span></div>
+      <div class="stat"><b>${S.sets}</b><span>series anotadas esta semana</span></div>
+      <div class="stat"><b>${S.improved}${S.compared?`<small>/${S.compared}</small>`:''}</b><span>ejercicios mejoraron vs. la vez anterior</span></div>
+    </div>
+    <div class="sect">Días hechos esta semana</div>${dayChips(S.days)}
+    <div class="sect">Por ejercicio</div>
+    <div class="xgrid">${cards}</div>
+    <p class="small" style="margin-top:12px"><b>1RM est.</b>: el peso que podrías levantar una sola vez, calculado con tu mejor serie. Sube cuando subes peso <i>o</i> repeticiones, así que sirve para ver la doble progresión.</p>`;
+}
+function groupData(){
+  const me = norm(profile.name);
+  const rows = (groupCache.rows||[]).map(rowToEntry).filter(Boolean).filter(e=>norm(e.user)!==me || !me);
+  const mine = me ? Object.values(log).map(e=>Object.assign({}, e, {user:profile.name})) : [];
+  return rows.concat(mine);   // tus datos salen de este teléfono (lo más reciente); los demás, de la hoja
+}
+function renderGroup(){
+  if(!grouped()) return `<div class="panel"><h3>Conecta tu grupo</h3>
+    <p>Con una hoja de Google compartida, cada persona ve su progreso y el del grupo. Cada uno sigue guardando sus datos en su propio teléfono.</p>
+    <ol><li>Una persona crea la hoja del grupo (pasos en la guía del proyecto).</li><li>Comparte el <b>link de invitación</b> por WhatsApp.</li><li>Cada uno lo abre en su teléfono y escribe su nombre.</li></ol>
+    <div class="btns"><button class="btn primary" data-pv="ajustes">Ir a Ajustes</button></div></div>`;
+  const all = groupData(), ws = weekStart(todayStr()), me = norm(profile.name);
+  const people = [...groupBy(all.filter(e=>validSets(e).length), e=>norm(e.user)).entries()].filter(([k])=>k);
+  const head = `<div class="sessionbar"><span class="small">Hoja actualizada ${ago(groupCache.at)}</span><button class="btn" data-act="refresh-group">Actualizar</button></div>`;
+  if(!people.length) return head+`<div class="panel"><h3>Sin registros todavía</h3><p>Cuando alguien anote una serie, aparecerá aquí. Toca <b>Actualizar</b> para traer lo último.</p></div>`;
+  const cards = people.map(([k,list])=>{
+    const S = summarize(list, ws), name = list.slice().sort((a,b)=>(b.updated||0)-(a.updated||0))[0].user;
+    return {k, name, S, html:`<div class="pcard${k===me?' me':''}">
+      <h3>${esc(name)}<small>${k===me?'tú · ':''}última: ${S.last?fdate(S.last):'—'}</small></h3>
+      <div class="pnums"><div><b>${S.sessions}</b>sesiones esta semana</div><div><b>${S.sets}</b>series</div><div><b>${S.improved}${S.compared?`<small style="font-size:14px;color:var(--muted)">/${S.compared}</small>`:''}</b>mejoraron</div></div>
+      ${dayChips(S.days)}</div>`};
+  }).sort((a,b)=>b.S.sessions-a.S.sessions || a.name.localeCompare(b.name));
+  const opts = [...groupBy(all.filter(e=>validSets(e).length), e=>e.opt).entries()]
+    .filter(([,l])=>new Set(l.map(e=>norm(e.user))).size>=1)
+    .sort((a,b)=>slotOrder(a[1][0])-slotOrder(b[1][0])).map(([o])=>o);
+  if(!opts.includes(cmpOpt)) cmpOpt = opts[0]||'';
+  const rows = people.map(([k,list])=>{
+    const l = list.filter(e=>e.opt===cmpOpt).sort((a,b)=>a.date<b.date?-1:1);
+    if(!l.length) return null;
+    const first = l[0], last = l[l.length-1], v = validSets(last);
+    return {k, name:list[0].user, topW:Math.max(...v.map(s=>s.w)), last, first, kg:loaded(last)};
+  }).filter(Boolean).sort((a,b)=>a.topW-b.topW || a.name.localeCompare(b.name));
+  const rank = rows.map((r,i)=>`<li><span class="pos">${i+1}</span><span>${esc(r.name)}${r.k===me?' <span class="small">(tú)</span>':''}</span><span class="val">${esc(fmtSets(r.last))}</span>
+      <span class="sub">${fdate(r.last.date)} · ${trendTxt(r.first, r.last, r.kg)}</span></li>`).join('');
+  return head + `<div class="pgrid">${cards.map(c=>c.html).join('')}</div>
+    <p class="small" style="margin-top:10px">“Mejoraron” compara a cada persona consigo misma: ejercicios en los que esta semana superó su sesión anterior.</p>
+    <div class="sect">Comparar un ejercicio</div>
+    <div class="panel">
+      <select class="field" id="cmp-opt" aria-label="Ejercicio a comparar">${opts.map(o=>`<option${o===cmpOpt?' selected':''}>${esc(o)}</option>`).join('')}</select>
+      <p class="small" style="margin:8px 0 0">Ordenado de menor a mayor peso: sirve como <b>orden de turnos</b>, así solo hay que ir sumando discos.</p>
+      <ul class="rank">${rank}</ul>
+    </div>`;
+}
+function renderSettings(){
+  const n = Object.values(log).filter(e=>validSets(e).length).length, i = syncInfo();
+  return `<div class="keys">
+    <div class="panel"><h3>Tu perfil</h3>
+      <p>Tu nombre identifica tus registros en el grupo. Usa el mismo nombre en todos tus dispositivos.</p>
+      <div class="frow"><input class="field" id="set-name" value="${esc(profile.name)}" placeholder="Tu nombre" autocomplete="given-name" aria-label="Tu nombre"><button class="btn primary" data-act="save-name">Guardar</button></div>
+    </div>
+    <div class="panel"><h3>Grupo</h3>
+      <p>Estado: <span class="sync ${i.cls}" data-sync>${esc(i.txt)}</span>${grouped()?` · último envío ${ago(syncState.at)}`:''}</p>
+      ${grouped()?`<div class="btns" style="margin-top:4px">
+          <button class="btn primary" data-act="copy-invite">Copiar link de invitación</button>
+          <button class="btn" data-act="sync-now">Sincronizar ahora</button>
+          <button class="btn" data-act="recover">Traer mis registros de la hoja</button>
+        </div>`:`<p class="small">Si alguien te mandó un link de invitación, ábrelo en este teléfono y el grupo se conecta solo. O pega aquí los datos de la hoja:</p>`}
+      <details${grouped()?'':' open'} style="margin-top:12px"><summary class="small" style="cursor:pointer">Datos de la hoja</summary>
+        <label class="flabel">Link de la hoja (Apps Script, termina en /exec)<input class="field" id="set-url" value="${esc(group.url)}" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url" autocomplete="off"></label>
+        <label class="flabel">Código del grupo<input class="field" id="set-code" value="${esc(group.code)}" autocomplete="off"></label>
+        <div class="btns"><button class="btn primary" data-act="save-group">Guardar y probar</button>${grouped()?'<button class="btn quiet" data-act="leave-group">Desconectar</button>':''}</div>
+      </details>
+    </div>
+    <div class="panel"><h3>Respaldo</h3>
+      <p>Tus registros viven en este navegador: si borras sus datos o cambias de teléfono, se pierden. Descarga un respaldo de vez en cuando.</p>
+      <p class="small">${n} ${n===1?'ejercicio registrado':'ejercicios registrados'} en este teléfono.</p>
+      <div class="btns"><button class="btn primary" data-act="export">Descargar respaldo</button>
+        <label class="btn">Importar respaldo<input type="file" accept=".json,application/json" id="import-file" hidden></label></div>
+    </div>
+  </div>`;
+}
+function renderProgress(){
+  const seg = [['yo','Yo'],['grupo','Grupo'],['ajustes','Ajustes']].map(([k,l])=>`<button class="segb" aria-pressed="${pview===k}" data-pv="${k}">${l}</button>`).join('');
+  const sub = {yo:'Tu avance con lo que anotas en cada día.', grupo:'El avance de todos los que comparten la hoja del grupo.', ajustes:'Tu nombre, la hoja del grupo y el respaldo de tus datos.'}[pview];
+  const body = pview==='grupo' ? renderGroup() : pview==='ajustes' ? renderSettings() : renderMine();
+  return `<section class="dayhead"><div><h2>Progreso</h2><p>${sub}</p></div><div class="seg" role="group" aria-label="Vista de progreso">${seg}</div></section>${body}`;
+}
+
 function renderMuscles(){
   const order = ['pecho','espalda','hombro','lateral','posterior','biceps','triceps','cuads','isquios','gluteos','gemelos','abdomen'];
   const cards = order.map(m=>{
@@ -472,7 +865,7 @@ function renderKeys(){
           <tr><td>Proteína</td><td>1,6–2,2 g por kg al día, en 3–5 comidas</td><td>Es lo que más protege el músculo en déficit.</td></tr>
           <tr><td>Pesas</td><td>Sigue intentando subir peso o repeticiones</td><td>La señal de mantener músculo es seguir entrenando pesado, no hacer más series.</td></tr>
           <tr><td>Cardio</td><td>Caminata inclinada 25–30 min, 4–5 veces</td><td>Suma gasto calórico sin cansar las piernas como el HIIT.</td></tr>
-          <tr><td>Pasos</td><td>8.000–10.000 al día</td><td>La forma más sencilla de gastar más sin afectar la recuperación.</td></tr>
+          <tr><td>Pasos</td><td>7.000–10.000 al día</td><td>La forma más sencilla de gastar más sin afectar la recuperación.</td></tr>
           <tr><td>Sueño</td><td>7–9 horas</td><td>Con poco sueño, en déficit se pierde más músculo.</td></tr>
         </tbody></table></div>
     </div>
@@ -493,32 +886,170 @@ function renderKeys(){
   </div>`;
 }
 
+/* ---------- acciones ---------- */
+function toast(msg){
+  let t = document.getElementById('toast');
+  if(!t){ t = document.createElement('div'); t.id='toast'; t.className='toast'; t.setAttribute('role','status'); document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('show'), 3200);
+}
+function rerender(){ const y = window.scrollY; render(); window.scrollTo({top:y}); }
+function saveName(v){
+  v = String(v||'').trim().slice(0,40);
+  if(!v){ toast('Escribe tu nombre'); return; }
+  const changed = v!==profile.name;
+  profile.name = v; store.set('rutina-profile', profile);
+  if(changed){ for(const id in log) log[id].dirty = true; saveLog(); }   // reenvía tus registros con el nombre nuevo
+  rerender(); toast(`Listo, ${v}`); syncNow();
+}
+async function saveGroup(){
+  const url = (document.getElementById('set-url')?.value||'').trim(), code = (document.getElementById('set-code')?.value||'').trim();
+  if(!/^https:\/\/\S+$/.test(url) || !code){ toast('Pega el link (https://…/exec) y el código del grupo'); return; }
+  const before = group;
+  group = {url, code};
+  toast('Probando conexión…');
+  try{
+    await fetchGroup();
+    store.set('rutina-group', group);
+    for(const id in log) log[id].dirty = true; saveLog();     // sube todo lo que ya tenías anotado
+    toast('Conectado a la hoja del grupo ✓'); syncNow();
+  } catch(err){
+    if(/código/i.test(err.message)) group = before;            // código malo: no se guarda
+    else { store.set('rutina-group', group); for(const id in log) log[id].dirty = true; saveLog(); }  // sin señal: se reintenta luego
+    toast(err.message);
+  }
+  rerender();
+}
+function inviteLink(){ return location.origin+location.pathname+'?g='+encodeURIComponent(group.url)+'&c='+encodeURIComponent(group.code); }
+async function copyInvite(){
+  const link = inviteLink();
+  try{ await navigator.clipboard.writeText(link); toast('Link copiado: pégalo en el grupo de WhatsApp'); }
+  catch(e){ window.prompt('Copia este link y compártelo con tu grupo:', link); }
+}
+async function recover(){
+  if(!profile.name){ toast('Primero escribe tu nombre'); return; }
+  try{
+    await fetchGroup();
+    const me = norm(profile.name); let added = 0;
+    groupCache.rows.map(rowToEntry).filter(e=>e && norm(e.user)===me).forEach(e=>{
+      const local = findEntry(e.date, e.day, e.slot);
+      if(!local){ delete e.user; e.dirty=false; log[e.id]=e; added++; }
+      else if((e.updated||0) > (local.updated||0)){ delete e.user; e.dirty=false; delete log[local.id]; log[e.id]=e; added++; }
+    });
+    saveLog(); rerender(); toast(added?`${added} registros recuperados de la hoja`:'Ya tenías todos tus registros');
+  }catch(err){ toast(err.message); }
+}
+function exportData(){
+  const data = {app:'rutina-5-dias', version:'1.2', exportado:new Date().toISOString(), profile, choices, log};
+  const blob = new Blob([JSON.stringify(data,null,1)], {type:'application/json'});
+  const a = document.createElement('a');
+  const who = (profile.name||'sin-nombre').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-');
+  a.href = URL.createObjectURL(blob); a.download = `rutina-respaldo-${who}-${todayStr()}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  toast('Respaldo descargado');
+}
+function importData(file){
+  const fr = new FileReader();
+  fr.onload = ()=>{
+    try{
+      const d = JSON.parse(fr.result);
+      if(!d || d.app!=='rutina-5-dias' || typeof d.log!=='object') throw 0;
+      let n = 0;
+      Object.values(d.log).forEach(e=>{
+        if(!e || !e.id || !e.date || !e.day) return;
+        const local = findEntry(e.date, e.day, e.slot);
+        if(!local || (e.updated||0) > (local.updated||0)){ if(local) delete log[local.id]; e.dirty = grouped(); log[e.id] = e; n++; }
+      });
+      if(d.choices && typeof d.choices==='object') Object.assign(choices, d.choices), store.set('rutina-choices', choices);
+      if(!profile.name && d.profile && d.profile.name){ profile.name = String(d.profile.name).slice(0,40); store.set('rutina-profile', profile); }
+      saveLog(); rerender(); toast(`${n} registros importados`); syncNow();
+    }catch(err){ toast('Ese archivo no es un respaldo de la rutina'); }
+  };
+  fr.readAsText(file);
+}
+
 /* ---------- tabs & state ---------- */
-const TABS = [...DAYS.map((d,i)=>({id:d.id, label:d.short, pre:'D'+(i+1)})), {id:'musculos',label:'Por músculo'}, {id:'claves',label:'Claves'}];
+const TABS = [...DAYS.map((d,i)=>({id:d.id, label:d.short, pre:'D'+(i+1)})), {id:'progreso',label:'Progreso'}, {id:'musculos',label:'Por músculo'}, {id:'claves',label:'Claves'}];
 const valid = new Set(TABS.map(t=>t.id));
 let current = (location.hash||'').slice(1);
 if(!valid.has(current)) current = store.get('rutina-tab','dia1');
 if(!valid.has(current)) current = 'dia1';
+
+/* Link de invitación: ?g=<link de la hoja>&c=<código> conecta el grupo y se borra de la barra de direcciones */
+let welcome = '';
+try{
+  const q = new URLSearchParams(location.search), g = q.get('g'), c = q.get('c');
+  if(g && c && /^https:\/\//.test(g)){
+    group = {url:g, code:c}; store.set('rutina-group', group);
+    history.replaceState(null, '', location.pathname+location.hash);
+    welcome = profile.name ? 'Grupo conectado ✓' : 'Grupo conectado. Escribe tu nombre para unirte.';
+    if(!profile.name){ current = 'progreso'; pview = 'ajustes'; }
+  }
+}catch(e){}
 
 function render(){
   document.getElementById('tabs').innerHTML = TABS.map(t=>
     `<button class="tab" role="tab" id="tab-${t.id}" aria-selected="${t.id===current}" data-t="${t.id}">${t.pre?`<small>${t.pre}</small>`:''}${t.label}</button>`).join('');
   const v = document.getElementById('view');
   const day = DAYS.find(d=>d.id===current);
-  v.innerHTML = day ? renderDay(day) : current==='musculos' ? renderMuscles() : renderKeys();
+  v.innerHTML = day ? renderDay(day) : current==='progreso' ? renderProgress() : current==='musculos' ? renderMuscles() : renderKeys();
 }
 document.addEventListener('click', e=>{
   const t = e.target.closest('.tab');
   if(t){ current = t.dataset.t; store.set('rutina-tab',current); try{history.replaceState(null,'','#'+current)}catch(_){}; render(); window.scrollTo({top:0}); t.scrollIntoView?.({inline:'center',block:'nearest'}); return; }
   const p = e.target.closest('.pick');
   if(p){ choices[p.dataset.k] = +p.dataset.j; store.set('rutina-choices',choices);
-    const y = window.scrollY; render(); window.scrollTo({top:y}); }
+    const [d, s] = [p.dataset.k.replace(/-\d+$/,''), +p.dataset.k.split('-').pop()];
+    const en = findEntry(sessionDate, d, s);          // si ya anotaste hoy, el registro pasa a la opción nueva
+    if(en){ const o = DAYS.find(x=>x.id===d).slots[s].opts[+p.dataset.j]; en.opt=o.n; en.k=o.k; en.updated=Date.now(); en.dirty=true; saveLog(); scheduleSync(); }
+    rerender(); return; }
+  const pv = e.target.closest('[data-pv]');
+  if(pv){ pview = pv.dataset.pv; store.set('rutina-pview', pview);
+    if(current!=='progreso'){ current='progreso'; store.set('rutina-tab',current); }
+    render(); if(pview==='grupo' && grouped() && Date.now()-groupCache.at>60000) fetchGroup().then(()=>{ if(current==='progreso'&&pview==='grupo') rerender() }).catch(()=>{});
+    return; }
+  const a = e.target.closest('[data-act]');
+  if(!a) return;
+  const act = a.dataset.act;
+  if(act==='save-name') saveName((document.getElementById('name-quick')||document.getElementById('set-name')||{}).value);
+  else if(act==='save-group') saveGroup();
+  else if(act==='sync-now') syncNow(true);
+  else if(act==='copy-invite') copyInvite();
+  else if(act==='recover') recover();
+  else if(act==='export') exportData();
+  else if(act==='leave-group'){ if(confirm('¿Desconectar este teléfono del grupo? Tus registros se quedan aquí.')){ group={url:'',code:''}; store.set('rutina-group',group); groupCache={at:0,rows:[]}; store.set('rutina-group-cache',groupCache); rerender(); } }
+  else if(act==='refresh-group'){ a.disabled = true; a.textContent = 'Actualizando…';
+    syncNow().then(fetchGroup).then(()=>{ rerender(); toast('Grupo actualizado') }).catch(err=>{ toast(err.message); rerender() }); }
+});
+document.addEventListener('input', e=>{
+  const t = e.target;
+  if(!t.matches('.set input')) return;
+  const en = setValue(t.dataset.d, +t.dataset.s, +t.dataset.j, t.dataset.f, t.value);
+  t.closest('.set').classList.toggle('done', en.sets[+t.dataset.j].r>0);
+  const c = document.querySelector(`[data-cnt="${t.dataset.d}-${t.dataset.s}"]`);
+  if(c){ const n = validSets(en).length, tot = +c.dataset.n; c.textContent = `${n}/${tot} series`; c.classList.toggle('full', n>=tot); }
+});
+document.addEventListener('keydown', e=>{
+  if(e.key!=='Enter') return;
+  if(e.target.matches('.set input')){
+    e.preventDefault();
+    const all = [...document.querySelectorAll('.set input')], i = all.indexOf(e.target);
+    (all[i+1]||e.target).focus(); if(!all[i+1]) e.target.blur();
+  } else if(e.target.id==='name-quick' || e.target.id==='set-name'){ e.preventDefault(); saveName(e.target.value); }
 });
 document.addEventListener('change', e=>{
-  if(e.target.id==='compact'){ compact = e.target.checked; store.set('rutina-compact',compact);
+  const t = e.target;
+  if(t.id==='compact'){ compact = t.checked; store.set('rutina-compact',compact);
     document.getElementById('slots')?.classList.toggle('compact',compact); }
+  else if(t.id==='session-date'){ sessionDate = /^\d{4}-\d{2}-\d{2}$/.test(t.value) ? t.value : todayStr(); rerender(); }
+  else if(t.id==='cmp-opt'){ cmpOpt = t.value; rerender(); }
+  else if(t.id==='import-file' && t.files && t.files[0]) importData(t.files[0]);
 });
+window.addEventListener('online', ()=>syncNow());
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') syncNow(); });
 render();
+if(welcome) toast(welcome);
+setTimeout(()=>syncNow(), 1500);
 </script>
 
 </body>
