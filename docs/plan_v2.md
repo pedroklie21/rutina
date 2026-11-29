@@ -26,6 +26,7 @@
 ## 3. Arquitectura v2
 - HTML + CSS + JavaScript con módulos (`<script type="module">`). **Sin frameworks ni build.**
 - Firebase JS SDK modular, cargado desde la CDN oficial (`https://www.gstatic.com/firebasejs/<versión>/...`).
+  Versión fija: **13.2.0** (H1). Para actualizar, se cambia el número en `v2/js/firebase.js` y `v2/js/auth.js`.
 - Firestore con **caché local persistente**: funciona sin señal y sincroniza al volver la conexión.
 - Login con `signInWithPopup` y Google. Los navegadores internos de WhatsApp o Instagram bloquean el login de Google: la app los detecta y pide abrirla en Chrome o Safari.
 - Mobile-first (400 px), tema claro y oscuro con tokens CSS, textos en español neutro.
@@ -123,6 +124,7 @@ Después de la v2.0: librería ampliada (C-06), miniaturas (F-08), temporizador 
 ## 9. Pasos manuales que hace Pedro (Claude Code no puede)
 1. Crear el release `v1.2` en GitHub.
 2. Crear el proyecto de Firebase, activar el login con Google, crear Firestore y copiar la configuración web.
+   En Authentication → Configuración → **Dominios autorizados**, agregar `pedroklie21.github.io` (si no, el login falla con `auth/unauthorized-domain`).
 3. Pegar las reglas de `firestore.rules` en la consola (pestaña Reglas → Publicar) cada vez que cambien.
 4. Revisar y fusionar cada PR en GitHub.
 5. Probar en el teléfono después de cada hito.
