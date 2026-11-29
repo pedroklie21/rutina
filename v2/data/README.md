@@ -21,3 +21,4 @@ Se agrega por tandas en `tools/build_data.py`. Cada ejercicio nuevo indica su `f
 | Tanda | Grupos | Ejercicios nuevos |
 |---|---|---|
 | 1 | Pecho, espalda, trapecio, cadena posterior | 33 |
+| 2 | Hombros, bíceps, tríceps, antebrazo | 37 |

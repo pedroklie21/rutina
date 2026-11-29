@@ -1,7 +1,7 @@
 {
  "version": 1,
  "esquema": "docs/plan_v2.md#5",
- "total": 110,
+ "total": 147,
  "ejercicios": [
   {
    "id": "press-pecho-maquina",
@@ -3412,6 +3412,1120 @@
     "video": null
    },
    "fuente": "Contenido propio",
+   "activo": true
+  },
+  {
+   "id": "press-militar-barra-de-pie",
+   "nombre": "Press militar de pie con barra",
+   "alias": [
+    "Press militar",
+    "Overhead press",
+    "Press por encima de la cabeza"
+   ],
+   "equipo": "barra",
+   "musculoPrincipal": "hombro_frontal",
+   "musculosSecundarios": [
+    "hombro_lateral",
+    "triceps",
+    "abdomen"
+   ],
+   "patron": "empuje_vertical",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "hombro",
+    "lumbar"
+   ],
+   "consejo": "Glúteos y abdomen firmes para no arquear la espalda. Sube la barra en línea recta y mete la cabeza al pasar.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Standing Military Press",
+   "activo": true
+  },
+  {
+   "id": "press-militar-barra-sentado",
+   "nombre": "Press militar sentado con barra",
+   "alias": [
+    "Press militar sentado"
+   ],
+   "equipo": "barra",
+   "musculoPrincipal": "hombro_frontal",
+   "musculosSecundarios": [
+    "hombro_lateral",
+    "triceps"
+   ],
+   "patron": "empuje_vertical",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "sentado",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Banco con respaldo casi vertical, en un rack. Baja la barra hasta la barbilla y empuja sin separar la espalda.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Seated Barbell Military Press",
+   "activo": true
+  },
+  {
+   "id": "press-arnold",
+   "nombre": "Press Arnold",
+   "alias": [
+    "Arnold press"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "hombro_frontal",
+   "musculosSecundarios": [
+    "hombro_lateral",
+    "triceps"
+   ],
+   "patron": "empuje_vertical",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "sentado",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Empieza con las palmas hacia ti y gíralas hacia delante mientras subes. Movimiento fluido y sin rebote.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Arnold Dumbbell Press",
+   "activo": true
+  },
+  {
+   "id": "press-hombros-mancuernas-de-pie",
+   "nombre": "Press de hombros de pie con mancuernas",
+   "alias": [
+    "Press de hombros de pie"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "hombro_frontal",
+   "musculosSecundarios": [
+    "hombro_lateral",
+    "triceps",
+    "abdomen"
+   ],
+   "patron": "empuje_vertical",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro",
+    "lumbar"
+   ],
+   "consejo": "Abdomen firme y rodillas suaves. Sube las mancuernas sin echar la cadera hacia delante.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Standing Dumbbell Press",
+   "activo": true
+  },
+  {
+   "id": "press-hombros-smith",
+   "nombre": "Press de hombros en máquina Smith",
+   "alias": [
+    "Press militar en multipower"
+   ],
+   "equipo": "smith",
+   "musculoPrincipal": "hombro_frontal",
+   "musculosSecundarios": [
+    "hombro_lateral",
+    "triceps"
+   ],
+   "patron": "empuje_vertical",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Coloca el banco para que la barra baje por delante de la cara. Topes de seguridad a la altura de la barbilla.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Smith Machine Overhead Shoulder Press",
+   "activo": true
+  },
+  {
+   "id": "press-hombros-maquina-discos",
+   "nombre": "Press de hombros en máquina de discos",
+   "alias": [
+    "Hammer shoulder press"
+   ],
+   "equipo": "maquina_discos",
+   "musculoPrincipal": "hombro_frontal",
+   "musculosSecundarios": [
+    "hombro_lateral",
+    "triceps"
+   ],
+   "patron": "empuje_vertical",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Cada brazo se mueve por separado: empuja parejo. Asiento a una altura en la que las manijas queden a nivel de los hombros.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Leverage Shoulder Press",
+   "activo": true
+  },
+  {
+   "id": "elevaciones-frontales-mancuernas",
+   "nombre": "Elevaciones frontales con mancuernas",
+   "alias": [
+    "Elevaciones frontales",
+    "Front raise"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "hombro_frontal",
+   "musculosSecundarios": [
+    "pecho"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "alterno",
+   "tipoRegistro": "peso",
+   "incrementoKg": 1,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Sube al frente hasta la altura de los ojos, sin balanceo. El hombro frontal ya trabaja en los press: suele bastar con poco volumen.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Front Dumbbell Raise",
+   "activo": true
+  },
+  {
+   "id": "elevacion-frontal-polea",
+   "nombre": "Elevación frontal en polea",
+   "alias": [
+    "Front raise en polea"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "hombro_frontal",
+   "musculosSecundarios": [
+    "pecho"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "De espaldas a la polea baja, con barra o cuerda entre las piernas. Sube al frente hasta la altura de los hombros.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Front Cable Raise",
+   "activo": true
+  },
+  {
+   "id": "elevacion-frontal-disco",
+   "nombre": "Elevación frontal con disco",
+   "alias": [
+    "Front plate raise"
+   ],
+   "equipo": "otro",
+   "musculoPrincipal": "hombro_frontal",
+   "musculosSecundarios": [
+    "pecho"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Sujeta un disco con las dos manos y súbelo hasta la altura de los ojos con los brazos casi rectos.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Front Plate Raise",
+   "activo": true
+  },
+  {
+   "id": "elevaciones-laterales-sentado",
+   "nombre": "Elevaciones laterales sentado",
+   "alias": [
+    "Vuelos laterales sentado"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "hombro_lateral",
+   "musculosSecundarios": [
+    "trapecio"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 1,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Sentado se elimina el impulso del cuerpo. Sube hasta la altura de los hombros con los codos un poco flexionados.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Seated Side Lateral Raise",
+   "activo": true
+  },
+  {
+   "id": "elevacion-lateral-inclinada",
+   "nombre": "Elevación lateral inclinada a un brazo",
+   "alias": [
+    "Elevación lateral apoyado en banco",
+    "Lean-away lateral raise"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "hombro_lateral",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "unilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 1,
+   "posicion": "inclinado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "De lado sobre un banco inclinado o sujeto a un poste y echado hacia fuera. El hombro trabaja más estirado.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): One-Arm Incline Lateral Raise",
+   "activo": true
+  },
+  {
+   "id": "remo-menton-barra",
+   "nombre": "Remo al mentón con barra (agarre ancho)",
+   "alias": [
+    "Remo al cuello",
+    "Upright row"
+   ],
+   "equipo": "barra",
+   "musculoPrincipal": "hombro_lateral",
+   "musculosSecundarios": [
+    "trapecio",
+    "biceps"
+   ],
+   "patron": "tiron_vertical",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "hombro",
+    "muneca"
+   ],
+   "consejo": "Agarre más ancho que los hombros y sube solo hasta la altura del pecho, con los codos por delante. Si molesta el hombro, cambia a elevaciones laterales.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Upright Barbell Row",
+   "activo": true
+  },
+  {
+   "id": "pajaros-polea",
+   "nombre": "Pájaros en polea (cruce inverso)",
+   "alias": [
+    "Cruce inverso en polea",
+    "Cable rear delt fly"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "hombro_posterior",
+   "musculosSecundarios": [
+    "espalda_media",
+    "trapecio"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Poleas a la altura de los hombros, cables cruzados. Abre los brazos hacia atrás sin encoger los hombros.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Cable Rear Delt Fly",
+   "activo": true
+  },
+  {
+   "id": "separacion-banda",
+   "nombre": "Separación de banda (band pull apart)",
+   "alias": [
+    "Band pull apart",
+    "Aperturas con banda"
+   ],
+   "equipo": "banda",
+   "musculoPrincipal": "hombro_posterior",
+   "musculosSecundarios": [
+    "espalda_media",
+    "trapecio"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso_corporal",
+   "incrementoKg": null,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Brazos estirados al frente; separa la banda hasta que toque el pecho juntando las escápulas. Buen calentamiento para el hombro.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Band Pull Apart",
+   "activo": true
+  },
+  {
+   "id": "rotacion-externa-polea",
+   "nombre": "Rotación externa en polea",
+   "alias": [
+    "Rotación externa de hombro",
+    "Manguito rotador"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "hombro_posterior",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "unilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 1,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Codo pegado al costado y doblado a 90°. Gira el antebrazo hacia fuera despacio, con poco peso. Cuida el manguito rotador.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): External Rotation with Cable",
+   "activo": true
+  },
+  {
+   "id": "curl-barra",
+   "nombre": "Curl con barra recta",
+   "alias": [
+    "Curl con barra",
+    "Barbell curl"
+   ],
+   "equipo": "barra",
+   "musculoPrincipal": "biceps",
+   "musculosSecundarios": [
+    "antebrazo"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "muneca"
+   ],
+   "consejo": "Codos quietos a los lados y sin balancear el torso. Si te molestan las muñecas, usa la barra Z.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Barbell Curl",
+   "activo": true
+  },
+  {
+   "id": "curl-polea",
+   "nombre": "Curl en polea con barra",
+   "alias": [
+    "Curl en polea baja",
+    "Cable curl"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "biceps",
+   "musculosSecundarios": [
+    "antebrazo"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "La polea mantiene la tensión en todo el recorrido. Sube sin adelantar los codos y baja lento.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Standing Biceps Cable Curl",
+   "activo": true
+  },
+  {
+   "id": "curl-concentrado",
+   "nombre": "Curl concentrado",
+   "alias": [
+    "Concentration curl"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "biceps",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "unilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Sentado, con el codo apoyado en la cara interna del muslo. Sube despacio y aprieta arriba.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Concentration Curls",
+   "activo": true
+  },
+  {
+   "id": "curl-predicador-barra-z",
+   "nombre": "Curl predicador con barra Z",
+   "alias": [
+    "Curl Scott con barra",
+    "Preacher curl"
+   ],
+   "equipo": "barra_z",
+   "musculoPrincipal": "biceps",
+   "musculosSecundarios": [
+    "antebrazo"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "codo"
+   ],
+   "consejo": "Axilas pegadas al borde del banco. Baja hasta casi estirar el brazo, sin rebotar abajo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Preacher Curl",
+   "activo": true
+  },
+  {
+   "id": "curl-predicador-mancuerna",
+   "nombre": "Curl predicador con mancuerna a un brazo",
+   "alias": [
+    "Curl Scott a una mano"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "biceps",
+   "musculosSecundarios": [
+    "antebrazo"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "unilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "codo"
+   ],
+   "consejo": "Brazo apoyado en el banco predicador. Permite concentrarse en un lado y corregir diferencias.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): One Arm Dumbbell Preacher Curl",
+   "activo": true
+  },
+  {
+   "id": "curl-arana",
+   "nombre": "Curl araña",
+   "alias": [
+    "Spider curl",
+    "Curl en banco inclinado boca abajo"
+   ],
+   "equipo": "barra_z",
+   "musculoPrincipal": "biceps",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "boca_abajo",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Boca abajo sobre un banco inclinado, brazos colgando rectos. Sube sin mover los codos: el bíceps trabaja acortado.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Spider Curl",
+   "activo": true
+  },
+  {
+   "id": "curl-zottman",
+   "nombre": "Curl Zottman",
+   "alias": [
+    "Zottman curl"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "biceps",
+   "musculosSecundarios": [
+    "antebrazo"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "de_pie",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "muneca"
+   ],
+   "consejo": "Sube con las palmas hacia arriba, gíralas hacia abajo arriba y baja lento así. Trabaja bíceps y antebrazo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Zottman Curl",
+   "activo": true
+  },
+  {
+   "id": "curl-martillo-cruzado",
+   "nombre": "Curl martillo cruzado",
+   "alias": [
+    "Cross body hammer curl"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "biceps",
+   "musculosSecundarios": [
+    "antebrazo"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "alterno",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Palma hacia dentro; lleva la mancuerna en diagonal hacia el hombro contrario.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Cross Body Hammer Curl",
+   "activo": true
+  },
+  {
+   "id": "curl-polea-alta",
+   "nombre": "Curl en polea alta (doble bíceps)",
+   "alias": [
+    "Curl de pose en polea"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "biceps",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Entre dos poleas altas, brazos abiertos a la altura de los hombros. Lleva las manos hacia la cabeza.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): High Cable Curls",
+   "activo": true
+  },
+  {
+   "id": "extension-triceps-polea-cuerda",
+   "nombre": "Extensión de tríceps en polea con cuerda",
+   "alias": [
+    "Jalón de tríceps con cuerda",
+    "Rope pushdown"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "triceps",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "codo"
+   ],
+   "consejo": "Codos pegados al cuerpo. Abajo, separa las puntas de la cuerda hacia los lados para terminar el movimiento.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Triceps Pushdown - Rope Attachment",
+   "activo": true
+  },
+  {
+   "id": "extension-triceps-polea-supino",
+   "nombre": "Extensión de tríceps en polea, agarre supino",
+   "alias": [
+    "Jalón de tríceps invertido"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "triceps",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "codo",
+    "muneca"
+   ],
+   "consejo": "Palmas hacia arriba y codos quietos. Usa menos peso que con el agarre normal.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Reverse Grip Triceps Pushdown",
+   "activo": true
+  },
+  {
+   "id": "extension-triceps-polea-una-mano",
+   "nombre": "Extensión de tríceps en polea a una mano",
+   "alias": [
+    "Jalón de tríceps unilateral"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "triceps",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "unilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "codo"
+   ],
+   "consejo": "Con manija o sin accesorio. Brazo pegado al cuerpo; estira por completo abajo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Cable One Arm Tricep Extension",
+   "activo": true
+  },
+  {
+   "id": "patada-triceps",
+   "nombre": "Patada de tríceps con mancuerna",
+   "alias": [
+    "Kickback",
+    "Patada de tríceps"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "triceps",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "unilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 1,
+   "posicion": "inclinado",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Torso inclinado y brazo pegado al cuerpo, paralelo al suelo. Estira el codo atrás y aprieta 1 segundo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Tricep Dumbbell Kickback",
+   "activo": true
+  },
+  {
+   "id": "press-banca-agarre-cerrado",
+   "nombre": "Press de banca agarre cerrado",
+   "alias": [
+    "Press cerrado",
+    "Close grip bench press"
+   ],
+   "equipo": "barra",
+   "musculoPrincipal": "triceps",
+   "musculosSecundarios": [
+    "pecho",
+    "hombro_frontal"
+   ],
+   "patron": "empuje_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "acostado",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "muneca",
+    "codo"
+   ],
+   "consejo": "Manos al ancho de los hombros, no más juntas. Codos cerca del cuerpo al bajar. Solo: con barras de seguridad.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Close-Grip Barbell Bench Press",
+   "activo": true
+  },
+  {
+   "id": "fondos-triceps",
+   "nombre": "Fondos en paralelas para tríceps",
+   "alias": [
+    "Fondos de tríceps"
+   ],
+   "equipo": "peso_corporal",
+   "musculoPrincipal": "triceps",
+   "musculosSecundarios": [
+    "pecho",
+    "hombro_frontal"
+   ],
+   "patron": "empuje_vertical",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "lastrado",
+   "incrementoKg": 2.5,
+   "posicion": "colgado",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "hombro",
+    "codo"
+   ],
+   "consejo": "Torso vertical y codos hacia atrás para cargar el tríceps. Baja solo hasta que el codo forme 90°.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Dips - Triceps Version",
+   "activo": true
+  },
+  {
+   "id": "fondos-maquina",
+   "nombre": "Fondos en máquina sentado",
+   "alias": [
+    "Máquina de fondos",
+    "Seated dip machine"
+   ],
+   "equipo": "maquina_selector",
+   "musculoPrincipal": "triceps",
+   "musculosSecundarios": [
+    "pecho"
+   ],
+   "patron": "empuje_vertical",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Empuja las manijas hacia abajo hasta estirar los brazos, con la espalda pegada al respaldo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Dip Machine",
+   "activo": true
+  },
+  {
+   "id": "extension-triceps-maquina",
+   "nombre": "Extensión de tríceps en máquina",
+   "alias": [
+    "Tríceps en máquina"
+   ],
+   "equipo": "maquina_selector",
+   "musculoPrincipal": "triceps",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "codo"
+   ],
+   "consejo": "Codos apoyados y alineados con el eje de la máquina. Estira por completo y vuelve controlado.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Machine Triceps Extension",
+   "activo": true
+  },
+  {
+   "id": "flexiones-cerradas",
+   "nombre": "Flexiones cerradas (diamante)",
+   "alias": [
+    "Flexiones diamante",
+    "Close grip push-up"
+   ],
+   "equipo": "peso_corporal",
+   "musculoPrincipal": "triceps",
+   "musculosSecundarios": [
+    "pecho",
+    "hombro_frontal"
+   ],
+   "patron": "empuje_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso_corporal",
+   "incrementoKg": null,
+   "posicion": "apoyo_manos",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "muneca",
+    "codo"
+   ],
+   "consejo": "Manos juntas bajo el pecho y codos pegados al cuerpo. Si es difícil, apoya las rodillas o las manos en un banco.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Push-Ups - Close Triceps Position",
+   "activo": true
+  },
+  {
+   "id": "curl-muneca-mancuernas",
+   "nombre": "Curl de muñeca con mancuernas",
+   "alias": [
+    "Flexión de muñeca",
+    "Wrist curl"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "antebrazo",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 1,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "muneca"
+   ],
+   "consejo": "Antebrazos sobre los muslos, palmas hacia arriba. Sube y baja solo la muñeca, con rango completo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Seated Dumbbell Palms-Up Wrist Curl",
+   "activo": true
+  },
+  {
+   "id": "curl-muneca-invertido",
+   "nombre": "Curl de muñeca invertido con mancuernas",
+   "alias": [
+    "Extensión de muñeca",
+    "Reverse wrist curl"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "antebrazo",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 1,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "muneca"
+   ],
+   "consejo": "Palmas hacia abajo y peso ligero. Sube el dorso de la mano y baja lento.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Seated Dumbbell Palms-Down Wrist Curl",
+   "activo": true
+  },
+  {
+   "id": "rodillo-muneca",
+   "nombre": "Rodillo de muñeca",
+   "alias": [
+    "Wrist roller",
+    "Enrollador"
+   ],
+   "equipo": "otro",
+   "musculoPrincipal": "antebrazo",
+   "musculosSecundarios": [
+    "hombro_frontal"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 1.25,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "muneca"
+   ],
+   "consejo": "Brazos al frente; enrolla la cuerda girando las muñecas hasta subir el disco y desenrolla despacio.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Wrist Roller",
+   "activo": true
+  },
+  {
+   "id": "caminata-granjero",
+   "nombre": "Caminata del granjero",
+   "alias": [
+    "Farmer walk",
+    "Paseo del granjero"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "antebrazo",
+   "musculosSecundarios": [
+    "trapecio",
+    "abdomen",
+    "gluteos"
+   ],
+   "patron": "core",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Una mancuerna pesada en cada mano, hombros abajo y cuerpo erguido. Camina 20–40 m con pasos cortos.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Farmer's Walk",
    "activo": true
   }
  ]
