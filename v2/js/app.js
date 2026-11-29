@@ -1,16 +1,14 @@
 // Arranque y navegación de la v2.
-// Decide qué pantalla mostrar: aviso de navegador interno, entrar o inicio.
+// Decide qué pantalla mostrar: aviso de navegador interno, entrar o la rutina.
 import { detectarNavegadorInterno } from "./navegador.js";
 import { VERSION } from "./version.js";
 import { ADMIN_EMAIL } from "./firebase-config.js";
+import { esc } from "./util.js";
 
 const vista = document.getElementById("vista");
 const pie = document.getElementById("version");
 pie.textContent = VERSION;
 
-// Evita que un nombre con símbolos rompa el HTML.
-const esc = (t) =>
-  String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 function mostrar(html) {
   vista.innerHTML = html;
@@ -83,41 +81,27 @@ function vistaEntrar(auth, error = "") {
   };
 }
 
-// ---------- Pantalla de inicio ----------
-function iniciales(nombre) {
-  return (nombre || "?").trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
-}
+// ---------- Rutina (pantalla principal) ----------
+let desmontar = null;
+let turno = 0; // evita montar la vista si la sesión cambió mientras cargaba
 
-function vistaInicio(auth, usuario) {
-  const nombre = usuario.displayName || usuario.email || "Sin nombre";
-  const primerNombre = nombre.split(/\s+/)[0];
-  const foto = usuario.photoURL
-    ? `<img class="avatar" src="${esc(usuario.photoURL)}" alt="" referrerpolicy="no-referrer" width="64" height="64">`
-    : `<span class="avatar ini" aria-hidden="true">${esc(iniciales(nombre))}</span>`;
-  mostrar(`
-    <section class="panel perfil">
-      ${foto}
-      <div class="perfil-txt">
-        <div class="eyebrow">Hola</div>
-        <h2>${esc(primerNombre)}</h2>
-        <p class="small">${esc(nombre)}${usuario.email && usuario.email !== nombre ? ` · ${esc(usuario.email)}` : ""}</p>
-      </div>
-    </section>
-    <section class="panel">
-      <h3>Tu rutina llega pronto</h3>
-      <p class="small">Esta es la versión en construcción. Mientras tanto, sigue entrenando con la v1.2.</p>
-      <div class="btns col">
-        <a class="btn grande" href="../">Abrir la v1.2</a>
-        <button class="btn quiet" id="salir" type="button">Cerrar sesión</button>
-      </div>
-    </section>
-    ${usuario.email === ADMIN_EMAIL ? `<a class="btn quiet" href="admin.html">Administración</a>` : ""}`);
-  // Si la foto falla (por ejemplo, sin señal), se muestran las iniciales.
-  const img = vista.querySelector("img.avatar");
-  if (img) img.onerror = () => img.replaceWith(Object.assign(document.createElement("span"), {
-    className: "avatar ini", textContent: iniciales(nombre)
-  }));
-  document.getElementById("salir").onclick = () => auth.cerrarSesion();
+async function vistaPrincipal(auth, usuario) {
+  const miTurno = ++turno;
+  let montarRutina;
+  try {
+    ({ montarRutina } = await import("./views/rutina.js"));
+  } catch (e) {
+    console.error(e);
+    vistaErrorCarga();
+    return;
+  }
+  if (miTurno !== turno) return;
+  desmontar = montarRutina({
+    vista,
+    usuario,
+    esAdmin: usuario.email === ADMIN_EMAIL,
+    alCerrarSesion: () => auth.cerrarSesion()
+  });
 }
 
 // ---------- Error al cargar Firebase ----------
@@ -141,7 +125,14 @@ async function arrancarFirebase() {
     vistaErrorCarga();
     return;
   }
-  auth.alCambiarSesion((usuario) => (usuario ? vistaInicio(auth, usuario) : vistaEntrar(auth)));
+  auth.alCambiarSesion((usuario) => {
+    // Al cambiar la sesión se apaga la vista anterior (y su escucha de Firestore).
+    desmontar?.();
+    desmontar = null;
+    turno++;
+    if (usuario) vistaPrincipal(auth, usuario);
+    else vistaEntrar(auth);
+  });
 }
 
 const interno = detectarNavegadorInterno();
