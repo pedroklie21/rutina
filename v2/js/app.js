@@ -1,8 +1,8 @@
 // Arranque y navegación de la v2.
 // Decide qué pantalla mostrar: aviso de navegador interno, entrar o inicio.
 import { detectarNavegadorInterno } from "./navegador.js";
-
-export const VERSION = "v2.0.0-alfa.1";
+import { VERSION } from "./version.js";
+import { ADMIN_EMAIL } from "./firebase-config.js";
 
 const vista = document.getElementById("vista");
 const pie = document.getElementById("version");
@@ -110,7 +110,8 @@ function vistaInicio(auth, usuario) {
         <a class="btn grande" href="../">Abrir la v1.2</a>
         <button class="btn quiet" id="salir" type="button">Cerrar sesión</button>
       </div>
-    </section>`);
+    </section>
+    ${usuario.email === ADMIN_EMAIL ? `<a class="btn quiet" href="admin.html">Administración</a>` : ""}`);
   // Si la foto falla (por ejemplo, sin señal), se muestran las iniciales.
   const img = vista.querySelector("img.avatar");
   if (img) img.onerror = () => img.replaceWith(Object.assign(document.createElement("span"), {

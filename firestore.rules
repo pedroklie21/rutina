@@ -1,0 +1,121 @@
+rules_version = '2';
+
+// Reglas de seguridad de Firestore · Rutina 5 Días v2
+// Se pegan en la consola de Firebase: Firestore Database → Reglas → Publicar.
+// Cada vez que este archivo cambie, hay que volver a pegarlo.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Funciones de ayuda ----------
+
+    function conSesion() {
+      return request.auth != null;
+    }
+
+    function esYo(uid) {
+      return conSesion() && request.auth.uid == uid;
+    }
+
+    // El administrador (carga la librería y la rutina). Debe coincidir con
+    // ADMIN_EMAIL en v2/js/firebase-config.js.
+    function esAdmin() {
+      return conSesion()
+        && request.auth.token.email == 'pedroklie21@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // ¿La persona con sesión está en la lista de miembros del grupo g?
+    function miembroDe(g) {
+      return conSesion()
+        && g is string
+        && request.auth.uid in get(/databases/$(database)/documents/grupos/$(g)).data.miembros;
+    }
+
+    // ---------- Contenido (lo carga admin.html) ----------
+
+    match /ejercicios/{ejercicioId} {
+      allow read: if conSesion();
+      allow write: if esAdmin();
+    }
+
+    match /rutinas/{rutinaId} {
+      allow read: if conSesion();
+      allow write: if esAdmin();
+    }
+
+    match /config/{docId} {
+      allow read: if conSesion();
+      allow write: if esAdmin();
+    }
+
+    // ---------- Personas ----------
+
+    match /usuarios/{uid} {
+      // Cada uno lee su perfil; los de su grupo también pueden leerlo.
+      allow read: if esYo(uid) || miembroDe(resource.data.grupoId);
+      allow create, update: if esYo(uid);
+      allow delete: if false;
+
+      // Elecciones (bloque → ejercicio): solo la propia persona.
+      match /elecciones/{rutinaId} {
+        allow read, write: if esYo(uid);
+      }
+    }
+
+    // ---------- Grupos ----------
+    // El link de invitación lleva el grupoId (aleatorio). Quien lo tiene puede
+    // leer el grupo y unirse; nadie puede agregar ni quitar a otra persona.
+
+    match /grupos/{grupoId} {
+      allow read: if conSesion();
+
+      allow create: if conSesion()
+        && request.resource.data.creadoPor == request.auth.uid
+        && request.resource.data.miembros == [request.auth.uid];
+
+      // Unirse: solo se agrega uno mismo a la lista de miembros.
+      // Salir: solo se quita uno mismo.
+      // Cambiar el nombre: cualquier miembro.
+      allow update: if conSesion()
+        && request.resource.data.creadoPor == resource.data.creadoPor
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['miembros'])
+            && request.resource.data.miembros.toSet().difference(resource.data.miembros.toSet()) == [request.auth.uid].toSet()
+            && resource.data.miembros.toSet().difference(request.resource.data.miembros.toSet()).size() == 0)
+          ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['miembros'])
+            && resource.data.miembros.toSet().difference(request.resource.data.miembros.toSet()) == [request.auth.uid].toSet()
+            && request.resource.data.miembros.toSet().difference(resource.data.miembros.toSet()).size() == 0)
+          ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre'])
+            && request.auth.uid in resource.data.miembros)
+        );
+
+      allow delete: if false;
+    }
+
+    // ---------- Registros de entrenamiento ----------
+
+    match /registros/{registroId} {
+      // Cada uno lee los suyos; los de su grupo también.
+      allow read: if conSesion()
+        && (resource.data.uid == request.auth.uid || miembroDe(resource.data.grupoId));
+
+      allow create: if conSesion()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.series is list
+        && request.resource.data.series.size() <= 20;
+
+      allow update: if conSesion()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.series is list
+        && request.resource.data.series.size() <= 20;
+
+      allow delete: if conSesion() && resource.data.uid == request.auth.uid;
+    }
+
+    // Todo lo que no aparece arriba queda bloqueado.
+  }
+}

@@ -61,14 +61,17 @@ CLAUDE.md                 ← instrucciones para Claude Code
 | `usuarios` | `{uid}` | `nombre`, `email`, `foto`, `grupoId`, `rutinaId`, `fechaInicio`, `creado`, `nombreV1` (nombre que usaba en la hoja) |
 | `usuarios/{uid}/elecciones` | `{rutinaId}` | mapa `bloqueId → ejercicioId` (corrige B-02: va en la cuenta, no en el teléfono, y no usa números de posición) |
 | `config` | `musculos` | músculos (nombre, grupo, regiones del mapa) y grupos de "Por músculo" (de `musculos.json`) |
+| `config` | `semilla` | registro de la última carga desde `admin.html`: versiones, total de ejercicios, `cargadoEn`, `cargadoPor` |
 | `grupos` | `{grupoId}` aleatorio | `nombre`, `creadoPor`, `miembros[]` |
 | `registros` | `{registroId}` | `uid`, `grupoId`, `fecha`, `ejercicioId`, `bloqueId`, `diaId`, `series:[{kg, reps}]`, `actualizado`, `origen` (`v2` / `v1-telefono` / `v1-hoja` / `v1-respaldo`), `v1Id` |
 
-**Reglas de seguridad (resumen; Claude Code las escribe en `firestore.rules`):**
-- `ejercicios` y `rutinas`: lectura para cualquier usuario con sesión; escritura solo el admin (`pedroklie21@gmail.com`, con correo verificado).
-- `usuarios/{uid}` y sus `elecciones`: cada uno escribe solo lo suyo; los miembros del mismo grupo pueden leer el perfil básico.
-- `registros`: cada uno crea y edita solo los suyos (`uid` = su usuario). Leen los del mismo grupo.
-- Unirse a un grupo: con el link de invitación (contiene el `grupoId`). Igual que hoy, pero ahora exige cuenta de Google.
+**Reglas de seguridad** (`firestore.rules`, escritas en H2 y probadas con el emulador):
+- `ejercicios`, `rutinas` y `config`: lectura para cualquier usuario con sesión; escritura solo el admin (`pedroklie21@gmail.com`, con correo verificado).
+- "Mismo grupo" significa: estar en `grupos/{grupoId}.miembros` del grupo que dice el documento. No basta con escribir un `grupoId` en el perfil propio.
+- `usuarios/{uid}`: cada uno escribe solo el suyo; lo leen él y los miembros de su grupo. Sus `elecciones`: solo la propia persona.
+- `grupos`: lectura con sesión (el `grupoId` aleatorio del link es la invitación). Al crear, `creadoPor` y `miembros` deben ser solo uno mismo. Al editar, cada uno solo puede agregarse o quitarse a sí mismo; cualquier miembro puede cambiar el `nombre`. No se borran.
+- `registros`: cada uno crea, edita y borra solo los suyos (`uid` = su usuario, no se puede cambiar, máximo 20 series). Leen el dueño y los miembros del grupo del registro.
+- Todo lo demás está bloqueado.
 
 **Consumo estimado:** 4 personas × ~30 lecturas por sesión. El límite gratis es de 50.000 lecturas y 20.000 escrituras al día.
 

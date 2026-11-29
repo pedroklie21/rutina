@@ -1,0 +1,237 @@
+// Página de administración: carga los datos semilla (v2/data/*.json) en Firestore.
+// Solo el administrador puede escribir: lo garantizan las reglas (firestore.rules).
+import {
+  collection, doc, writeBatch, serverTimestamp,
+  getCountFromServer, getDocFromServer
+} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+import { db } from "./firebase.js";
+import { alCambiarSesion, entrarConGoogle, cerrarSesion } from "./auth.js";
+import { ADMIN_EMAIL } from "./firebase-config.js";
+import { VERSION } from "./version.js";
+
+const vista = document.getElementById("vista");
+document.getElementById("version").textContent = VERSION;
+
+const esc = (t) =>
+  String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function mostrar(html) {
+  vista.innerHTML = html;
+  vista.removeAttribute("aria-busy");
+}
+
+// ---------- Semilla ----------
+
+async function leerJSON(nombre) {
+  const r = await fetch(`data/${nombre}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`No se pudo leer data/${nombre} (${r.status})`);
+  return r.json();
+}
+
+async function leerSemilla() {
+  const [ejercicios, rutina, musculos] = await Promise.all([
+    leerJSON("ejercicios.json"), leerJSON("rutina.json"), leerJSON("musculos.json")
+  ]);
+  return { ejercicios, rutina, musculos };
+}
+
+// Revisa la semilla antes de subirla. Devuelve una lista de problemas (vacía = todo bien).
+function revisarSemilla({ ejercicios, rutina, musculos }) {
+  const problemas = [];
+  const lista = ejercicios.ejercicios || [];
+  const ids = new Set();
+  for (const e of lista) {
+    if (!e.id || !/^[a-z0-9-]+$/.test(e.id)) problemas.push(`Ejercicio con id no válido: "${e.id}"`);
+    if (ids.has(e.id)) problemas.push(`Ejercicio repetido: ${e.id}`);
+    ids.add(e.id);
+  }
+  if (ejercicios.total !== lista.length) problemas.push(`ejercicios.json dice total ${ejercicios.total} pero trae ${lista.length}`);
+  if (!rutina.id) problemas.push("rutina.json no tiene id");
+  for (const d of rutina.dias || []) for (const b of d.bloques || []) for (const o of b.opciones || [])
+    if (!ids.has(o)) problemas.push(`El bloque ${b.id} usa "${o}", que no está en la librería`);
+  if (!Array.isArray(musculos.musculos) || !Array.isArray(musculos.grupos)) problemas.push("musculos.json no tiene musculos[] y grupos[]");
+  return problemas;
+}
+
+function resumenSemilla({ ejercicios, rutina, musculos }) {
+  const bloques = (rutina.dias || []).reduce((n, d) => n + (d.bloques || []).length, 0);
+  return {
+    ejercicios: (ejercicios.ejercicios || []).length,
+    rutina: `${(rutina.dias || []).length} días · ${bloques} bloques · v${rutina.version}`,
+    musculos: `${musculos.musculos.length} músculos · ${musculos.grupos.length} grupos`
+  };
+}
+
+// ---------- Firestore ----------
+
+async function leerEstadoFirestore(rutinaId) {
+  const [cuenta, rutina, musculos, semilla] = await Promise.all([
+    getCountFromServer(collection(db, "ejercicios")),
+    getDocFromServer(doc(db, "rutinas", rutinaId)),
+    getDocFromServer(doc(db, "config", "musculos")),
+    getDocFromServer(doc(db, "config", "semilla"))
+  ]);
+  const r = rutina.exists() ? rutina.data() : null;
+  const m = musculos.exists() ? musculos.data() : null;
+  const s = semilla.exists() ? semilla.data() : null;
+  const bloques = r ? (r.dias || []).reduce((n, d) => n + (d.bloques || []).length, 0) : 0;
+  return {
+    ejercicios: cuenta.data().count,
+    rutina: r ? `${(r.dias || []).length} días · ${bloques} bloques · v${r.version}` : "—",
+    musculos: m ? `${(m.musculos || []).length} músculos · ${(m.grupos || []).length} grupos` : "—",
+    cargadoEn: s && s.cargadoEn ? s.cargadoEn.toDate().toLocaleString("es") : null,
+    cargadoPor: s ? s.cargadoPor : null
+  };
+}
+
+// Sube todo en una sola operación (todo o nada). Sobrescribe lo que haya
+// con el mismo id; no borra ejercicios que ya no estén en la semilla.
+async function cargarEnFirestore({ ejercicios, rutina, musculos }, email) {
+  const lote = writeBatch(db);
+  for (const e of ejercicios.ejercicios) lote.set(doc(db, "ejercicios", e.id), e);
+  lote.set(doc(db, "rutinas", rutina.id), rutina);
+  lote.set(doc(db, "config", "musculos"), musculos);
+  lote.set(doc(db, "config", "semilla"), {
+    ejerciciosVersion: ejercicios.version,
+    ejerciciosTotal: ejercicios.ejercicios.length,
+    rutinaId: rutina.id,
+    rutinaVersion: rutina.version,
+    cargadoEn: serverTimestamp(),
+    cargadoPor: email
+  });
+  await lote.commit();
+}
+
+function mensajeError(e) {
+  const c = (e && e.code) || "";
+  if (c === "permission-denied")
+    return "Firestore no dio permiso. Revisa que pegaste firestore.rules en la consola (Firestore → Reglas → Publicar) y que entraste con la cuenta de administrador.";
+  if (c === "unavailable" || !navigator.onLine)
+    return "Sin conexión con Firestore. Revisa la señal y vuelve a intentarlo.";
+  if (c === "failed-precondition" || c === "not-found")
+    return "No se encontró la base de datos. Revisa que Firestore esté creado en la consola de Firebase.";
+  console.error(e);
+  return "Error: " + (e && e.message ? e.message : String(e));
+}
+
+// ---------- Vistas ----------
+
+function vistaEntrar(error = "") {
+  mostrar(`
+    <section class="panel">
+      <h2>Administración</h2>
+      <p>Entra con la cuenta de administrador.</p>
+      <div class="btns col"><button class="btn primary grande" id="entrar" type="button">Entrar con Google</button></div>
+      <p class="error" id="error" role="alert">${esc(error)}</p>
+    </section>`);
+  const b = document.getElementById("entrar");
+  b.onclick = async () => {
+    b.disabled = true;
+    const msg = await entrarConGoogle();
+    if (msg !== null) { b.disabled = false; document.getElementById("error").textContent = msg; }
+  };
+}
+
+function vistaNoAdmin(usuario) {
+  mostrar(`
+    <section class="panel">
+      <h2>Solo administrador</h2>
+      <p>Entraste como ${esc(usuario.email)}. Esta página es solo para la cuenta de administrador.</p>
+      <div class="btns col">
+        <a class="btn grande" href="./">Volver al inicio</a>
+        <button class="btn quiet" id="salir" type="button">Cerrar sesión</button>
+      </div>
+    </section>`);
+  document.getElementById("salir").onclick = () => cerrarSesion();
+}
+
+function fila(nombre, semilla, firestore) {
+  const igual = String(semilla) === String(firestore);
+  return `<tr><th scope="row">${esc(nombre)}</th><td>${esc(semilla)}</td><td class="${igual ? "ok" : "dif"}">${esc(firestore)}</td></tr>`;
+}
+
+async function vistaAdmin(usuario) {
+  mostrar(`<p class="small cargando">Leyendo datos…</p>`);
+  let semilla, problemas, resumen;
+  try {
+    semilla = await leerSemilla();
+    problemas = revisarSemilla(semilla);
+    resumen = resumenSemilla(semilla);
+  } catch (e) {
+    mostrar(`<section class="panel"><h2>Error en la semilla</h2><p class="error">${esc(e.message)}</p></section>`);
+    return;
+  }
+
+  mostrar(`
+    <section class="panel">
+      <div class="eyebrow">Administración</div>
+      <h2>Datos de la app</h2>
+      <p class="small">Compara los archivos semilla (<code>v2/data/</code>) con lo que hay en Firestore.</p>
+      <div class="tabla-wrap">
+        <table>
+          <thead><tr><th></th><th>Semilla</th><th>Firestore</th></tr></thead>
+          <tbody id="tabla"><tr><td colspan="3" class="small">Consultando Firestore…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="small" id="ultima"></p>
+    </section>
+    <section class="panel">
+      <h3>Cargar en Firestore</h3>
+      <p class="small">Sube la librería, la rutina y los músculos. Sobrescribe lo que haya con el mismo nombre y no borra nada más. Se puede repetir sin duplicar.</p>
+      ${problemas.length ? `<ul class="error">${problemas.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
+      <div class="btns col">
+        <button class="btn primary grande" id="cargar" type="button" ${problemas.length ? "disabled" : ""}>Cargar en Firestore</button>
+      </div>
+      <p class="small" id="estado" role="status"></p>
+    </section>
+    <div class="btns col">
+      <a class="btn quiet" href="./">Volver al inicio</a>
+      <button class="btn quiet" id="salir" type="button">Cerrar sesión (${esc(usuario.email)})</button>
+    </div>`);
+
+  document.getElementById("salir").onclick = () => cerrarSesion();
+
+  const tabla = document.getElementById("tabla");
+  const ultima = document.getElementById("ultima");
+  async function refrescar() {
+    try {
+      const fs = await leerEstadoFirestore(semilla.rutina.id);
+      tabla.innerHTML =
+        fila("Ejercicios", resumen.ejercicios, fs.ejercicios) +
+        fila("Rutina", resumen.rutina, fs.rutina) +
+        fila("Músculos", resumen.musculos, fs.musculos);
+      ultima.textContent = fs.cargadoEn ? `Última carga: ${fs.cargadoEn}${fs.cargadoPor ? ` · ${fs.cargadoPor}` : ""}` : "Todavía no se ha cargado nada.";
+    } catch (e) {
+      tabla.innerHTML = `<tr><td colspan="3" class="error">${esc(mensajeError(e))}</td></tr>`;
+    }
+  }
+  refrescar();
+
+  const boton = document.getElementById("cargar");
+  const estado = document.getElementById("estado");
+  boton.onclick = async () => {
+    if (!confirm(`¿Cargar ${resumen.ejercicios} ejercicios, la rutina y los músculos en Firestore?`)) return;
+    boton.disabled = true;
+    estado.className = "small";
+    estado.textContent = "Guardando…";
+    try {
+      await cargarEnFirestore(semilla, usuario.email);
+      estado.className = "small ok";
+      estado.textContent = "Listo: datos cargados en Firestore.";
+      await refrescar();
+    } catch (e) {
+      estado.className = "error";
+      estado.textContent = mensajeError(e);
+    } finally {
+      boton.disabled = false;
+    }
+  };
+}
+
+// ---------- Arranque ----------
+
+alCambiarSesion((usuario) => {
+  if (!usuario) vistaEntrar();
+  else if (usuario.email !== ADMIN_EMAIL) vistaNoAdmin(usuario);
+  else vistaAdmin(usuario);
+});

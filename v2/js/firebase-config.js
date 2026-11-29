@@ -10,3 +10,8 @@ export const firebaseConfig = {
   messagingSenderId: "667877990022",
   appId: "1:667877990022:web:b00d944fbf4937b0f9bb07"
 };
+
+// Cuenta administradora: puede cargar la librería y la rutina (admin.html).
+// Debe coincidir con la función esAdmin() de firestore.rules. Esto solo
+// decide qué botones se muestran; quien protege los datos son las reglas.
+export const ADMIN_EMAIL = "pedroklie21@gmail.com";
