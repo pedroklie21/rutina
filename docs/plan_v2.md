@@ -1,0 +1,128 @@
+# Plan técnico v2.0: Rutina 5 Días con Firebase
+
+**Fecha:** 2026-11-29 · **Estado:** aprobado por Pedro · **Versión actual en uso:** v1.2 (no se toca)
+
+## 1. Decisiones tomadas
+| Tema | Decisión |
+|---|---|
+| Base de datos | **Firebase Firestore**, plan Spark (gratis, sin tarjeta) |
+| Login | **Google** (Firebase Authentication) |
+| Archivos (imágenes, videos) | En el repositorio de GitHub. Firestore solo guarda la ruta. Firebase Storage exige el plan Blaze, así que no se usa |
+| Videos propios | No. Más adelante, quizá videos generados con IA (prioridad baja). Se mantienen los botones de Google y YouTube |
+| Librería | Ejercicios actuales (~90) + ampliación curada a **150–250**, con todas las categorías de la sección 5 |
+| Herramienta | **Claude Code en la web** (claude.ai/code), trabajando directo sobre el repo `pedroklie21/rutina` |
+| v1.2 | Sigue en uso y **sin cambios** mientras se construye la v2. No se hace la v1.2.1 |
+| Datos actuales | Se migran a Firestore sin perder nada (sección 7) |
+
+## 2. Cómo conviven v1.2 y v2 (y cómo volver atrás)
+- **v1.2** se queda en la raíz del repo: `https://pedroklie21.github.io/rutina/`
+- **v2** se construye en la carpeta `v2/`: `https://pedroklie21.github.io/rutina/v2/`
+- Antes de empezar se crea el **release `v1.2`** en GitHub: una foto fija del código actual.
+- Cada hito se trabaja en su propia rama y entra a `main` con un *pull request* (PR). Si un PR rompe algo, se usa **Revert** en GitHub.
+- Al final (hito 7), la v2 pasa a la raíz y la v1.2 queda archivada en `v1/`.
+
+**Ventaja clave:** las dos versiones viven en el mismo dominio (`pedroklie21.github.io`), así que la v2 **puede leer los datos que la v1.2 guardó en el teléfono** y subirlos a la nube.
+
+## 3. Arquitectura v2
+- HTML + CSS + JavaScript con módulos (`<script type="module">`). **Sin frameworks ni build.**
+- Firebase JS SDK modular, cargado desde la CDN oficial (`https://www.gstatic.com/firebasejs/<versión>/...`).
+- Firestore con **caché local persistente**: funciona sin señal y sincroniza al volver la conexión.
+- Login con `signInWithPopup` y Google. Los navegadores internos de WhatsApp o Instagram bloquean el login de Google: la app los detecta y pide abrirla en Chrome o Safari.
+- Mobile-first (400 px), tema claro y oscuro con tokens CSS, textos en español neutro.
+
+Estructura propuesta:
+```
+v2/
+  index.html
+  css/app.css
+  js/firebase-config.js   ← config pública del proyecto Firebase
+  js/app.js               ← arranque y navegación
+  js/auth.js  js/db.js  js/views/*.js  js/migracion.js
+  data/ejercicios.json    ← librería semilla
+  data/rutina.json        ← rutina de 5 días (bloques)
+  media/                  ← miniaturas SVG (más adelante)
+  admin.html              ← carga la librería y la rutina a Firestore (solo admin)
+firestore.rules           ← reglas de seguridad (se pegan en la consola)
+docs/plan_v2.md           ← este documento
+CLAUDE.md                 ← instrucciones para Claude Code
+```
+
+## 4. Modelo de datos (Firestore)
+**Idea central:** un **ejercicio** (librería) no es lo mismo que un **bloque** de la rutina. El bloque "Press de pecho · 3 × 6–8 · 2–3 min" del Día 1 apunta a 3 o más ejercicios de la librería. Los registros se guardan **por ejercicio**, así que el historial se comparte entre días (corrige el error B-01).
+
+| Colección | Documento | Campos principales |
+|---|---|---|
+| `ejercicios` | `{ejercicioId}` (slug, p. ej. `press-pecho-maquina`) | ver sección 5 |
+| `rutinas` | `{rutinaId}` (p. ej. `rutina-5-dias`) | `nombre`, `dias[]` → `{id, corto, nombre, desc, tiempo, cardio, bloques[]}`; bloque → `{id, nombre, musculo, secundarios[], series, repsMin, repsMax, descanso, nota, opciones:[ejercicioId]}` |
+| `usuarios` | `{uid}` | `nombre`, `email`, `foto`, `grupoId`, `rutinaId`, `fechaInicio`, `creado`, `nombreV1` (nombre que usaba en la hoja) |
+| `usuarios/{uid}/elecciones` | `{rutinaId}` | mapa `bloqueId → ejercicioId` (corrige B-02: va en la cuenta, no en el teléfono, y no usa números de posición) |
+| `grupos` | `{grupoId}` aleatorio | `nombre`, `creadoPor`, `miembros[]` |
+| `registros` | `{registroId}` | `uid`, `grupoId`, `fecha`, `ejercicioId`, `bloqueId`, `diaId`, `series:[{kg, reps}]`, `actualizado`, `origen` (`v2` / `v1-telefono` / `v1-hoja` / `v1-respaldo`), `v1Id` |
+
+**Reglas de seguridad (resumen; Claude Code las escribe en `firestore.rules`):**
+- `ejercicios` y `rutinas`: lectura para cualquier usuario con sesión; escritura solo el admin (`pedroklie21@gmail.com`, con correo verificado).
+- `usuarios/{uid}` y sus `elecciones`: cada uno escribe solo lo suyo; los miembros del mismo grupo pueden leer el perfil básico.
+- `registros`: cada uno crea y edita solo los suyos (`uid` = su usuario). Leen los del mismo grupo.
+- Unirse a un grupo: con el link de invitación (contiene el `grupoId`). Igual que hoy, pero ahora exige cuenta de Google.
+
+**Consumo estimado:** 4 personas × ~30 lecturas por sesión. El límite gratis es de 50.000 lecturas y 20.000 escrituras al día.
+
+## 5. Librería de ejercicios: esquema
+| Campo | Valores |
+|---|---|
+| `id`, `nombre`, `alias[]` | Slug, nombre en español, otros nombres usados en gimnasios (Venezuela y LATAM) |
+| `equipo` | `barra`, `barra_z`, `mancuernas`, `kettlebell`, `maquina_selector` (placas con pasador), `maquina_discos` (se cargan discos), `polea`, `smith`, `peso_corporal`, `banda`, `fitball`, `otro` |
+| `musculoPrincipal` | `pecho`, `dorsal`, `espalda_media`, `trapecio`, `hombro_frontal`, `hombro_lateral`, `hombro_posterior`, `biceps`, `triceps`, `antebrazo`, `abdomen`, `oblicuos`, `lumbar`, `gluteos`, `cuadriceps`, `isquios`, `aductores`, `abductores`, `gemelos` |
+| `musculosSecundarios[]` | Mismas claves |
+| `patron` | `empuje_horizontal`, `empuje_vertical`, `tiron_horizontal`, `tiron_vertical`, `sentadilla`, `bisagra`, `zancada`, `empuje_cadera`, `aislamiento`, `core`, `gemelo` |
+| `mecanica` | `compuesto` / `aislamiento` |
+| `lateralidad` | `bilateral` / `unilateral` / `alterno` |
+| `tipoRegistro` | `peso`, `peso_corporal`, `lastrado`, `asistido` (más peso = más ayuda), `tiempo` |
+| `incrementoKg` | Salto mínimo típico (1, 2, 2,5, 5) |
+| `posicion` | `de_pie`, `sentado`, `acostado`, `boca_abajo`, `inclinado`, `colgado`, `de_rodillas` |
+| `nivel` | `principiante` / `intermedio` / `avanzado` |
+| `cargaArticular[]` | `hombro`, `codo`, `muneca`, `lumbar`, `cadera`, `rodilla` (informativo, para elegir alternativas; no es consejo médico) |
+| `consejo` | 1–2 frases de técnica |
+| `media` | `{miniatura, imagenes[], video}`: rutas dentro de `v2/media/`, vacías al inicio |
+| `fuente` | Origen de los datos y su licencia |
+
+Los botones de YouTube y Google se generan con el nombre, como hoy. No se guardan series ni reps en el ejercicio: eso vive en el bloque.
+
+**Fuentes para ampliar:** free-exercise-db (datos de dominio público, en inglés; **no usar sus imágenes** hasta confirmar la licencia) y wger (CC-BY-SA, exige atribución). Todo se traduce y se adapta a este esquema.
+
+## 6. Cambios de interfaz incluidos en la v2
+- **Tarjeta desplegable:** muestra solo el ejercicio elegido (miniatura, nombre, series, descanso, registro). Una flecha abre las alternativas con un botón "Usar" y la opción de deshacer. El mapa muscular y el consejo pasan a "Detalles".
+- Desaparece el filtro "Ver solo mis elecciones".
+- **Limpieza:** fuera la marca "Original", los avisos de "Nuevo" o "4 → 3 series" y la sección "Qué cambié" de Claves.
+- **Sugerencia de peso por ejercicio:** "La vez pasada" busca el último registro de ese ejercicio en cualquier día. Si el rango de reps de hoy es distinto, la sugerencia sale del 1RM estimado (Epley: peso = 1RM / (1 + reps/30)), redondeada al `incrementoKg`.
+
+## 7. Migración sin perder datos
+Tres fuentes, de la más completa a la de respaldo. Se combinan por `v1Id`, así que importar dos veces no duplica nada:
+1. **Este teléfono:** la v2 lee las claves de la v1.2 (`rutina-log`, `rutina-choices`, `rutina-profile`, `rutina-group`) y ofrece "Importar mis datos de la v1.2". **Nunca las borra ni las modifica.**
+2. **Hoja del grupo:** la persona elige su nombre de la v1.2 ("¿Cuál de estos eres?") y se importan sus filas. Sirve si usó otro navegador u otro teléfono.
+3. **Respaldo .json:** importación manual.
+
+Traducción v1 → v2: una tabla fija (`js/migracion.js`) convierte `día + posición + nombre de opción` en `bloqueId + ejercicioId`. Las elecciones de la v1 (por número de posición) se convierten igual.
+
+**Antes de migrar, cada uno en la v1.2:** Progreso → Ajustes → "Sincronizar ahora" y "Descargar respaldo".
+**Durante el desarrollo** se sigue entrenando con la v1.2. La importación se repite al final (hito 7) para traer lo más reciente.
+
+## 8. Hitos (cada uno = una sesión de Claude Code + un PR)
+| Hito | Qué | Se considera listo cuando… |
+|---|---|---|
+| **H1** | Carpeta `v2/`, conexión con Firebase, login con Google, pantalla de inicio con tu nombre y foto, aviso para navegadores internos | Pedro entra con Google desde su teléfono en `/rutina/v2/` |
+| **H2** | `firestore.rules`, `admin.html`, `data/rutina.json` y `data/ejercicios.json` con los ejercicios actuales y sus categorías | La librería y la rutina aparecen en la consola de Firestore |
+| **H3** | Vista de día con la tarjeta desplegable, elecciones guardadas en la cuenta | Elegir una opción en un teléfono se ve en otro |
+| **H4** | Registro por serie por ejercicio, "la vez pasada" en cualquier día, sugerencia con 1RM, funcionamiento sin señal | Se registra una sesión completa en modo avión y se sincroniza después |
+| **H5** | Progreso (Yo / Grupo / Ajustes), grupos con link de invitación, Por músculo y Claves leyendo de la librería | Los 4 ven sus tarjetas en Grupo |
+| **H6** | Migración (teléfono, hoja, .json) | Cada uno ve en la v2 su historial de la v1.2 |
+| **H7** | Prueba de los 4, migración final, v2 a la raíz y v1.2 a `v1/` | Una semana de uso sin errores graves |
+
+Después de la v2.0: librería ampliada (C-06), miniaturas (F-08), temporizador (F-03), semana del programa y RPE (C-02, C-03), calentamiento (C-01), gráfico de araña (F-17), PWA instalable (T-01).
+
+## 9. Pasos manuales que hace Pedro (Claude Code no puede)
+1. Crear el release `v1.2` en GitHub.
+2. Crear el proyecto de Firebase, activar el login con Google, crear Firestore y copiar la configuración web.
+3. Pegar las reglas de `firestore.rules` en la consola (pestaña Reglas → Publicar) cada vez que cambien.
+4. Revisar y fusionar cada PR en GitHub.
+5. Probar en el teléfono después de cada hito.
