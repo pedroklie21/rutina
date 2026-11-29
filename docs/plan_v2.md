@@ -38,11 +38,14 @@ v2/
   js/firebase-config.js   ← config pública del proyecto Firebase
   js/app.js               ← arranque y navegación
   js/auth.js  js/db.js  js/views/*.js  js/migracion.js
-  data/ejercicios.json    ← librería semilla
-  data/rutina.json        ← rutina de 5 días (bloques)
+  data/ejercicios.json    ← librería semilla (77 ejercicios)
+  data/rutina.json        ← rutina de 5 días (30 bloques)
+  data/musculos.json      ← músculos y grupos de "Por músculo"
+  data/migracion_v1.json  ← traducción v1.2 → v2 para la migración
   media/                  ← miniaturas SVG (más adelante)
   admin.html              ← carga la librería y la rutina a Firestore (solo admin)
 firestore.rules           ← reglas de seguridad (se pegan en la consola)
+tools/build_data.py       ← genera v2/data/ desde la v1.2
 docs/plan_v2.md           ← este documento
 CLAUDE.md                 ← instrucciones para Claude Code
 ```
@@ -56,6 +59,7 @@ CLAUDE.md                 ← instrucciones para Claude Code
 | `rutinas` | `{rutinaId}` (p. ej. `rutina-5-dias`) | `nombre`, `dias[]` → `{id, corto, nombre, desc, tiempo, cardio, bloques[]}`; bloque → `{id, nombre, musculo, secundarios[], series, repsMin, repsMax, descanso, nota, opciones:[ejercicioId]}` |
 | `usuarios` | `{uid}` | `nombre`, `email`, `foto`, `grupoId`, `rutinaId`, `fechaInicio`, `creado`, `nombreV1` (nombre que usaba en la hoja) |
 | `usuarios/{uid}/elecciones` | `{rutinaId}` | mapa `bloqueId → ejercicioId` (corrige B-02: va en la cuenta, no en el teléfono, y no usa números de posición) |
+| `config` | `musculos` | músculos (nombre, grupo, regiones del mapa) y grupos de "Por músculo" (de `musculos.json`) |
 | `grupos` | `{grupoId}` aleatorio | `nombre`, `creadoPor`, `miembros[]` |
 | `registros` | `{registroId}` | `uid`, `grupoId`, `fecha`, `ejercicioId`, `bloqueId`, `diaId`, `series:[{kg, reps}]`, `actualizado`, `origen` (`v2` / `v1-telefono` / `v1-hoja` / `v1-respaldo`), `v1Id` |
 
@@ -111,7 +115,7 @@ Traducción v1 → v2: una tabla fija (`js/migracion.js`) convierte `día + posi
 | Hito | Qué | Se considera listo cuando… |
 |---|---|---|
 | **H1** | Carpeta `v2/`, conexión con Firebase, login con Google, pantalla de inicio con tu nombre y foto, aviso para navegadores internos | Pedro entra con Google desde su teléfono en `/rutina/v2/` |
-| **H2** | `firestore.rules`, `admin.html`, `data/rutina.json` y `data/ejercicios.json` con los ejercicios actuales y sus categorías | La librería y la rutina aparecen en la consola de Firestore |
+| **H2** | `firestore.rules` y `admin.html`, que carga en Firestore los datos semilla **ya preparados** en `v2/data/` (`ejercicios.json`, `rutina.json`, `musculos.json`; ver `v2/data/README.md`). No regenerar los datos: si hace falta cambiarlos, usar `tools/build_data.py` | La librería, la rutina y los músculos aparecen en la consola de Firestore |
 | **H3** | Vista de día con la tarjeta desplegable, elecciones guardadas en la cuenta | Elegir una opción en un teléfono se ve en otro |
 | **H4** | Registro por serie por ejercicio, "la vez pasada" en cualquier día, sugerencia con 1RM, funcionamiento sin señal | Se registra una sesión completa en modo avión y se sincroniza después |
 | **H5** | Progreso (Yo / Grupo / Ajustes), grupos con link de invitación, Por músculo y Claves leyendo de la librería | Los 4 ven sus tarjetas en Grupo |
