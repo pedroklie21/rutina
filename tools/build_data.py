@@ -190,6 +190,90 @@ EX = [
    "Sin balanceo. Si es difícil, empieza con las rodillas dobladas."),
 ]
 
+# =====================================================================
+# AMPLIACIÓN — Tanda 1: pecho y espalda (2026-11-29)
+# Referencia: free-exercise-db (dominio público, Unlicense). Los textos
+# son propios, en español; no se usan sus imágenes.
+# =====================================================================
+FDB = "free-exercise-db (dominio público, Unlicense): "
+PROPIO = "Contenido propio"
+def EA(fuente, *a):
+    e = E(*a); e["fuente"] = fuente; return e
+
+EX += [
+ # ---------- Pecho ----------
+ EA(FDB+"Pushups","flexiones","Flexiones",["Lagartijas","Push-ups","Planchas"],"peso_corporal","pecho",["triceps","hombro_frontal","abdomen"],"empuje_horizontal",C,B,PC,None,"apoyo_manos",PRI,["muneca","hombro"],
+   "Cuerpo recto de la cabeza a los talones. Baja hasta que el pecho casi toque el suelo, con los codos a unos 45°."),
+ EA(FDB+"Incline Push-Up","flexiones-inclinadas","Flexiones inclinadas (manos en banco)",["Flexiones con manos elevadas","Incline push-up"],"peso_corporal","pecho",["triceps","hombro_frontal"],"empuje_horizontal",C,B,PC,None,"apoyo_manos",PRI,["muneca"],
+   "Manos sobre un banco o la barra del Smith. Cuanto más alto el apoyo, más fácil: ideal para empezar."),
+ EA(FDB+"Push-Ups With Feet Elevated","flexiones-pies-elevados","Flexiones con pies elevados",["Flexiones declinadas","Decline push-up"],"peso_corporal","pecho",["hombro_frontal","triceps"],"empuje_horizontal",C,B,PC,None,"apoyo_manos",INT,["muneca","hombro"],
+   "Pies sobre un banco y manos en el suelo. Carga más la parte alta del pecho y el hombro frontal."),
+ EA(FDB+"Barbell Incline Bench Press - Medium Grip","press-inclinado-barra","Press inclinado con barra",["Press inclinado","Incline bench press"],"barra","pecho",["hombro_frontal","triceps"],"empuje_horizontal",C,B,P,2.5,"inclinado",INT,["hombro","muneca"],
+   "Banco a 30°. Baja la barra a la parte alta del pecho. Solo: usa los topes de seguridad o elige mancuernas."),
+ EA(FDB+"Smith Machine Bench Press","press-banca-smith","Press de banca en máquina Smith",["Press plano en multipower","Smith bench press"],"smith","pecho",["triceps","hombro_frontal"],"empuje_horizontal",C,B,P,2.5,"acostado",PRI,["hombro"],
+   "Coloca el banco para que la barra baje a la mitad del pecho. Ajusta los topes un poco por encima del pecho."),
+ EA(FDB+"Decline Dumbbell Bench Press","press-declinado-mancuernas","Press declinado con mancuernas",["Press declinado","Decline dumbbell press"],"mancuernas","pecho",["triceps","hombro_frontal"],"empuje_horizontal",C,B,P,2,"acostado",INT,["hombro"],
+   "Banco ligeramente declinado y piernas sujetas. Trabaja la parte baja del pecho; baja controlado."),
+ EA(FDB+"Leverage Chest Press","press-pecho-maquina-discos","Press de pecho en máquina de discos",["Hammer chest press","Press convergente"],"maquina_discos","pecho",["triceps","hombro_frontal"],"empuje_horizontal",C,B,P,5,"sentado",PRI,["hombro"],
+   "Cada brazo se mueve por separado: empuja parejo con los dos. Ajusta el asiento a la altura del pecho medio."),
+ EA(FDB+"Leverage Incline Chest Press","press-inclinado-maquina-discos","Press inclinado en máquina de discos",["Hammer incline press"],"maquina_discos","pecho",["hombro_frontal","triceps"],"empuje_horizontal",C,B,P,5,"sentado",PRI,["hombro"],
+   "Trayectoria hacia arriba y adelante. Espalda pegada al respaldo, sin arquear de más."),
+ EA(FDB+"Standing Cable Chest Press","press-pecho-polea-de-pie","Press de pecho en polea de pie",["Cable chest press"],"polea","pecho",["triceps","hombro_frontal","abdomen"],"empuje_horizontal",C,B,P,2.5,"de_pie",PRI,["hombro"],
+   "Un pie adelante y el abdomen firme. Empuja las manijas al frente y júntalas al final, sin arquear la espalda."),
+ EA(FDB+"One Arm Dumbbell Bench Press","press-mancuerna-un-brazo","Press con mancuerna a un brazo en banco",["Press unilateral con mancuerna"],"mancuernas","pecho",["triceps","hombro_frontal","oblicuos"],"empuje_horizontal",C,U,P,2,"acostado",INT,["hombro"],
+   "Sujeta el banco con la mano libre si lo necesitas. El cuerpo no debe girar: el abdomen trabaja para evitarlo."),
+ EA(FDB+"Alternating Floor Press","press-suelo-mancuernas","Press en el suelo con mancuernas",["Floor press"],"mancuernas","pecho",["triceps","hombro_frontal"],"empuje_horizontal",C,B,P,2,"acostado",PRI,[],
+   "Acostado en el suelo, baja hasta que los codos toquen el piso. El rango corto es más amable con los hombros."),
+ EA(FDB+"Incline Dumbbell Flyes","aperturas-inclinadas-mancuernas","Aperturas inclinadas con mancuernas",["Incline fly","Aperturas en banco inclinado"],"mancuernas","pecho",["hombro_frontal"],"aislamiento",A,B,P,2,"inclinado",PRI,["hombro"],
+   "Banco a 30°. Codos ligeramente flexionados y fijos; abre hasta sentir el estiramiento de la parte alta del pecho."),
+ EA(FDB+"Flat Bench Cable Flyes","aperturas-polea-banco","Aperturas en polea en banco plano",["Cable fly en banco"],"polea","pecho",["hombro_frontal"],"aislamiento",A,B,P,2.5,"acostado",INT,["hombro"],
+   "Banco entre dos poleas bajas. La polea mantiene la tensión arriba, donde la mancuerna no la tiene."),
+ EA(FDB+"Low Cable Crossover","cruces-polea-baja","Cruces en polea baja",["Low cable crossover","Cruces de abajo hacia arriba"],"polea","pecho",["hombro_frontal"],"aislamiento",A,B,P,2.5,"de_pie",PRI,["hombro"],
+   "Poleas abajo. Sube las manos en arco hasta la altura del pecho: trabaja la parte alta."),
+ EA(FDB+"Dips - Chest Version","fondos-paralelas","Fondos en paralelas",["Dips","Fondos"],"peso_corporal","pecho",["triceps","hombro_frontal"],"empuje_vertical",C,B,LAS,2.5,"colgado",INT,["hombro","codo"],
+   "Torso inclinado hacia delante para cargar el pecho. Baja hasta que el hombro quede a la altura del codo, no más. Si te molesta el hombro, usa la versión asistida."),
+ # ---------- Dorsal ----------
+ EA(FDB+"Pullups","dominadas","Dominadas",["Pull-ups","Barra fija"],"peso_corporal","dorsal",["biceps","espalda_media"],"tiron_vertical",C,B,LAS,2.5,"colgado",INT,["hombro","codo"],
+   "Agarre algo más ancho que los hombros. Cuelga estirado y sube hasta pasar la barbilla de la barra, sin balanceo."),
+ EA(FDB+"Chin-Up","dominadas-supinas","Dominadas supinas",["Chin-ups","Dominadas con palmas hacia ti"],"peso_corporal","dorsal",["biceps","espalda_media"],"tiron_vertical",C,B,LAS,2.5,"colgado",INT,["codo"],
+   "Palmas hacia ti, agarre al ancho de hombros. Trabaja más el bíceps que la dominada normal."),
+ EA(FDB+"Underhand Cable Pulldowns","jalon-supino","Jalón con agarre supino",["Jalón invertido","Underhand pulldown"],"polea","dorsal",["biceps","espalda_media"],"tiron_vertical",C,B,P,2.5,"sentado",PRI,["codo"],
+   "Palmas hacia ti, al ancho de hombros. Lleva la barra al pecho alto con los codos pegados al cuerpo."),
+ EA(FDB+"One Arm Lat Pulldown","jalon-una-mano","Jalón a una mano en polea",["Jalón unilateral"],"polea","dorsal",["biceps","espalda_media"],"tiron_vertical",C,U,P,2.5,"sentado",PRI,[],
+   "Estira bien el brazo arriba y tira con el codo hacia la cadera. Permite corregir diferencias entre lados."),
+ EA(FDB+"Straight-Arm Pulldown","jalon-brazos-rectos","Jalón con brazos rectos en polea",["Pullover en polea","Straight-arm pulldown","Jalón al muslo"],"polea","dorsal",["triceps","abdomen"],"aislamiento",A,B,P,2.5,"de_pie",PRI,["hombro"],
+   "Con barra o cuerda, brazos casi rectos. Lleva las manos de arriba hasta los muslos usando solo el dorsal."),
+ # ---------- Espalda media ----------
+ EA(FDB+"Bent Over Two-Dumbbell Row","remo-mancuernas-inclinado","Remo con dos mancuernas inclinado",["Remo inclinado con mancuernas"],"mancuernas","espalda_media",["dorsal","hombro_posterior","biceps"],"tiron_horizontal",C,B,P,2,"inclinado",PRI,["lumbar"],
+   "Torso inclinado unos 45° con la espalda recta. Tira de las dos mancuernas hacia la cintura."),
+ EA(FDB+"Reverse Grip Bent-Over Rows","remo-barra-supino","Remo con barra agarre supino",["Remo Yates","Remo invertido con barra"],"barra","dorsal",["espalda_media","biceps","lumbar"],"tiron_horizontal",C,B,P,2.5,"inclinado",INT,["lumbar","codo"],
+   "Palmas hacia arriba y torso algo más erguido que en el remo normal. Lleva la barra al ombligo."),
+ EA(FDB+"Seated One-arm Cable Pulley Rows","remo-polea-una-mano","Remo en polea a una mano",["Remo unilateral en polea"],"polea","espalda_media",["dorsal","hombro_posterior","biceps"],"tiron_horizontal",C,U,P,2.5,"sentado",PRI,[],
+   "Deja que el hombro se estire hacia delante y luego tira con el codo pegado al cuerpo, sin girar el torso."),
+ EA(FDB+"Leverage High Row","remo-alto-maquina","Remo alto en máquina",["High row","Remo alto hammer"],"maquina_discos","dorsal",["espalda_media","biceps"],"tiron_vertical",C,B,P,5,"sentado",PRI,[],
+   "Tira de arriba hacia abajo y atrás, entre un jalón y un remo. Pecho apoyado y hombros abajo."),
+ EA(FDB+"Leverage Iso Row","remo-maquina-discos","Remo en máquina de discos",["Remo hammer","Iso row"],"maquina_discos","espalda_media",["dorsal","hombro_posterior","biceps"],"tiron_horizontal",C,B,P,5,"sentado",PRI,[],
+   "Cada brazo se mueve por separado: puedes hacerlo a una mano. Aprieta la espalda 1 segundo atrás."),
+ EA(FDB+"One-Arm Long Bar Row","remo-landmine-una-mano","Remo con barra en esquina a una mano",["Remo Meadows","Remo landmine"],"barra","dorsal",["espalda_media","biceps"],"tiron_horizontal",C,U,P,2.5,"inclinado",INT,["lumbar"],
+   "Barra apoyada en una esquina o landmine. De lado a la barra, tira del extremo hacia la cadera con la espalda plana."),
+ EA(FDB+"Suspended Row","remo-trx","Remo con correas (TRX)",["Remo en suspensión","Remo TRX"],"otro","espalda_media",["dorsal","hombro_posterior","biceps"],"tiron_horizontal",C,B,PC,None,"de_pie",PRI,[],
+   "Cuerpo recto inclinado hacia atrás. Cuanto más horizontal, más difícil. Junta las escápulas al subir."),
+ # ---------- Trapecio ----------
+ EA(FDB+"Dumbbell Shrug","encogimientos-mancuernas","Encogimientos con mancuernas",["Shrugs","Encogimientos de hombros"],"mancuernas","trapecio",["antebrazo"],"aislamiento",A,B,P,2,"de_pie",PRI,[],
+   "Sube los hombros hacia las orejas sin girarlos y aguanta 1 segundo arriba. Brazos relajados."),
+ EA(FDB+"Barbell Shrug","encogimientos-barra","Encogimientos con barra",["Barbell shrug"],"barra","trapecio",["antebrazo"],"aislamiento",A,B,P,2.5,"de_pie",PRI,[],
+   "Barra frente a los muslos, agarre al ancho de hombros. Sube y baja recto, sin rodar los hombros."),
+ EA(FDB+"Leverage Shrug","encogimientos-maquina","Encogimientos en máquina",["Shrug machine"],"maquina_discos","trapecio",[],"aislamiento",A,B,P,5,"de_pie",PRI,[],
+   "Permite cargar pesado sin preocuparte del agarre. Pausa arriba y baja controlado."),
+ # ---------- Cadena posterior y lumbar ----------
+ EA(FDB+"Barbell Deadlift","peso-muerto-barra","Peso muerto con barra",["Peso muerto convencional","Deadlift"],"barra","gluteos",["isquios","lumbar","espalda_media","trapecio","cuadriceps","antebrazo"],"bisagra",C,B,P,2.5,"de_pie",INT,["lumbar"],
+   "Barra pegada a las piernas y espalda neutra. Empuja el suelo con las piernas y extiende la cadera. Aprende la técnica con poco peso."),
+ EA(FDB+"Stiff Leg Barbell Good Morning","buenos-dias-barra","Buenos días con barra",["Good morning"],"barra","isquios",["gluteos","lumbar"],"bisagra",C,B,P,2.5,"de_pie",INT,["lumbar"],
+   "Barra en la espalda alta, rodillas apenas flexionadas. Lleva la cadera atrás con la espalda recta. Peso moderado."),
+ EA(PROPIO,"superman","Extensiones lumbares en el suelo (superman)",["Superman","Extensión lumbar en el suelo"],"peso_corporal","lumbar",["gluteos","espalda_media"],"core",A,B,PC,None,"boca_abajo",PRI,[],
+   "Boca abajo, levanta a la vez brazos y piernas unos centímetros y aguanta 2 segundos. Movimiento suave, sin forzar."),
+]
+
 # nombre en la v1.2 → id (los nombres de la v1 se conservan como alias cuando cambian)
 V1 = {
  "Press de pecho en máquina":"press-pecho-maquina","Press de banca con mancuernas":"press-banca-mancuernas","Press de banca con barra":"press-banca-barra",
@@ -270,7 +354,20 @@ def main():
     data = json.loads(subprocess.check_output(["node", "-e", js]))
     ids = {e["id"] for e in EX}
     assert len(ids) == len(EX), "ids repetidos"
-    assert set(V1.values()) == ids, ids ^ set(V1.values())
+    assert set(V1.values()) <= ids, set(V1.values()) - ids
+    ENUM = dict(
+        equipo={"barra","barra_z","mancuernas","kettlebell","maquina_selector","maquina_discos","polea","smith","peso_corporal","banda","fitball","otro"},
+        patron={"empuje_horizontal","empuje_vertical","tiron_horizontal","tiron_vertical","sentadilla","bisagra","zancada","empuje_cadera","aislamiento","core","gemelo"},
+        mecanica={"compuesto","aislamiento"}, lateralidad={"bilateral","unilateral","alterno"},
+        tipoRegistro={"peso","peso_corporal","lastrado","asistido","tiempo"},
+        posicion={"de_pie","sentado","acostado","boca_abajo","inclinado","colgado","de_rodillas","apoyo_manos"},
+        nivel={"principiante","intermedio","avanzado"})
+    CARGA = {"hombro","codo","muneca","lumbar","cadera","rodilla"}
+    for e in EX:
+        for k, ok in ENUM.items():
+            assert e[k] in ok, (e["id"], k, e[k])
+        assert set(e["cargaArticular"]) <= CARGA, e["id"]
+        assert (e["incrementoKg"] is None) == (e["tipoRegistro"] in ("peso_corporal","tiempo")), (e["id"], "incrementoKg")
     by_id = {e["id"]: e for e in EX}
     for n, i in V1.items():          # conserva el nombre de la v1 como alias si cambió
         if by_id[i]["nombre"] != n and n not in by_id[i]["alias"]:

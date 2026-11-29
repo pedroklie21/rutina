@@ -39,7 +39,7 @@ v2/
   js/firebase-config.js   ← config pública del proyecto Firebase
   js/app.js               ← arranque y navegación
   js/auth.js  js/db.js  js/views/*.js  js/migracion.js
-  data/ejercicios.json    ← librería semilla (77 ejercicios)
+  data/ejercicios.json    ← librería semilla (ver `total` en el archivo)
   data/rutina.json        ← rutina de 5 días (30 bloques)
   data/musculos.json      ← músculos y grupos de "Por músculo"
   data/migracion_v1.json  ← traducción v1.2 → v2 para la migración
@@ -84,7 +84,7 @@ CLAUDE.md                 ← instrucciones para Claude Code
 | `lateralidad` | `bilateral` / `unilateral` / `alterno` |
 | `tipoRegistro` | `peso`, `peso_corporal`, `lastrado`, `asistido` (más peso = más ayuda), `tiempo` |
 | `incrementoKg` | Salto mínimo típico (1, 2, 2,5, 5) |
-| `posicion` | `de_pie`, `sentado`, `acostado`, `boca_abajo`, `inclinado`, `colgado`, `de_rodillas` |
+| `posicion` | `de_pie`, `sentado`, `acostado`, `boca_abajo`, `inclinado`, `colgado`, `de_rodillas`, `apoyo_manos` (flexiones) |
 | `nivel` | `principiante` / `intermedio` / `avanzado` |
 | `cargaArticular[]` | `hombro`, `codo`, `muneca`, `lumbar`, `cadera`, `rodilla` (informativo, para elegir alternativas; no es consejo médico) |
 | `consejo` | 1–2 frases de técnica |

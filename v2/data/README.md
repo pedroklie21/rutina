@@ -4,7 +4,7 @@ Estos archivos son la **semilla**: el contenido inicial que `admin.html` (hito H
 
 | Archivo | Colección en Firestore | Qué contiene |
 |---|---|---|
-| `ejercicios.json` | `ejercicios` (un documento por ejercicio, id = `id`) | La librería: 77 ejercicios con todas las categorías del esquema (`docs/plan_v2.md`, sección 5) |
+| `ejercicios.json` | `ejercicios` (un documento por ejercicio, id = `id`) | La librería (el campo `total` dice cuántos hay), con todas las categorías del esquema (`docs/plan_v2.md`, sección 5) |
 | `rutina.json` | `rutinas/rutina-5-dias` | Los 5 días con sus 30 bloques. Cada bloque tiene series, rango de reps, descanso y `opciones` (ids de la librería, en orden máquina/polea → mancuernas → alternativa) |
 | `musculos.json` | `config/musculos` | Músculos (nombre, grupo y regiones del mapa corporal de la v1.2) y los grupos de la vista "Por músculo" |
 | `migracion_v1.json` | No se carga: lo usa `js/migracion.js` (hito H6) | Traducción de la v1.2: `dia1-0` → bloque `d1-b1`; `opcionesPorIndice` traduce las elecciones guardadas por número de posición; `opciones` traduce el nombre de opción de cada registro a un `ejercicioId` |
@@ -14,3 +14,10 @@ Notas:
 - `musculoPrincipal` y `musculosSecundarios` usan las claves detalladas (`dorsal`, `espalda_media`…). El campo `grupo` de cada bloque usa los grupos de "Por músculo" y coincide con el conteo de series de la v1.2.
 - `incrementoKg` es orientativo: depende de los discos y mancuernas de cada gimnasio. `null` = peso corporal.
 - `media` está vacío: las miniaturas se agregan más adelante (F-08).
+
+## Ampliación de la librería
+Se agrega por tandas en `tools/build_data.py`. Cada ejercicio nuevo indica su `fuente`: `free-exercise-db (dominio público, Unlicense): <nombre original>` o `Contenido propio`. Los textos (nombre, alias, consejo) son propios, en español; no se usan imágenes de terceros.
+
+| Tanda | Grupos | Ejercicios nuevos |
+|---|---|---|
+| 1 | Pecho, espalda, trapecio, cadena posterior | 33 |
