@@ -58,9 +58,9 @@ CLAUDE.md                 ← instrucciones para Claude Code
 | Colección | Documento | Campos principales |
 |---|---|---|
 | `ejercicios` | `{ejercicioId}` (slug, p. ej. `press-pecho-maquina`) | ver sección 5 |
-| `rutinas` | `{rutinaId}` (p. ej. `rutina-5-dias`) | `nombre`, `dias[]` → `{id, corto, nombre, desc, tiempo, cardio, bloques[]}`; bloque → `{id, nombre, musculo, secundarios[], series, repsMin, repsMax, descanso, nota, opciones:[ejercicioId]}` |
+| `rutinas` | `{rutinaId}` (p. ej. `rutina-5-dias`) | `nombre`, `dias[]` → `{id, corto, nombre, desc, tiempo, cardio, bloques[]}`; `semanaTipo` (7 valores, lunes a domingo: `diaId` o `null` = descanso); bloque → `{id, nombre, grupo, secundarios[], series, repsMin, repsMax, descanso, nota, opciones:[ejercicioId]}` |
 | `usuarios` | `{uid}` | `nombre`, `email`, `foto`, `grupoId`, `rutinaId`, `fechaInicio`, `creado`, `nombreV1` (nombre que usaba en la hoja) |
-| `usuarios/{uid}/elecciones` | `{rutinaId}` | mapa `bloqueId → ejercicioId` (corrige B-02: va en la cuenta, no en el teléfono, y no usa números de posición) |
+| `usuarios/{uid}/elecciones` | `{rutinaId}` | mapa plano `bloqueId → ejercicioId`, sin otros campos (corrige B-02: va en la cuenta, no en el teléfono, y no usa números de posición). Si un bloque no tiene elección, se usa su primera opción |
 | `config` | `musculos` | músculos (nombre, grupo, regiones del mapa) y grupos de "Por músculo" (de `musculos.json`) |
 | `config` | `semilla` | registro de la última carga desde `admin.html`: versiones, total de ejercicios, `cargadoEn`, `cargadoPor` |
 | `grupos` | `{grupoId}` aleatorio | `nombre`, `creadoPor`, `miembros[]` |
@@ -73,6 +73,9 @@ CLAUDE.md                 ← instrucciones para Claude Code
 - `grupos`: lectura con sesión (el `grupoId` aleatorio del link es la invitación). Al crear, `creadoPor` y `miembros` deben ser solo uno mismo. Al editar, cada uno solo puede agregarse o quitarse a sí mismo; cualquier miembro puede cambiar el `nombre`. No se borran.
 - `registros`: cada uno crea, edita y borra solo los suyos (`uid` = su usuario, no se puede cambiar, máximo 20 series). Leen el dueño y los miembros del grupo del registro.
 - Todo lo demás está bloqueado.
+
+**Lectura en la app (H3):** primero la caché del teléfono (abre rápido y sin señal); si falta algo, el servidor. En segundo plano se lee `config/semilla`: si `cargadoEn` cambió desde la última vez, se vuelven a leer la rutina, la librería y los músculos. Así la librería completa no se lee en cada apertura.
+**Pestaña al abrir (H3):** el día que toca hoy según `semanaTipo` (si es descanso, el primero). Si la persona eligió otra pestaña ese mismo día, se recuerda hasta el día siguiente (`localStorage`, clave `gymbrosio-pestana`; la v2 nunca escribe claves `rutina-*`).
 
 **Consumo estimado:** 4 personas × ~30 lecturas por sesión. El límite gratis es de 50.000 lecturas y 20.000 escrituras al día.
 
