@@ -39,7 +39,7 @@ v2/
   js/firebase-config.js   ← config pública del proyecto Firebase
   js/app.js               ← arranque y navegación
   js/auth.js  js/db.js  js/views/*.js  js/migracion.js
-  data/ejercicios.json    ← librería semilla (77 ejercicios)
+  data/ejercicios.json    ← librería semilla (ver `total` en el archivo)
   data/rutina.json        ← rutina de 5 días (30 bloques)
   data/musculos.json      ← músculos y grupos de "Por músculo"
   data/migracion_v1.json  ← traducción v1.2 → v2 para la migración
@@ -84,7 +84,7 @@ CLAUDE.md                 ← instrucciones para Claude Code
 | `lateralidad` | `bilateral` / `unilateral` / `alterno` |
 | `tipoRegistro` | `peso`, `peso_corporal`, `lastrado`, `asistido` (más peso = más ayuda), `tiempo` |
 | `incrementoKg` | Salto mínimo típico (1, 2, 2,5, 5) |
-| `posicion` | `de_pie`, `sentado`, `acostado`, `boca_abajo`, `inclinado`, `colgado`, `de_rodillas` |
+| `posicion` | `de_pie`, `sentado`, `acostado`, `boca_abajo`, `inclinado`, `colgado`, `de_rodillas`, `apoyo_manos` (flexiones) |
 | `nivel` | `principiante` / `intermedio` / `avanzado` |
 | `cargaArticular[]` | `hombro`, `codo`, `muneca`, `lumbar`, `cadera`, `rodilla` (informativo, para elegir alternativas; no es consejo médico) |
 | `consejo` | 1–2 frases de técnica |
@@ -99,6 +99,7 @@ Los botones de YouTube y Google se generan con el nombre, como hoy. No se guarda
 - **Tarjeta desplegable:** muestra solo el ejercicio elegido (miniatura, nombre, series, descanso, registro). Una flecha abre las alternativas con un botón "Usar" y la opción de deshacer. El mapa muscular y el consejo pasan a "Detalles".
 - Desaparece el filtro "Ver solo mis elecciones".
 - **Limpieza:** fuera la marca "Original", los avisos de "Nuevo" o "4 → 3 series" y la sección "Qué cambié" de Claves.
+- **Registro según `tipoRegistro` del ejercicio:** `peso` → kg × reps; `peso_corporal` → solo reps; `lastrado` → kg extra (0 = sin lastre) × reps; `asistido` → kg de ayuda × reps (**menos ayuda = mejora**, corrige L-07); `tiempo` → segundos por serie (plancha). La sugerencia y el "mejoró" de Progreso respetan esa lógica.
 - **Sugerencia de peso por ejercicio:** "La vez pasada" busca el último registro de ese ejercicio en cualquier día. Si el rango de reps de hoy es distinto, la sugerencia sale del 1RM estimado (Epley: peso = 1RM / (1 + reps/30)), redondeada al `incrementoKg`.
 
 ## 7. Migración sin perder datos
