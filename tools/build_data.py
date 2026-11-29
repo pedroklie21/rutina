@@ -1,0 +1,320 @@
+"""Genera v2/data/ejercicios.json, rutina.json, musculos.json y migracion_v1.json
+a partir de la v1.2 (index.html) y de las categorías definidas aquí.
+
+Uso (desde la raíz del repo; necesita Python 3 y Node):  python3 tools/build_data.py .
+"""
+import json, re, subprocess, sys, unicodedata
+
+REPO = sys.argv[1]
+OUT = REPO + "/v2/data/"
+
+FUENTE = "Rutina 5 Días v1.2 (contenido propio)"
+
+def E(id, nombre, alias, equipo, prin, sec, patron, mec, lat, tipo, inc, pos, nivel, carga, consejo):
+    return dict(id=id, nombre=nombre, alias=alias, equipo=equipo, musculoPrincipal=prin,
+                musculosSecundarios=sec, patron=patron, mecanica=mec, lateralidad=lat,
+                tipoRegistro=tipo, incrementoKg=inc, posicion=pos, nivel=nivel,
+                cargaArticular=carga, consejo=consejo,
+                media=dict(miniatura=None, imagenes=[], video=None),
+                fuente=FUENTE, activo=True)
+
+C, A = "compuesto", "aislamiento"
+B, U, ALT = "bilateral", "unilateral", "alterno"
+P, PC, LAS, ASI = "peso", "peso_corporal", "lastrado", "asistido"
+PRI, INT = "principiante", "intermedio"
+
+EX = [
+ # ---------- Pecho ----------
+ E("press-pecho-maquina","Press de pecho en máquina",["Chest press","Press pecho máquina"],"maquina_selector","pecho",["triceps","hombro_frontal"],"empuje_horizontal",C,B,P,5,"sentado",PRI,["hombro"],
+   "Ajusta el asiento para que las manijas queden a la altura del pecho medio. Codos a unos 45° del cuerpo; empuja hasta casi extender sin bloquear de golpe."),
+ E("press-banca-mancuernas","Press de banca con mancuernas",["Press plano con mancuernas","Dumbbell bench press"],"mancuernas","pecho",["triceps","hombro_frontal"],"empuje_horizontal",C,B,P,2,"acostado",PRI,["hombro"],
+   "Baja hasta sentir el estiramiento del pecho, con las muñecas encima de los codos. Si te molestan los hombros, usa agarre neutro (palmas enfrentadas). Si fallas, suelta las mancuernas a los lados."),
+ E("press-banca-barra","Press de banca con barra",["Press de banca","Bench press","Press plano con barra"],"barra","pecho",["triceps","hombro_frontal"],"empuje_horizontal",C,B,P,2.5,"acostado",INT,["hombro","muneca"],
+   "Omóplatos juntos y barra al pecho bajo. Si entrenas solo, usa siempre las barras de seguridad y no llegues al fallo."),
+ E("press-inclinado-maquina","Press inclinado en máquina",["Incline chest press","Press inclinado máquina"],"maquina_selector","pecho",["hombro_frontal","triceps"],"empuje_horizontal",C,B,P,5,"sentado",PRI,["hombro"],
+   "Trabaja la parte alta del pecho con trayectoria guiada. Espalda pegada al respaldo y codos ligeramente por debajo de los hombros."),
+ E("press-inclinado-mancuernas","Press inclinado con mancuernas",["Incline dumbbell press"],"mancuernas","pecho",["hombro_frontal","triceps"],"empuje_horizontal",C,B,P,2,"inclinado",PRI,["hombro"],
+   "Banco a 30–45°. Baja hasta sentir el estiramiento del pecho y sube juntando ligeramente las mancuernas."),
+ E("press-inclinado-smith","Press inclinado en máquina Smith",["Press inclinado en multipower","Smith incline press"],"smith","pecho",["hombro_frontal","triceps"],"empuje_horizontal",C,B,P,2.5,"inclinado",PRI,["hombro"],
+   "Barra guiada, segura para entrenar solo. Baja a la parte alta del pecho con los codos a unos 45°."),
+ E("fondos-asistidos-paralelas","Fondos asistidos en paralelas",["Fondos en máquina asistida","Assisted dips"],"maquina_selector","pecho",["triceps","hombro_frontal"],"empuje_vertical",C,B,ASI,5,"de_pie",INT,["hombro","codo"],
+   "Torso inclinado hacia delante para cargar el pecho. Más peso en la máquina = más ayuda. Si te molesta el hombro, elige otra opción."),
+ E("aperturas-maquina","Aperturas en máquina (pec deck)",["Pec deck","Peck deck","Mariposa","Contractor de pecho"],"maquina_selector","pecho",["hombro_frontal"],"aislamiento",A,B,P,5,"sentado",PRI,["hombro"],
+   "Abre hasta sentir el pecho estirado y cierra sin chocar las manijas. Codos ligeramente flexionados y fijos."),
+ E("aperturas-mancuernas","Aperturas con mancuernas en banco",["Dumbbell fly","Aperturas planas"],"mancuernas","pecho",["hombro_frontal"],"aislamiento",A,B,P,2,"acostado",PRI,["hombro"],
+   "Codos ligeramente flexionados y fijos, como si abrazaras un árbol. Peso moderado: el estiramiento es lo que cuenta."),
+ E("cruces-polea","Cruces en polea",["Crossover","Cable crossover","Aperturas en polea"],"polea","pecho",["hombro_frontal"],"aislamiento",A,B,P,2.5,"de_pie",PRI,["hombro"],
+   "Da un paso adelante, abre bien para estirar el pecho y cruza las manos abajo frente a la cadera."),
+ # ---------- Espalda ----------
+ E("remo-maquina-apoyo-pecho","Remo en máquina con apoyo en el pecho",["Remo sentado en máquina","Chest supported row machine"],"maquina_selector","espalda_media",["dorsal","hombro_posterior","biceps"],"tiron_horizontal",C,B,P,5,"sentado",PRI,[],
+   "El apoyo protege la zona lumbar. Sin despegar el pecho, lleva los codos atrás y aprieta la espalda 1 segundo."),
+ E("remo-mancuerna-una-mano","Remo con mancuerna a una mano",["Remo serrucho","One arm dumbbell row"],"mancuernas","dorsal",["espalda_media","hombro_posterior","biceps"],"tiron_horizontal",C,U,P,2,"inclinado",PRI,["lumbar"],
+   "Mano y rodilla en el banco, espalda plana. Estira bien abajo y tira la mancuerna hacia la cadera."),
+ E("remo-barra","Remo con barra",["Remo inclinado con barra","Barbell row"],"barra","espalda_media",["dorsal","hombro_posterior","biceps","lumbar"],"tiron_horizontal",C,B,P,2.5,"inclinado",INT,["lumbar"],
+   "Espalda recta e inclinada, barra hacia el ombligo. Si te molesta la espalda baja, usa la máquina con apoyo."),
+ E("remo-mancuernas-banco-inclinado","Remo con mancuernas en banco inclinado",["Remo pecho apoyado con mancuernas","Chest supported dumbbell row"],"mancuernas","espalda_media",["dorsal","hombro_posterior","biceps"],"tiron_horizontal",C,B,P,2,"boca_abajo",PRI,[],
+   "Boca abajo en banco a 30–45°. Tira con los codos hacia atrás y aprieta la espalda arriba."),
+ E("remo-t","Remo en T (T-bar)",["T-bar row","Remo en punta"],"maquina_discos","espalda_media",["dorsal","hombro_posterior","biceps"],"tiron_horizontal",C,B,P,5,"inclinado",INT,["lumbar"],
+   "Con apoyo de pecho si tu gimnasio lo tiene. Espalda neutra y codos hacia atrás."),
+ E("remo-polea-baja","Remo en polea baja",["Remo sentado en polea","Remo Gironda","Seated cable row"],"polea","espalda_media",["dorsal","hombro_posterior","biceps"],"tiron_horizontal",C,B,P,2.5,"sentado",PRI,["lumbar"],
+   "Deja que los hombros se estiren hacia delante al volver y luego tira hacia el abdomen sin balancear el torso."),
+ E("remo-invertido-smith","Remo invertido en máquina Smith",["Remo australiano","Inverted row"],"smith","espalda_media",["dorsal","hombro_posterior","biceps"],"tiron_horizontal",C,B,PC,None,"colgado",PRI,[],
+   "Cuerpo recto como una tabla. Cuanto más horizontal, más difícil. Lleva el pecho a la barra."),
+ E("jalon-pecho","Jalón al pecho",["Jalón al frente","Polea al pecho","Lat pulldown"],"polea","dorsal",["biceps","espalda_media"],"tiron_vertical",C,B,P,2.5,"sentado",PRI,[],
+   "Estira completo arriba. Lleva los codos hacia las costillas, sin balancear el torso."),
+ E("jalon-agarre-neutro","Jalón con agarre neutro",["Jalón con triángulo","Jalón palmas enfrentadas"],"polea","dorsal",["biceps","espalda_media"],"tiron_vertical",C,B,P,2.5,"sentado",PRI,[],
+   "Palmas enfrentadas. Cuelga completamente estirado en cada repetición y tira con los codos hacia abajo."),
+ E("pullover-mancuerna","Pullover con mancuerna en banco",["Pull over","Dumbbell pullover"],"mancuernas","dorsal",["pecho","triceps"],"aislamiento",A,B,P,2,"acostado",INT,["hombro"],
+   "Brazos casi rectos. Baja la mancuerna detrás de la cabeza hasta sentir el dorsal estirado y vuelve sobre el pecho."),
+ E("dominadas-asistidas","Dominadas asistidas",["Dominadas en máquina asistida","Assisted pull-up"],"maquina_selector","dorsal",["biceps","espalda_media"],"tiron_vertical",C,B,ASI,5,"colgado",PRI,["hombro","codo"],
+   "Con máquina asistida o banda elástica. Más peso en la máquina = más ayuda. Baja hasta estirar los brazos por completo."),
+ # ---------- Hombros ----------
+ E("press-hombro-maquina","Press de hombro en máquina",["Shoulder press","Press militar en máquina"],"maquina_selector","hombro_frontal",["hombro_lateral","triceps"],"empuje_vertical",C,B,P,5,"sentado",PRI,["hombro"],
+   "Trayectoria guiada: buena opción para empujar pesado sin preocuparte del equilibrio. No bloquees los codos arriba."),
+ E("press-militar-mancuernas-sentado","Press militar sentado con mancuernas",["Press de hombros con mancuernas","Dumbbell shoulder press"],"mancuernas","hombro_frontal",["hombro_lateral","triceps"],"empuje_vertical",C,B,P,2,"sentado",PRI,["hombro"],
+   "Respaldo casi vertical. Baja las mancuernas hasta la altura de las orejas y empuja sin arquear la espalda."),
+ E("landmine-press","Landmine press (barra apoyada en esquina)",["Press en mina","Press landmine"],"barra","hombro_frontal",["pecho","triceps"],"empuje_vertical",C,U,P,2.5,"de_pie",INT,["hombro"],
+   "Empuje en diagonal, más amable con el hombro. Ideal si el press por encima de la cabeza te molesta."),
+ E("elevaciones-laterales-maquina","Elevaciones laterales en máquina",["Lateral raise machine","Vuelos laterales en máquina"],"maquina_selector","hombro_lateral",["trapecio"],"aislamiento",A,B,P,5,"sentado",PRI,["hombro"],
+   "Codos apoyados en las almohadillas. Sube hasta la altura de los hombros, sin encogerlos."),
+ E("elevaciones-laterales-mancuernas","Elevaciones laterales con mancuernas",["Vuelos laterales","Lateral raise"],"mancuernas","hombro_lateral",["trapecio"],"aislamiento",A,B,P,1,"de_pie",PRI,["hombro"],
+   "Torso un poco inclinado hacia delante, sin impulso. Peso ligero y técnica estricta; si llegas a 15 limpias, sube al siguiente par."),
+ E("elevacion-lateral-polea","Elevación lateral en polea a una mano",["Cable lateral raise","Vuelo lateral en polea"],"polea","hombro_lateral",["trapecio"],"aislamiento",A,U,P,2.5,"de_pie",PRI,["hombro"],
+   "Polea baja y cable por delante del cuerpo. Mantiene la tensión abajo, donde la mancuerna no la tiene."),
+ E("pajaros-maquina","Pájaros en máquina (reverse pec deck)",["Reverse pec deck","Aperturas inversas en máquina","Vuelos posteriores en máquina"],"maquina_selector","hombro_posterior",["espalda_media","trapecio"],"aislamiento",A,B,P,5,"sentado",PRI,["hombro"],
+   "Sentado de frente al respaldo. Abre los brazos hacia atrás sin encoger los hombros."),
+ E("pajaros-mancuernas","Pájaros con mancuernas inclinado",["Vuelos posteriores","Rear delt fly"],"mancuernas","hombro_posterior",["espalda_media","trapecio"],"aislamiento",A,B,P,1,"inclinado",PRI,["lumbar"],
+   "Torso inclinado o apoyado en un banco. Peso muy ligero y brazos casi rectos."),
+ E("face-pull","Face pull en polea",["Jalón a la cara","Face pull"],"polea","hombro_posterior",["espalda_media","trapecio"],"tiron_horizontal",C,B,P,2.5,"de_pie",PRI,[],
+   "Cuerda a la altura de la cara; separa las manos al tirar y lleva los codos hacia atrás. Clave para la postura."),
+ # ---------- Bíceps ----------
+ E("curl-predicador-maquina","Curl en máquina predicador (Scott)",["Curl Scott","Curl predicador","Preacher curl machine"],"maquina_selector","biceps",["antebrazo"],"aislamiento",A,B,P,5,"sentado",PRI,["codo"],
+   "El apoyo evita balancear el cuerpo. Baja hasta casi estirar el brazo y sube sin despegar los codos."),
+ E("curl-mancuernas-alterno","Curl con mancuernas alterno",["Curl alterno","Alternating dumbbell curl"],"mancuernas","biceps",["antebrazo"],"aislamiento",A,ALT,P,2,"de_pie",PRI,[],
+   "Gira la palma hacia arriba al subir. Codos quietos a los lados del cuerpo."),
+ E("curl-barra-z","Curl con barra Z",["Curl con barra EZ","EZ bar curl"],"barra_z","biceps",["antebrazo"],"aislamiento",A,B,P,2.5,"de_pie",PRI,["muneca"],
+   "Agarre más cómodo para las muñecas que la barra recta. Codos quietos y sin balanceo."),
+ E("curl-bayesian-polea","Curl en polea baja de espaldas (Bayesian)",["Curl bayesiano","Bayesian curl"],"polea","biceps",["antebrazo"],"aislamiento",A,U,P,2.5,"de_pie",INT,[],
+   "De espaldas a la polea, con el brazo detrás del cuerpo. Mucho estiramiento del bíceps."),
+ E("curl-banco-inclinado","Curl en banco inclinado con mancuernas",["Incline dumbbell curl"],"mancuernas","biceps",["antebrazo"],"aislamiento",A,B,P,2,"inclinado",PRI,["hombro"],
+   "Brazos colgando detrás del cuerpo: el bíceps trabaja estirado. Sube sin adelantar los codos."),
+ E("curl-martillo-polea","Curl martillo en polea con cuerda",["Hammer curl en polea","Rope hammer curl"],"polea","biceps",["antebrazo"],"aislamiento",A,B,P,2.5,"de_pie",PRI,[],
+   "Palmas enfrentadas y codos pegados al cuerpo."),
+ E("curl-martillo-mancuernas","Curl martillo con mancuernas",["Hammer curl","Curl martillo"],"mancuernas","biceps",["antebrazo"],"aislamiento",A,ALT,P,2,"de_pie",PRI,[],
+   "Palmas mirándose entre sí. Trabaja también el antebrazo."),
+ E("curl-invertido-barra-z","Curl invertido con barra Z",["Reverse curl","Curl con agarre prono"],"barra_z","antebrazo",["biceps"],"aislamiento",A,B,P,2.5,"de_pie",PRI,["muneca"],
+   "Agarre con las palmas hacia abajo. Útil si te molestan las muñecas en otros curls."),
+ # ---------- Tríceps ----------
+ E("extension-triceps-polea","Extensión de tríceps en polea",["Jalón de tríceps","Pushdown","Tríceps en polea"],"polea","triceps",[],"aislamiento",A,B,P,2.5,"de_pie",PRI,["codo"],
+   "Codos pegados al cuerpo. Estira el brazo por completo abajo y sube controlado."),
+ E("extension-acostado-mancuernas","Extensión acostado con mancuernas",["Press francés con mancuernas","Lying dumbbell extension"],"mancuernas","triceps",[],"aislamiento",A,B,P,2,"acostado",PRI,["codo"],
+   "En banco plano, baja las mancuernas junto a la cabeza doblando solo el codo."),
+ E("fondos-entre-bancos","Fondos entre bancos",["Bench dips","Fondos en banco"],"peso_corporal","triceps",["pecho","hombro_frontal"],"empuje_vertical",C,B,PC,None,"sentado",PRI,["hombro"],
+   "Peso corporal. Si te molesta el hombro, baja menos o vuelve a la polea."),
+ E("extension-triceps-tras-nuca-polea","Extensión de tríceps tras nuca en polea",["Overhead cable extension","Extensión francesa en polea"],"polea","triceps",[],"aislamiento",A,B,P,2.5,"de_pie",PRI,["codo","hombro"],
+   "De espaldas a la polea, con cuerda. Trabaja el tríceps estirado: muy efectivo."),
+ E("extension-tras-nuca-mancuerna","Extensión tras nuca con mancuerna a dos manos",["Extensión francesa con mancuerna","Overhead dumbbell extension"],"mancuernas","triceps",[],"aislamiento",A,B,P,2,"sentado",PRI,["codo","hombro"],
+   "Sentado con respaldo. Baja la mancuerna detrás de la cabeza con los codos apuntando arriba."),
+ E("press-frances-barra-z","Press francés con barra Z",["Rompecráneos","Skull crusher"],"barra_z","triceps",[],"aislamiento",A,B,P,2.5,"acostado",INT,["codo"],
+   "Acostado, baja la barra hacia la frente o justo detrás de la cabeza, moviendo solo los codos."),
+ # ---------- Cuádriceps ----------
+ E("sentadilla-hack","Sentadilla hack en máquina",["Hack squat","Jaca"],"maquina_discos","cuadriceps",["gluteos","aductores"],"sentadilla",C,B,P,5,"de_pie",PRI,["rodilla"],
+   "Pies a media plataforma; súbelos un poco para cargar más el glúteo. Baja hasta que el muslo quede al menos paralelo."),
+ E("sentadilla-goblet","Sentadilla goblet con mancuerna",["Goblet squat","Sentadilla copa"],"mancuernas","cuadriceps",["gluteos","aductores"],"sentadilla",C,B,P,2,"de_pie",PRI,["rodilla"],
+   "Mancuerna pegada al pecho y torso erguido. Buena para aprender la técnica de la sentadilla."),
+ E("sentadilla-trasera-barra","Sentadilla trasera con barra",["Sentadilla libre","Back squat","Sentadilla"],"barra","cuadriceps",["gluteos","aductores","lumbar"],"sentadilla",C,B,P,2.5,"de_pie",INT,["rodilla","lumbar"],
+   "Barras de seguridad del rack a la altura correcta. Si entrenas solo, quédate en RPE 8 como máximo."),
+ E("prensa-piernas","Prensa de piernas",["Leg press","Prensa 45°"],"maquina_discos","cuadriceps",["gluteos","aductores"],"sentadilla",C,B,P,5,"sentado",PRI,["rodilla","lumbar"],
+   "Baja hasta donde la espalda baja no se despegue del respaldo. No bloquees las rodillas arriba."),
+ E("sentadilla-bulgara","Sentadilla búlgara con mancuernas",["Split squat búlgaro","Bulgarian split squat"],"mancuernas","cuadriceps",["gluteos","aductores"],"zancada",C,U,P,2,"de_pie",INT,["rodilla"],
+   "Pie de atrás sobre el banco; el peso va en la pierna de delante. Torso un poco inclinado = más glúteo."),
+ E("step-up-cajon","Step-up al cajón",["Subidas al cajón","Step up"],"mancuernas","cuadriceps",["gluteos"],"zancada",C,U,P,2,"de_pie",PRI,["rodilla"],
+   "Sube empujando con el talón de la pierna de arriba, sin impulsarte con la de abajo. Puedes sumar mancuernas."),
+ E("zancada-inversa","Zancada inversa",["Reverse lunge","Estocada hacia atrás"],"mancuernas","cuadriceps",["gluteos","aductores"],"zancada",C,ALT,P,2,"de_pie",PRI,["rodilla"],
+   "Paso hacia atrás, rodilla de atrás casi al suelo. Más amable con las rodillas que la zancada hacia delante."),
+ E("extension-cuadriceps","Extensión de cuádriceps en máquina",["Leg extension","Extensiones de piernas","Sillón de cuádriceps"],"maquina_selector","cuadriceps",[],"aislamiento",A,B,P,5,"sentado",PRI,["rodilla"],
+   "Reclina el respaldo si puedes: más estiramiento. Pausa de 1 segundo arriba."),
+ E("sentadilla-goblet-talones-elevados","Sentadilla goblet con talones elevados",["Heel elevated goblet squat"],"mancuernas","cuadriceps",["gluteos"],"sentadilla",C,B,P,2,"de_pie",PRI,["rodilla"],
+   "Talones sobre un disco y torso erguido: el trabajo se concentra en el cuádriceps."),
+ E("sentadilla-sissy-asistida","Sentadilla sissy asistida",["Sissy squat"],"peso_corporal","cuadriceps",[],"aislamiento",A,B,PC,None,"de_pie",INT,["rodilla"],
+   "Sujétate de un poste y lleva las rodillas hacia delante mientras bajas. Peso corporal."),
+ # ---------- Isquios ----------
+ E("hiperextensiones-45","Hiperextensiones en banco a 45°",["Extensiones lumbares","Banco romano 45°","Back extension"],"peso_corporal","isquios",["gluteos","lumbar"],"bisagra",C,B,LAS,2.5,"boca_abajo",PRI,["lumbar"],
+   "Espalda neutra: el movimiento sale de la cadera. Sujeta un disco contra el pecho si se hace fácil."),
+ E("peso-muerto-rumano-mancuernas","Peso muerto rumano con mancuernas",["RDL con mancuernas","Peso muerto piernas semirrígidas"],"mancuernas","isquios",["gluteos","lumbar"],"bisagra",C,B,P,2,"de_pie",PRI,["lumbar"],
+   "Cadera hacia atrás y mancuernas rozando los muslos. Para cuando sientas el estiramiento de los isquios."),
+ E("peso-muerto-rumano-barra","Peso muerto rumano con barra",["RDL","Romanian deadlift"],"barra","isquios",["gluteos","lumbar"],"bisagra",C,B,P,2.5,"de_pie",INT,["lumbar"],
+   "Rodillas apenas flexionadas y espalda recta. Más carga, más exigencia técnica."),
+ E("peso-muerto-rumano-una-pierna","Peso muerto rumano a una pierna",["RDL unilateral","Single leg RDL"],"mancuernas","isquios",["gluteos","lumbar"],"bisagra",C,U,P,2,"de_pie",INT,["lumbar"],
+   "Mancuerna en la mano contraria a la pierna de apoyo. Trabaja equilibrio y estiramiento."),
+ E("curl-femoral-sentado","Curl femoral sentado",["Femoral sentado","Seated leg curl"],"maquina_selector","isquios",["gemelos"],"aislamiento",A,B,P,5,"sentado",PRI,["rodilla"],
+   "Inclínate un poco hacia delante para estirar más los isquios. Baja lento."),
+ E("curl-femoral-acostado","Curl femoral acostado",["Femoral acostado","Lying leg curl"],"maquina_selector","isquios",["gemelos"],"aislamiento",A,B,P,5,"boca_abajo",PRI,["rodilla"],
+   "Cadera pegada al banco. Baja lento y controlado."),
+ E("curl-femoral-mancuerna","Curl femoral acostado con mancuerna",["Dumbbell leg curl"],"mancuernas","isquios",["gemelos"],"aislamiento",A,B,P,2,"boca_abajo",INT,["rodilla"],
+   "Boca abajo en el banco, con la mancuerna sujeta entre los pies. Baja lento."),
+ E("curl-nordico-asistido","Curl nórdico asistido",["Nordic curl","Curl nórdico"],"peso_corporal","isquios",["gemelos"],"aislamiento",A,B,PC,None,"de_rodillas",INT,["rodilla"],
+   "Un compañero sujeta tus tobillos. Baja lo más lento posible y empújate con las manos para volver."),
+ E("curl-femoral-fitball","Curl femoral con fitball",["Curl femoral en pelota"],"fitball","isquios",["gluteos"],"aislamiento",A,B,PC,None,"acostado",PRI,["rodilla"],
+   "Boca arriba, talones sobre la pelota y cadera elevada. Acerca la pelota hacia ti sin bajar la cadera."),
+ # ---------- Glúteos ----------
+ E("hip-thrust-maquina","Hip thrust en máquina",["Máquina de empuje de cadera","Glute drive"],"maquina_discos","gluteos",["isquios"],"empuje_cadera",C,B,P,5,"sentado",PRI,[],
+   "La más cómoda de montar. Aprieta los glúteos 1 segundo arriba."),
+ E("hip-thrust-mancuerna","Hip thrust con mancuerna",["Empuje de cadera con mancuerna"],"mancuernas","gluteos",["isquios"],"empuje_cadera",C,B,P,2,"acostado",PRI,[],
+   "Mancuerna sobre la cadera y espalda alta en el banco. Mentón hacia el pecho."),
+ E("hip-thrust-barra","Hip thrust con barra",["Empuje de cadera con barra","Puente de glúteo con barra"],"barra","gluteos",["isquios"],"empuje_cadera",C,B,P,2.5,"acostado",INT,[],
+   "Usa una almohadilla en la barra. Aprieta los glúteos 1 segundo arriba."),
+ # ---------- Gemelos ----------
+ E("gemelos-de-pie-maquina","Gemelos de pie en máquina",["Pantorrillas de pie","Standing calf raise"],"maquina_selector","gemelos",[],"gemelo",A,B,P,5,"de_pie",PRI,[],
+   "Pausa de 1–2 segundos abajo, estirado. Rango completo."),
+ E("gemelos-una-pierna-escalon","Gemelos a una pierna en escalón",["Pantorrilla a una pierna","Single leg calf raise"],"mancuernas","gemelos",[],"gemelo",A,U,P,2,"de_pie",PRI,[],
+   "Mancuerna en una mano; la otra se apoya. Talón por debajo del escalón en cada repetición."),
+ E("gemelos-prensa","Gemelos en prensa",["Pantorrillas en prensa","Calf press"],"maquina_discos","gemelos",[],"gemelo",A,B,P,5,"sentado",PRI,[],
+   "Solo la punta del pie en la plataforma. Rango completo y sin rebotar."),
+ E("gemelos-sentado-maquina","Gemelos sentado en máquina",["Pantorrillas sentado","Seated calf raise"],"maquina_discos","gemelos",[],"gemelo",A,B,P,5,"sentado",PRI,[],
+   "Pausa abajo, estirado. Trabaja sobre todo el sóleo."),
+ E("gemelos-sentado-mancuernas","Gemelos sentado con mancuernas",["Pantorrillas sentado con mancuernas"],"mancuernas","gemelos",[],"gemelo",A,B,P,2,"sentado",PRI,[],
+   "Mancuernas sobre las rodillas y puntas de los pies en un disco o escalón."),
+ # ---------- Abdomen ----------
+ E("crunch-polea-alta","Crunch en polea alta de rodillas",["Crunch con cuerda","Cable crunch"],"polea","abdomen",["oblicuos"],"core",A,B,P,2.5,"de_rodillas",PRI,["lumbar"],
+   "Enrolla la columna llevando el pecho hacia la pelvis. No tires con los brazos."),
+ E("crunch-suelo-mancuerna","Crunch en el suelo con mancuerna",["Crunch con peso"],"mancuernas","abdomen",["oblicuos"],"core",A,B,P,2,"acostado",PRI,[],
+   "Mancuerna sobre el pecho. Sube despacio y baja controlado."),
+ E("dead-bug","Dead bug",["Bicho muerto"],"peso_corporal","abdomen",["oblicuos"],"core",A,ALT,PC,None,"acostado",PRI,[],
+   "Zona lumbar pegada al suelo todo el tiempo. Estira brazo y pierna contrarios despacio."),
+ E("elevaciones-piernas-silla-romana","Elevaciones de piernas en silla romana",["Elevaciones en paralelas","Captain's chair"],"peso_corporal","abdomen",["oblicuos"],"core",A,B,PC,None,"colgado",PRI,[],
+   "Antebrazos apoyados. Sube la pelvis, no solo las piernas."),
+ E("crunch-banco-declinado","Crunch en banco declinado con mancuerna",["Abdominales declinados"],"mancuernas","abdomen",["oblicuos"],"core",A,B,P,2,"acostado",INT,["lumbar"],
+   "Mancuerna o disco en el pecho. Baja controlado, sin tirar del cuello."),
+ E("elevaciones-piernas-colgado","Elevaciones de piernas colgado",["Hanging leg raise","Elevaciones colgado en barra"],"peso_corporal","abdomen",["oblicuos","antebrazo"],"core",A,B,PC,None,"colgado",INT,["hombro"],
+   "Sin balanceo. Si es difícil, empieza con las rodillas dobladas."),
+]
+
+# nombre en la v1.2 → id (los nombres de la v1 se conservan como alias cuando cambian)
+V1 = {
+ "Press de pecho en máquina":"press-pecho-maquina","Press de banca con mancuernas":"press-banca-mancuernas","Press de banca con barra":"press-banca-barra",
+ "Remo en máquina con apoyo en el pecho":"remo-maquina-apoyo-pecho","Remo con mancuerna a una mano":"remo-mancuerna-una-mano","Remo con barra":"remo-barra",
+ "Press de hombro en máquina":"press-hombro-maquina","Press militar sentado con mancuernas":"press-militar-mancuernas-sentado","Landmine press (barra apoyada en esquina)":"landmine-press",
+ "Jalón al pecho":"jalon-pecho","Pullover con mancuerna en banco":"pullover-mancuerna","Dominadas asistidas":"dominadas-asistidas",
+ "Elevaciones laterales en máquina":"elevaciones-laterales-maquina","Elevaciones laterales con mancuernas":"elevaciones-laterales-mancuernas","Elevación lateral en polea a una mano":"elevacion-lateral-polea",
+ "Curl en máquina predicador (Scott)":"curl-predicador-maquina","Curl con mancuernas alterno":"curl-mancuernas-alterno","Curl con barra Z":"curl-barra-z",
+ "Extensión de tríceps en polea":"extension-triceps-polea","Extensión acostado con mancuernas":"extension-acostado-mancuernas","Fondos entre bancos":"fondos-entre-bancos",
+ "Sentadilla hack en máquina":"sentadilla-hack","Sentadilla goblet con mancuerna":"sentadilla-goblet","Sentadilla trasera con barra":"sentadilla-trasera-barra",
+ "Hiperextensiones en banco a 45°":"hiperextensiones-45","Peso muerto rumano con mancuernas":"peso-muerto-rumano-mancuernas","Peso muerto rumano con barra":"peso-muerto-rumano-barra",
+ "Prensa de piernas":"prensa-piernas","Sentadilla búlgara con mancuernas":"sentadilla-bulgara","Step-up al cajón":"step-up-cajon",
+ "Curl femoral sentado":"curl-femoral-sentado","Curl femoral acostado con mancuerna":"curl-femoral-mancuerna","Curl nórdico asistido":"curl-nordico-asistido",
+ "Gemelos de pie en máquina":"gemelos-de-pie-maquina","Gemelos a una pierna en escalón":"gemelos-una-pierna-escalon","Gemelos en prensa":"gemelos-prensa",
+ "Crunch en polea alta de rodillas":"crunch-polea-alta","Crunch en el suelo con mancuerna":"crunch-suelo-mancuerna","Dead bug":"dead-bug",
+ "Press inclinado en máquina":"press-inclinado-maquina","Press inclinado con mancuernas":"press-inclinado-mancuernas","Press inclinado en máquina Smith":"press-inclinado-smith",
+ "Press plano con mancuernas":"press-banca-mancuernas","Fondos asistidos en paralelas":"fondos-asistidos-paralelas",
+ "Aperturas en máquina (pec deck)":"aperturas-maquina","Aperturas con mancuernas en banco":"aperturas-mancuernas","Cruces en polea":"cruces-polea",
+ "Extensión de tríceps tras nuca en polea":"extension-triceps-tras-nuca-polea","Extensión tras nuca con mancuerna a dos manos":"extension-tras-nuca-mancuerna","Press francés con barra Z":"press-frances-barra-z",
+ "Jalón con agarre neutro":"jalon-agarre-neutro","Remo con mancuernas en banco inclinado":"remo-mancuernas-banco-inclinado","Remo en T (T-bar)":"remo-t",
+ "Remo en polea baja":"remo-polea-baja","Remo invertido en máquina Smith":"remo-invertido-smith",
+ "Pájaros en máquina (reverse pec deck)":"pajaros-maquina","Pájaros con mancuernas inclinado":"pajaros-mancuernas","Face pull en polea":"face-pull",
+ "Curl en polea baja de espaldas (Bayesian)":"curl-bayesian-polea","Curl en banco inclinado con mancuernas":"curl-banco-inclinado",
+ "Curl martillo en polea con cuerda":"curl-martillo-polea","Curl martillo con mancuernas":"curl-martillo-mancuernas","Curl invertido con barra Z":"curl-invertido-barra-z",
+ "Zancada inversa":"zancada-inversa","Hip thrust en máquina":"hip-thrust-maquina","Hip thrust con mancuerna":"hip-thrust-mancuerna","Hip thrust con barra":"hip-thrust-barra",
+ "Extensión de cuádriceps en máquina":"extension-cuadriceps","Sentadilla goblet con talones elevados":"sentadilla-goblet-talones-elevados","Sentadilla sissy asistida":"sentadilla-sissy-asistida",
+ "Curl femoral acostado":"curl-femoral-acostado","Peso muerto rumano a una pierna":"peso-muerto-rumano-una-pierna","Curl femoral con fitball":"curl-femoral-fitball",
+ "Gemelos sentado en máquina":"gemelos-sentado-maquina","Gemelos sentado con mancuernas":"gemelos-sentado-mancuernas",
+ "Elevaciones de piernas en silla romana":"elevaciones-piernas-silla-romana","Crunch en banco declinado con mancuerna":"crunch-banco-declinado","Elevaciones de piernas colgado":"elevaciones-piernas-colgado",
+}
+
+# grupo de "Por músculo" de cada bloque (clave v1 → clave v2)
+GRUPO_V1 = {"pecho":"pecho","espalda":"espalda","hombro":"hombro_frontal","lateral":"hombro_lateral","posterior":"hombro_posterior",
+            "biceps":"biceps","triceps":"triceps","cuads":"cuadriceps","isquios":"isquios","gluteos":"gluteos","gemelos":"gemelos",
+            "abdomen":"abdomen","lumbar":"lumbar","antebrazo":"antebrazo"}
+
+MUSCULOS = {
+ # clave: (nombre, grupo, regiones frente, regiones espalda) — regiones = ids del mapa SVG de la v1.2
+ "pecho":("Pecho","pecho",["chestL","chestR"],[]),
+ "dorsal":("Dorsal","espalda",[],["latL","latR"]),
+ "espalda_media":("Espalda media","espalda",[],["traps","latL","latR"]),
+ "trapecio":("Trapecio","espalda",[],["traps"]),
+ "hombro_frontal":("Hombro frontal","hombro_frontal",["deltL","deltR"],[]),
+ "hombro_lateral":("Hombro lateral","hombro_lateral",["deltL","deltR"],["deltL","deltR"]),
+ "hombro_posterior":("Hombro posterior","hombro_posterior",[],["deltL","deltR"]),
+ "biceps":("Bíceps","biceps",["armL","armR"],[]),
+ "triceps":("Tríceps","triceps",[],["armL","armR"]),
+ "antebrazo":("Antebrazo","antebrazo",["foreL","foreR"],[]),
+ "abdomen":("Abdomen","abdomen",["abs"],[]),
+ "oblicuos":("Oblicuos","abdomen",["abs"],[]),
+ "lumbar":("Lumbar","lumbar",[],["low"]),
+ "gluteos":("Glúteos","gluteos",[],["gluteL","gluteR"]),
+ "cuadriceps":("Cuádriceps","cuadriceps",["thighL","thighR"],[]),
+ "isquios":("Isquios","isquios",[],["thighL","thighR"]),
+ "aductores":("Aductores","aductores",["thighL","thighR"],[]),
+ "abductores":("Abductores","gluteos",[],["gluteL","gluteR"]),
+ "gemelos":("Gemelos","gemelos",[],["legL","legR"]),
+}
+GRUPOS = [("pecho","Pecho"),("espalda","Espalda"),("hombro_frontal","Hombro frontal"),("hombro_lateral","Hombro lateral"),
+          ("hombro_posterior","Hombro posterior"),("biceps","Bíceps"),("triceps","Tríceps"),("cuadriceps","Cuádriceps"),
+          ("isquios","Isquios"),("gluteos","Glúteos"),("gemelos","Gemelos"),("abdomen","Abdomen"),
+          ("aductores","Aductores"),("lumbar","Lumbar"),("antebrazo","Antebrazo")]
+
+DESC = {  # descripciones de día sin notas de cambios respecto a la guía
+ "dia1":"Pecho, espalda, hombros y brazos con pesos pesados.",
+ "dia2":"Parte delantera del muslo, isquios, gemelos y abdomen.",
+ "dia3":"Pecho, hombros y tríceps.",
+ "dia4":"Espalda, parte trasera del hombro y bíceps.",
+ "dia5":"Glúteos, parte trasera del muslo, cuádriceps, gemelos y abdomen.",
+}
+ORDEN_TIPO = {"m":0,"d":1,"a":2}
+
+def main():
+    # lee MUSCLES y DAYS del index.html de la v1.2 (raíz del repo) con Node
+    html = open(REPO + "/index.html", encoding="utf-8").read()
+    code = html[html.index("const MUSCLES"):html.index("/* ---------- helpers")]
+    js = code + ";process.stdout.write(JSON.stringify({MUSCLES,DAYS}))"
+    data = json.loads(subprocess.check_output(["node", "-e", js]))
+    ids = {e["id"] for e in EX}
+    assert len(ids) == len(EX), "ids repetidos"
+    assert set(V1.values()) == ids, ids ^ set(V1.values())
+    by_id = {e["id"]: e for e in EX}
+    for n, i in V1.items():          # conserva el nombre de la v1 como alias si cambió
+        if by_id[i]["nombre"] != n and n not in by_id[i]["alias"]:
+            by_id[i]["alias"].append(n)
+    for e in EX:
+        assert e["musculoPrincipal"] in MUSCULOS and all(m in MUSCULOS for m in e["musculosSecundarios"]), e["id"]
+
+    dias, mig = [], {"version":"1.2", "dias":{}, "opciones":V1}
+    for di, d in enumerate(data["DAYS"]):
+        bloques = []
+        for si, s in enumerate(d["slots"]):
+            m = re.match(r"(\d+)\s*×\s*(\d+)\s*[–-]\s*(\d+)", s["sets"])
+            bid = f"d{di+1}-b{si+1}"
+            opts = sorted(s["opts"], key=lambda o: ORDEN_TIPO[o["k"]])
+            bloques.append(dict(id=bid, nombre=s["role"], grupo=GRUPO_V1[s["m"]],
+                secundarios=[GRUPO_V1[x] for x in s.get("sec",[])],
+                series=int(m.group(1)), repsMin=int(m.group(2)), repsMax=int(m.group(3)),
+                descanso=s["rest"], nota=s.get("ss"),
+                opciones=[V1[o["n"]] for o in opts]))
+            mig["dias"][f"{d['id']}-{si}"] = dict(bloque=bid, opcionesPorIndice=[V1[o["n"]] for o in s["opts"]])
+        cardio = re.sub(r"<[^>]+>", "", d["cardio"]).replace("Cardio: ", "")
+        dias.append(dict(id=f"d{di+1}", v1Id=d["id"], corto=d["short"], nombre=d["name"], desc=DESC[d["id"]],
+                         tiempo=d["time"], cardio=cardio, bloques=bloques))
+    rutina = dict(id="rutina-5-dias", nombre="Rutina 5 Días", version=1,
+                  semanaTipo=["d1","d2",None,"d3","d4","d5",None], dias=dias)
+
+    # coherencia: series directas por grupo y semana
+    series = {}
+    for d in dias:
+        for b in d["bloques"]:
+            series[b["grupo"]] = series.get(b["grupo"], 0) + b["series"]
+    musc = dict(grupos=[dict(id=g, nombre=n) for g, n in GRUPOS],
+                musculos=[dict(id=k, nombre=v[0], grupo=v[1], mapaFrente=v[2], mapaEspalda=v[3]) for k, v in MUSCULOS.items()])
+
+    import os
+    os.makedirs(OUT, exist_ok=True)
+    def w(name, obj):
+        with open(OUT+name, "w", encoding="utf-8") as f:
+            json.dump(obj, f, ensure_ascii=False, indent=1); f.write("\n")
+    w("ejercicios.json", dict(version=1, esquema="docs/plan_v2.md#5", total=len(EX), ejercicios=EX))
+    w("rutina.json", rutina)
+    w("musculos.json", musc)
+    w("migracion_v1.json", mig)
+    print(len(EX), "ejercicios;", sum(len(d["bloques"]) for d in dias), "bloques")
+    print("Series directas por semana:", series)
+
+main()
