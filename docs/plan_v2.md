@@ -1,4 +1,4 @@
-# Plan técnico v2.0: Rutina 5 Días con Firebase
+# Plan técnico v2.0: Gymbrosio con Firebase
 
 **Fecha:** 2026-11-29 · **Estado:** aprobado por Pedro · **Versión actual en uso:** v1.2 (no se toca)
 
@@ -10,6 +10,7 @@
 | Archivos (imágenes, videos) | En el repositorio de GitHub. Firestore solo guarda la ruta. Firebase Storage exige el plan Blaze, así que no se usa |
 | Videos propios | No. Más adelante, quizá videos generados con IA (prioridad baja). Se mantienen los botones de Google y YouTube |
 | Librería | Ejercicios actuales (~90) + ampliación curada a **150–250**, con todas las categorías de la sección 5 |
+| Nombre de la app | **Gymbrosio** (tentativo). La interfaz no muestra textos fijos de un split: hoy hay una rutina de 5 días, pero el modelo (`rutinas`, `usuarios.rutinaId`) ya admite varias rutinas y splits (F-09) |
 | Herramienta | **Claude Code en la web** (claude.ai/code), trabajando directo sobre el repo `pedroklie21/rutina` |
 | v1.2 | Sigue en uso y **sin cambios** mientras se construye la v2. No se hace la v1.2.1 |
 | Datos actuales | Se migran a Firestore sin perder nada (sección 7) |

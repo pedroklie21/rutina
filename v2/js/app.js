@@ -2,7 +2,7 @@
 // Decide qué pantalla mostrar: aviso de navegador interno, entrar o inicio.
 import { detectarNavegadorInterno } from "./navegador.js";
 
-export const VERSION = "v2.0.0-alfa.1";
+export const VERSION = "v2.0.0-alfa.2";
 
 const vista = document.getElementById("vista");
 const pie = document.getElementById("version");

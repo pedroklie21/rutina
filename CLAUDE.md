@@ -2,7 +2,7 @@
 
 ## Quién y qué
 - El dueño es **Pedro**. No es programador de profesión: tiene conocimientos básicos y está haciendo un curso de desarrollo web. Háblale **en español**, paso a paso, y explica los términos técnicos la primera vez que aparezcan.
-- La app es una guía de entrenamiento de 5 días (Torso / Pierna 1 / Empuje / Tirón / Pierna 2) que usan 4 personas en el teléfono, en el gimnasio.
+- La app se llama **Gymbrosio** (nombre tentativo). Es una app de entrenamiento que usan 4 personas en el teléfono, en el gimnasio. Hoy tiene una sola rutina (5 días: Torso / Pierna 1 / Empuje / Tirón / Pierna 2), pero más adelante debe admitir rutinas con distintos splits: no escribas en la interfaz textos fijos de un split concreto.
 - El plan completo está en **`docs/plan_v2.md`**. Léelo antes de cada tarea.
 
 ## Estructura del repo
