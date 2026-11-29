@@ -360,6 +360,88 @@ EX += [
    "Una mancuerna pesada en cada mano, hombros abajo y cuerpo erguido. Camina 20–40 m con pasos cortos."),
 ]
 
+# =====================================================================
+# AMPLIACIÓN — Tanda 3: piernas, glúteos, gemelos y core (2026-11-29)
+# =====================================================================
+T = "tiempo"
+EX += [
+ # ---------- Cuádriceps ----------
+ EA(FDB+"Smith Machine Squat","sentadilla-smith","Sentadilla en máquina Smith",["Sentadilla en multipower"],"smith","cuadriceps",["gluteos","aductores"],"sentadilla",C,B,P,2.5,"de_pie",PRI,["rodilla"],
+   "Pies un poco por delante de la barra. Baja hasta que el muslo quede paralelo, con la espalda recta. Topes de seguridad puestos."),
+ EA(FDB+"Front Barbell Squat","sentadilla-frontal-barra","Sentadilla frontal con barra",["Front squat","Sentadilla frontal"],"barra","cuadriceps",["gluteos","abdomen"],"sentadilla",C,B,P,2.5,"de_pie","avanzado",["rodilla","muneca"],
+   "Barra apoyada en la parte delantera de los hombros y codos altos. Torso muy erguido. Exige movilidad: aprende con poco peso."),
+ EA(FDB+"Bodyweight Squat","sentadilla-peso-corporal","Sentadilla con peso corporal",["Sentadilla libre sin peso","Air squat"],"peso_corporal","cuadriceps",["gluteos"],"sentadilla",C,B,PC,None,"de_pie",PRI,["rodilla"],
+   "Pies al ancho de los hombros y brazos al frente. Baja como si te sentaras en una silla, con el peso en los talones."),
+ EA(FDB+"Dumbbell Lunges","zancadas-mancuernas","Zancadas con mancuernas",["Estocadas","Zancadas caminando","Lunges"],"mancuernas","cuadriceps",["gluteos","aductores"],"zancada",C,ALT,P,2,"de_pie",PRI,["rodilla"],
+   "Paso largo al frente y rodilla de atrás casi al suelo. Puedes hacerlas en el sitio o caminando."),
+ EA(FDB+"Split Squat with Dumbbells","sentadilla-split-mancuernas","Sentadilla split con mancuernas",["Zancada estática","Split squat"],"mancuernas","cuadriceps",["gluteos"],"zancada",C,U,P,2,"de_pie",PRI,["rodilla"],
+   "Pies separados como en una zancada, sin moverlos. Baja y sube en vertical. Más fácil que la búlgara."),
+ EA(FDB+"Smith Single-Leg Split Squat","sentadilla-bulgara-smith","Sentadilla búlgara en máquina Smith",["Búlgara en multipower"],"smith","cuadriceps",["gluteos"],"zancada",C,U,P,2.5,"de_pie",INT,["rodilla"],
+   "Pie de atrás sobre un banco. La barra guiada da estabilidad para cargar más peso."),
+ EA(FDB+"Single-Leg Leg Extension","extension-cuadriceps-una-pierna","Extensión de cuádriceps a una pierna",["Leg extension unilateral"],"maquina_selector","cuadriceps",[],"aislamiento",A,U,P,5,"sentado",PRI,["rodilla"],
+   "Igual que la extensión normal, pero de a una pierna. Sirve para igualar los dos lados."),
+ EA(FDB+"Plie Dumbbell Squat","sentadilla-sumo-mancuerna","Sentadilla sumo con mancuerna",["Sentadilla plié","Sumo squat"],"mancuernas","aductores",["cuadriceps","gluteos"],"sentadilla",C,B,P,2,"de_pie",PRI,["rodilla","cadera"],
+   "Pies muy separados y puntas hacia fuera. Mancuerna colgando entre las piernas; rodillas en la dirección de los pies."),
+ EA(FDB+"Trap Bar Deadlift","peso-muerto-barra-hexagonal","Peso muerto con barra hexagonal",["Trap bar deadlift","Peso muerto hex"],"otro","cuadriceps",["gluteos","isquios","lumbar","trapecio"],"bisagra",C,B,P,2.5,"de_pie",INT,["lumbar"],
+   "Te colocas dentro de la barra: carga la espalda menos que el peso muerto normal. Empuja el suelo y sube recto."),
+ # ---------- Isquios ----------
+ EA(FDB+"Standing Leg Curl","curl-femoral-de-pie","Curl femoral de pie a una pierna",["Femoral de pie"],"maquina_selector","isquios",["gemelos"],"aislamiento",A,U,P,5,"de_pie",PRI,["rodilla"],
+   "Cadera pegada a la almohadilla. Sube el talón hacia el glúteo y baja lento."),
+ EA(FDB+"Smith Machine Stiff-Legged Deadlift","peso-muerto-rumano-smith","Peso muerto rumano en máquina Smith",["RDL en multipower"],"smith","isquios",["gluteos","lumbar"],"bisagra",C,B,P,2.5,"de_pie",PRI,["lumbar"],
+   "La barra guiada ayuda a aprender la bisagra. Cadera atrás y espalda recta; para cuando sientas el estiramiento."),
+ EA(FDB+"Sumo Deadlift","peso-muerto-sumo","Peso muerto sumo",["Sumo deadlift"],"barra","gluteos",["isquios","aductores","cuadriceps","lumbar"],"bisagra",C,B,P,2.5,"de_pie",INT,["lumbar","cadera"],
+   "Pies muy separados y manos por dentro de las rodillas. Torso más erguido que en el peso muerto normal."),
+ EA(FDB+"Pull Through","pull-through-polea","Pull through en polea",["Tirón entre piernas","Cable pull through"],"polea","gluteos",["isquios"],"empuje_cadera",C,B,P,2.5,"de_pie",PRI,[],
+   "De espaldas a la polea baja, con cuerda entre las piernas. Lleva la cadera atrás y extiéndela apretando los glúteos."),
+ # ---------- Glúteos, abductores y aductores ----------
+ EA(FDB+"Barbell Glute Bridge","puente-gluteo-barra","Puente de glúteo con barra",["Glute bridge"],"barra","gluteos",["isquios"],"empuje_cadera",C,B,P,2.5,"acostado",PRI,[],
+   "Espalda en el suelo y barra sobre la cadera, con almohadilla. Sube la cadera y aprieta 1 segundo. Rango más corto que el hip thrust."),
+ EA(FDB+"Single Leg Glute Bridge","puente-gluteo-una-pierna","Puente de glúteo a una pierna",["Glute bridge unilateral"],"peso_corporal","gluteos",["isquios"],"empuje_cadera",C,U,PC,None,"acostado",PRI,[],
+   "Una pierna estirada en el aire. Empuja con el talón de la otra y sube la cadera sin girarla."),
+ EA(FDB+"Butt Lift (Bridge)","puente-gluteo","Puente de glúteo en el suelo",["Elevación de cadera","Bridge"],"peso_corporal","gluteos",["isquios"],"empuje_cadera",C,B,PC,None,"acostado",PRI,[],
+   "Rodillas dobladas y pies cerca de la cadera. Sube la cadera hasta alinear rodillas, cadera y hombros."),
+ EA(FDB+"One-Legged Cable Kickback","patada-gluteo-polea","Patada de glúteo en polea",["Kickback en polea","Patada trasera"],"polea","gluteos",["isquios"],"aislamiento",A,U,P,2.5,"de_pie",PRI,[],
+   "Tobillera en la polea baja. Lleva la pierna atrás sin arquear la espalda y aprieta el glúteo arriba."),
+ EA(PROPIO,"patada-gluteo-maquina","Patada de glúteo en máquina",["Máquina de glúteo","Glute kickback machine"],"maquina_selector","gluteos",["isquios"],"aislamiento",A,U,P,5,"de_pie",PRI,["lumbar"],
+   "Pecho apoyado y abdomen firme. Empuja la plataforma atrás con el talón, sin arquear la zona lumbar."),
+ EA(FDB+"Thigh Abductor","abduccion-maquina","Abducción de cadera en máquina",["Abductores en máquina","Máquina de abductores"],"maquina_selector","abductores",["gluteos"],"aislamiento",A,B,P,5,"sentado",PRI,["cadera"],
+   "Abre las piernas contra las almohadillas y vuelve controlado. Inclinarte un poco hacia delante carga más el glúteo."),
+ EA(FDB+"Thigh Adductor","aduccion-maquina","Aducción de cadera en máquina",["Aductores en máquina","Máquina de aductores"],"maquina_selector","aductores",[],"aislamiento",A,B,P,5,"sentado",PRI,["cadera"],
+   "Cierra las piernas contra las almohadillas y vuelve despacio. Empieza con una apertura cómoda."),
+ EA(FDB+"Monster Walk","caminata-lateral-banda","Caminata lateral con banda",["Monster walk","Pasos laterales con banda"],"banda","abductores",["gluteos"],"aislamiento",A,B,PC,None,"de_pie",PRI,[],
+   "Banda alrededor de las rodillas o los tobillos, rodillas semiflexionadas. Pasos cortos de lado sin juntar los pies."),
+ # ---------- Gemelos ----------
+ EA(FDB+"Smith Machine Calf Raise","gemelos-smith","Gemelos en máquina Smith",["Pantorrillas en multipower"],"smith","gemelos",[],"gemelo",A,B,P,2.5,"de_pie",PRI,[],
+   "Puntas de los pies sobre un disco o escalón. Baja hasta estirar bien y sube lo más alto posible."),
+ EA(FDB+"Standing Dumbbell Calf Raise","gemelos-de-pie-mancuernas","Gemelos de pie con mancuernas",["Pantorrillas con mancuernas"],"mancuernas","gemelos",[],"gemelo",A,B,P,2,"de_pie",PRI,[],
+   "Una mancuerna en cada mano y puntas en un escalón. Pausa abajo, estirado."),
+ # ---------- Core ----------
+ EA(FDB+"Plank","plancha","Plancha",["Plank","Plancha abdominal"],"peso_corporal","abdomen",["oblicuos","hombro_frontal"],"core",A,B,T,None,"apoyo_manos",PRI,[],
+   "Antebrazos y puntas de los pies en el suelo, cuerpo recto. Aprieta abdomen y glúteos. Anota los segundos."),
+ EA(FDB+"Side Bridge","plancha-lateral","Plancha lateral",["Side plank"],"peso_corporal","oblicuos",["abdomen","gluteos"],"core",A,U,T,None,"acostado",PRI,["hombro"],
+   "De lado, apoyado en un antebrazo, cadera arriba y cuerpo recto. Si es difícil, apoya las rodillas."),
+ EA(FDB+"Ab Roller","rueda-abdominal","Rueda abdominal",["Ab wheel","Rodillo abdominal"],"otro","abdomen",["dorsal","hombro_frontal"],"core",A,B,PC,None,"de_rodillas",INT,["lumbar","hombro"],
+   "De rodillas, rueda hacia delante solo hasta donde puedas mantener la espalda sin arquear y vuelve con el abdomen."),
+ EA(FDB+"Ab Crunch Machine","crunch-maquina","Crunch en máquina",["Máquina de abdominales"],"maquina_selector","abdomen",["oblicuos"],"core",A,B,P,5,"sentado",PRI,[],
+   "Enrolla el tronco llevando el pecho hacia la pelvis. No tires con los brazos."),
+ EA(FDB+"Reverse Crunch","crunch-inverso","Crunch inverso",["Reverse crunch","Elevación de pelvis"],"peso_corporal","abdomen",[],"core",A,B,PC,None,"acostado",PRI,[],
+   "Rodillas dobladas en el aire. Lleva las rodillas al pecho despegando la pelvis del suelo, sin impulso."),
+ EA(FDB+"Crunches","crunch","Crunch abdominal",["Abdominales","Encogimientos abdominales"],"peso_corporal","abdomen",[],"core",A,B,PC,None,"acostado",PRI,[],
+   "Rodillas dobladas, manos en el pecho o junto a la cabeza sin tirar del cuello. Sube solo los hombros del suelo."),
+ EA(FDB+"Pallof Press","pallof-press","Press Pallof",["Pallof press","Antirrotación en polea"],"polea","oblicuos",["abdomen"],"core",A,U,P,2.5,"de_pie",PRI,[],
+   "De lado a la polea, manija en el pecho. Estira los brazos al frente sin dejar que el cuerpo gire. Trabaja ambos lados."),
+ EA(FDB+"Standing Cable Wood Chop","lenador-polea","Leñador en polea",["Wood chop","Leñador"],"polea","oblicuos",["abdomen","hombro_frontal"],"core",C,U,P,2.5,"de_pie",PRI,["lumbar"],
+   "Tira de la polea en diagonal de arriba hacia abajo girando el torso, con los brazos casi rectos. Pivota el pie de atrás."),
+ EA(FDB+"Russian Twist","giro-ruso","Giro ruso",["Russian twist"],"peso_corporal","oblicuos",["abdomen"],"core",A,B,PC,None,"sentado",PRI,["lumbar"],
+   "Sentado con el torso inclinado atrás y los pies apoyados o en el aire. Gira el tronco de lado a lado; puedes sumar un disco."),
+ EA(FDB+"Dumbbell Side Bend","flexion-lateral-mancuerna","Flexión lateral con mancuerna",["Inclinaciones laterales","Side bend"],"mancuernas","oblicuos",[],"core",A,U,P,2,"de_pie",PRI,["lumbar"],
+   "Una mancuerna en una mano. Inclínate de lado y vuelve usando el costado contrario. Sin girar el torso."),
+ EA(FDB+"Flat Bench Lying Leg Raise","elevaciones-piernas-banco","Elevaciones de piernas acostado en banco",["Elevaciones de piernas","Leg raise"],"peso_corporal","abdomen",[],"core",A,B,PC,None,"acostado",PRI,["lumbar"],
+   "Sujétate del banco y sube las piernas casi rectas. Baja despacio sin que la zona lumbar se despegue."),
+ EA(FDB+"Air Bike","bicicleta-abdominal","Bicicleta abdominal",["Abdominales bicicleta","Bicycle crunch"],"peso_corporal","oblicuos",["abdomen"],"core",A,ALT,PC,None,"acostado",PRI,[],
+   "Lleva el codo hacia la rodilla contraria mientras estiras la otra pierna. Despacio y controlado."),
+]
+
 # nombre en la v1.2 → id (los nombres de la v1 se conservan como alias cuando cambian)
 V1 = {
  "Press de pecho en máquina":"press-pecho-maquina","Press de banca con mancuernas":"press-banca-mancuernas","Press de banca con barra":"press-banca-barra",

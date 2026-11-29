@@ -99,6 +99,7 @@ Los botones de YouTube y Google se generan con el nombre, como hoy. No se guarda
 - **Tarjeta desplegable:** muestra solo el ejercicio elegido (miniatura, nombre, series, descanso, registro). Una flecha abre las alternativas con un botón "Usar" y la opción de deshacer. El mapa muscular y el consejo pasan a "Detalles".
 - Desaparece el filtro "Ver solo mis elecciones".
 - **Limpieza:** fuera la marca "Original", los avisos de "Nuevo" o "4 → 3 series" y la sección "Qué cambié" de Claves.
+- **Registro según `tipoRegistro` del ejercicio:** `peso` → kg × reps; `peso_corporal` → solo reps; `lastrado` → kg extra (0 = sin lastre) × reps; `asistido` → kg de ayuda × reps (**menos ayuda = mejora**, corrige L-07); `tiempo` → segundos por serie (plancha). La sugerencia y el "mejoró" de Progreso respetan esa lógica.
 - **Sugerencia de peso por ejercicio:** "La vez pasada" busca el último registro de ese ejercicio en cualquier día. Si el rango de reps de hoy es distinto, la sugerencia sale del 1RM estimado (Epley: peso = 1RM / (1 + reps/30)), redondeada al `incrementoKg`.
 
 ## 7. Migración sin perder datos

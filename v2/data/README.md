@@ -22,3 +22,6 @@ Se agrega por tandas en `tools/build_data.py`. Cada ejercicio nuevo indica su `f
 |---|---|---|
 | 1 | Pecho, espalda, trapecio, cadena posterior | 33 |
 | 2 | Hombros, bíceps, tríceps, antebrazo | 37 |
+| 3 | Piernas, glúteos, gemelos, core | 35 |
+
+Total: 182 ejercicios (77 de la v1.2 + 105 nuevos).
