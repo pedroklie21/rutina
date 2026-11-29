@@ -1,0 +1,256 @@
+{
+ "grupos": [
+  {
+   "id": "pecho",
+   "nombre": "Pecho"
+  },
+  {
+   "id": "espalda",
+   "nombre": "Espalda"
+  },
+  {
+   "id": "hombro_frontal",
+   "nombre": "Hombro frontal"
+  },
+  {
+   "id": "hombro_lateral",
+   "nombre": "Hombro lateral"
+  },
+  {
+   "id": "hombro_posterior",
+   "nombre": "Hombro posterior"
+  },
+  {
+   "id": "biceps",
+   "nombre": "Bíceps"
+  },
+  {
+   "id": "triceps",
+   "nombre": "Tríceps"
+  },
+  {
+   "id": "cuadriceps",
+   "nombre": "Cuádriceps"
+  },
+  {
+   "id": "isquios",
+   "nombre": "Isquios"
+  },
+  {
+   "id": "gluteos",
+   "nombre": "Glúteos"
+  },
+  {
+   "id": "gemelos",
+   "nombre": "Gemelos"
+  },
+  {
+   "id": "abdomen",
+   "nombre": "Abdomen"
+  },
+  {
+   "id": "aductores",
+   "nombre": "Aductores"
+  },
+  {
+   "id": "lumbar",
+   "nombre": "Lumbar"
+  },
+  {
+   "id": "antebrazo",
+   "nombre": "Antebrazo"
+  }
+ ],
+ "musculos": [
+  {
+   "id": "pecho",
+   "nombre": "Pecho",
+   "grupo": "pecho",
+   "mapaFrente": [
+    "chestL",
+    "chestR"
+   ],
+   "mapaEspalda": []
+  },
+  {
+   "id": "dorsal",
+   "nombre": "Dorsal",
+   "grupo": "espalda",
+   "mapaFrente": [],
+   "mapaEspalda": [
+    "latL",
+    "latR"
+   ]
+  },
+  {
+   "id": "espalda_media",
+   "nombre": "Espalda media",
+   "grupo": "espalda",
+   "mapaFrente": [],
+   "mapaEspalda": [
+    "traps",
+    "latL",
+    "latR"
+   ]
+  },
+  {
+   "id": "trapecio",
+   "nombre": "Trapecio",
+   "grupo": "espalda",
+   "mapaFrente": [],
+   "mapaEspalda": [
+    "traps"
+   ]
+  },
+  {
+   "id": "hombro_frontal",
+   "nombre": "Hombro frontal",
+   "grupo": "hombro_frontal",
+   "mapaFrente": [
+    "deltL",
+    "deltR"
+   ],
+   "mapaEspalda": []
+  },
+  {
+   "id": "hombro_lateral",
+   "nombre": "Hombro lateral",
+   "grupo": "hombro_lateral",
+   "mapaFrente": [
+    "deltL",
+    "deltR"
+   ],
+   "mapaEspalda": [
+    "deltL",
+    "deltR"
+   ]
+  },
+  {
+   "id": "hombro_posterior",
+   "nombre": "Hombro posterior",
+   "grupo": "hombro_posterior",
+   "mapaFrente": [],
+   "mapaEspalda": [
+    "deltL",
+    "deltR"
+   ]
+  },
+  {
+   "id": "biceps",
+   "nombre": "Bíceps",
+   "grupo": "biceps",
+   "mapaFrente": [
+    "armL",
+    "armR"
+   ],
+   "mapaEspalda": []
+  },
+  {
+   "id": "triceps",
+   "nombre": "Tríceps",
+   "grupo": "triceps",
+   "mapaFrente": [],
+   "mapaEspalda": [
+    "armL",
+    "armR"
+   ]
+  },
+  {
+   "id": "antebrazo",
+   "nombre": "Antebrazo",
+   "grupo": "antebrazo",
+   "mapaFrente": [
+    "foreL",
+    "foreR"
+   ],
+   "mapaEspalda": []
+  },
+  {
+   "id": "abdomen",
+   "nombre": "Abdomen",
+   "grupo": "abdomen",
+   "mapaFrente": [
+    "abs"
+   ],
+   "mapaEspalda": []
+  },
+  {
+   "id": "oblicuos",
+   "nombre": "Oblicuos",
+   "grupo": "abdomen",
+   "mapaFrente": [
+    "abs"
+   ],
+   "mapaEspalda": []
+  },
+  {
+   "id": "lumbar",
+   "nombre": "Lumbar",
+   "grupo": "lumbar",
+   "mapaFrente": [],
+   "mapaEspalda": [
+    "low"
+   ]
+  },
+  {
+   "id": "gluteos",
+   "nombre": "Glúteos",
+   "grupo": "gluteos",
+   "mapaFrente": [],
+   "mapaEspalda": [
+    "gluteL",
+    "gluteR"
+   ]
+  },
+  {
+   "id": "cuadriceps",
+   "nombre": "Cuádriceps",
+   "grupo": "cuadriceps",
+   "mapaFrente": [
+    "thighL",
+    "thighR"
+   ],
+   "mapaEspalda": []
+  },
+  {
+   "id": "isquios",
+   "nombre": "Isquios",
+   "grupo": "isquios",
+   "mapaFrente": [],
+   "mapaEspalda": [
+    "thighL",
+    "thighR"
+   ]
+  },
+  {
+   "id": "aductores",
+   "nombre": "Aductores",
+   "grupo": "aductores",
+   "mapaFrente": [
+    "thighL",
+    "thighR"
+   ],
+   "mapaEspalda": []
+  },
+  {
+   "id": "abductores",
+   "nombre": "Abductores",
+   "grupo": "gluteos",
+   "mapaFrente": [],
+   "mapaEspalda": [
+    "gluteL",
+    "gluteR"
+   ]
+  },
+  {
+   "id": "gemelos",
+   "nombre": "Gemelos",
+   "grupo": "gemelos",
+   "mapaFrente": [],
+   "mapaEspalda": [
+    "legL",
+    "legR"
+   ]
+  }
+ ]
+}

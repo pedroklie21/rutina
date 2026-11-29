@@ -1,0 +1,325 @@
+{
+ "version": "1.2",
+ "dias": {
+  "dia1-0": {
+   "bloque": "d1-b1",
+   "opcionesPorIndice": [
+    "press-pecho-maquina",
+    "press-banca-mancuernas",
+    "press-banca-barra"
+   ]
+  },
+  "dia1-1": {
+   "bloque": "d1-b2",
+   "opcionesPorIndice": [
+    "remo-maquina-apoyo-pecho",
+    "remo-mancuerna-una-mano",
+    "remo-barra"
+   ]
+  },
+  "dia1-2": {
+   "bloque": "d1-b3",
+   "opcionesPorIndice": [
+    "press-hombro-maquina",
+    "press-militar-mancuernas-sentado",
+    "landmine-press"
+   ]
+  },
+  "dia1-3": {
+   "bloque": "d1-b4",
+   "opcionesPorIndice": [
+    "jalon-pecho",
+    "pullover-mancuerna",
+    "dominadas-asistidas"
+   ]
+  },
+  "dia1-4": {
+   "bloque": "d1-b5",
+   "opcionesPorIndice": [
+    "elevaciones-laterales-maquina",
+    "elevaciones-laterales-mancuernas",
+    "elevacion-lateral-polea"
+   ]
+  },
+  "dia1-5": {
+   "bloque": "d1-b6",
+   "opcionesPorIndice": [
+    "curl-predicador-maquina",
+    "curl-mancuernas-alterno",
+    "curl-barra-z"
+   ]
+  },
+  "dia1-6": {
+   "bloque": "d1-b7",
+   "opcionesPorIndice": [
+    "extension-triceps-polea",
+    "extension-acostado-mancuernas",
+    "fondos-entre-bancos"
+   ]
+  },
+  "dia2-0": {
+   "bloque": "d2-b1",
+   "opcionesPorIndice": [
+    "sentadilla-hack",
+    "sentadilla-goblet",
+    "sentadilla-trasera-barra"
+   ]
+  },
+  "dia2-1": {
+   "bloque": "d2-b2",
+   "opcionesPorIndice": [
+    "hiperextensiones-45",
+    "peso-muerto-rumano-mancuernas",
+    "peso-muerto-rumano-barra"
+   ]
+  },
+  "dia2-2": {
+   "bloque": "d2-b3",
+   "opcionesPorIndice": [
+    "prensa-piernas",
+    "sentadilla-bulgara",
+    "step-up-cajon"
+   ]
+  },
+  "dia2-3": {
+   "bloque": "d2-b4",
+   "opcionesPorIndice": [
+    "curl-femoral-sentado",
+    "curl-femoral-mancuerna",
+    "curl-nordico-asistido"
+   ]
+  },
+  "dia2-4": {
+   "bloque": "d2-b5",
+   "opcionesPorIndice": [
+    "gemelos-de-pie-maquina",
+    "gemelos-una-pierna-escalon",
+    "gemelos-prensa"
+   ]
+  },
+  "dia2-5": {
+   "bloque": "d2-b6",
+   "opcionesPorIndice": [
+    "crunch-polea-alta",
+    "crunch-suelo-mancuerna",
+    "dead-bug"
+   ]
+  },
+  "dia3-0": {
+   "bloque": "d3-b1",
+   "opcionesPorIndice": [
+    "press-inclinado-maquina",
+    "press-inclinado-mancuernas",
+    "press-inclinado-smith"
+   ]
+  },
+  "dia3-1": {
+   "bloque": "d3-b2",
+   "opcionesPorIndice": [
+    "press-pecho-maquina",
+    "press-banca-mancuernas",
+    "fondos-asistidos-paralelas"
+   ]
+  },
+  "dia3-2": {
+   "bloque": "d3-b3",
+   "opcionesPorIndice": [
+    "aperturas-maquina",
+    "aperturas-mancuernas",
+    "cruces-polea"
+   ]
+  },
+  "dia3-3": {
+   "bloque": "d3-b4",
+   "opcionesPorIndice": [
+    "elevaciones-laterales-maquina",
+    "elevaciones-laterales-mancuernas",
+    "elevacion-lateral-polea"
+   ]
+  },
+  "dia3-4": {
+   "bloque": "d3-b5",
+   "opcionesPorIndice": [
+    "extension-triceps-tras-nuca-polea",
+    "extension-tras-nuca-mancuerna",
+    "press-frances-barra-z"
+   ]
+  },
+  "dia4-0": {
+   "bloque": "d4-b1",
+   "opcionesPorIndice": [
+    "jalon-agarre-neutro",
+    "pullover-mancuerna",
+    "dominadas-asistidas"
+   ]
+  },
+  "dia4-1": {
+   "bloque": "d4-b2",
+   "opcionesPorIndice": [
+    "remo-maquina-apoyo-pecho",
+    "remo-mancuernas-banco-inclinado",
+    "remo-t"
+   ]
+  },
+  "dia4-2": {
+   "bloque": "d4-b3",
+   "opcionesPorIndice": [
+    "remo-polea-baja",
+    "remo-mancuerna-una-mano",
+    "remo-invertido-smith"
+   ]
+  },
+  "dia4-3": {
+   "bloque": "d4-b4",
+   "opcionesPorIndice": [
+    "pajaros-maquina",
+    "pajaros-mancuernas",
+    "face-pull"
+   ]
+  },
+  "dia4-4": {
+   "bloque": "d4-b5",
+   "opcionesPorIndice": [
+    "curl-bayesian-polea",
+    "curl-banco-inclinado",
+    "curl-barra-z"
+   ]
+  },
+  "dia4-5": {
+   "bloque": "d4-b6",
+   "opcionesPorIndice": [
+    "curl-martillo-polea",
+    "curl-martillo-mancuernas",
+    "curl-invertido-barra-z"
+   ]
+  },
+  "dia5-0": {
+   "bloque": "d5-b1",
+   "opcionesPorIndice": [
+    "sentadilla-hack",
+    "sentadilla-bulgara",
+    "zancada-inversa"
+   ]
+  },
+  "dia5-1": {
+   "bloque": "d5-b2",
+   "opcionesPorIndice": [
+    "hip-thrust-maquina",
+    "hip-thrust-mancuerna",
+    "hip-thrust-barra"
+   ]
+  },
+  "dia5-2": {
+   "bloque": "d5-b3",
+   "opcionesPorIndice": [
+    "extension-cuadriceps",
+    "sentadilla-goblet-talones-elevados",
+    "sentadilla-sissy-asistida"
+   ]
+  },
+  "dia5-3": {
+   "bloque": "d5-b4",
+   "opcionesPorIndice": [
+    "curl-femoral-acostado",
+    "peso-muerto-rumano-una-pierna",
+    "curl-femoral-fitball"
+   ]
+  },
+  "dia5-4": {
+   "bloque": "d5-b5",
+   "opcionesPorIndice": [
+    "gemelos-sentado-maquina",
+    "gemelos-sentado-mancuernas",
+    "gemelos-prensa"
+   ]
+  },
+  "dia5-5": {
+   "bloque": "d5-b6",
+   "opcionesPorIndice": [
+    "elevaciones-piernas-silla-romana",
+    "crunch-banco-declinado",
+    "elevaciones-piernas-colgado"
+   ]
+  }
+ },
+ "opciones": {
+  "Press de pecho en máquina": "press-pecho-maquina",
+  "Press de banca con mancuernas": "press-banca-mancuernas",
+  "Press de banca con barra": "press-banca-barra",
+  "Remo en máquina con apoyo en el pecho": "remo-maquina-apoyo-pecho",
+  "Remo con mancuerna a una mano": "remo-mancuerna-una-mano",
+  "Remo con barra": "remo-barra",
+  "Press de hombro en máquina": "press-hombro-maquina",
+  "Press militar sentado con mancuernas": "press-militar-mancuernas-sentado",
+  "Landmine press (barra apoyada en esquina)": "landmine-press",
+  "Jalón al pecho": "jalon-pecho",
+  "Pullover con mancuerna en banco": "pullover-mancuerna",
+  "Dominadas asistidas": "dominadas-asistidas",
+  "Elevaciones laterales en máquina": "elevaciones-laterales-maquina",
+  "Elevaciones laterales con mancuernas": "elevaciones-laterales-mancuernas",
+  "Elevación lateral en polea a una mano": "elevacion-lateral-polea",
+  "Curl en máquina predicador (Scott)": "curl-predicador-maquina",
+  "Curl con mancuernas alterno": "curl-mancuernas-alterno",
+  "Curl con barra Z": "curl-barra-z",
+  "Extensión de tríceps en polea": "extension-triceps-polea",
+  "Extensión acostado con mancuernas": "extension-acostado-mancuernas",
+  "Fondos entre bancos": "fondos-entre-bancos",
+  "Sentadilla hack en máquina": "sentadilla-hack",
+  "Sentadilla goblet con mancuerna": "sentadilla-goblet",
+  "Sentadilla trasera con barra": "sentadilla-trasera-barra",
+  "Hiperextensiones en banco a 45°": "hiperextensiones-45",
+  "Peso muerto rumano con mancuernas": "peso-muerto-rumano-mancuernas",
+  "Peso muerto rumano con barra": "peso-muerto-rumano-barra",
+  "Prensa de piernas": "prensa-piernas",
+  "Sentadilla búlgara con mancuernas": "sentadilla-bulgara",
+  "Step-up al cajón": "step-up-cajon",
+  "Curl femoral sentado": "curl-femoral-sentado",
+  "Curl femoral acostado con mancuerna": "curl-femoral-mancuerna",
+  "Curl nórdico asistido": "curl-nordico-asistido",
+  "Gemelos de pie en máquina": "gemelos-de-pie-maquina",
+  "Gemelos a una pierna en escalón": "gemelos-una-pierna-escalon",
+  "Gemelos en prensa": "gemelos-prensa",
+  "Crunch en polea alta de rodillas": "crunch-polea-alta",
+  "Crunch en el suelo con mancuerna": "crunch-suelo-mancuerna",
+  "Dead bug": "dead-bug",
+  "Press inclinado en máquina": "press-inclinado-maquina",
+  "Press inclinado con mancuernas": "press-inclinado-mancuernas",
+  "Press inclinado en máquina Smith": "press-inclinado-smith",
+  "Press plano con mancuernas": "press-banca-mancuernas",
+  "Fondos asistidos en paralelas": "fondos-asistidos-paralelas",
+  "Aperturas en máquina (pec deck)": "aperturas-maquina",
+  "Aperturas con mancuernas en banco": "aperturas-mancuernas",
+  "Cruces en polea": "cruces-polea",
+  "Extensión de tríceps tras nuca en polea": "extension-triceps-tras-nuca-polea",
+  "Extensión tras nuca con mancuerna a dos manos": "extension-tras-nuca-mancuerna",
+  "Press francés con barra Z": "press-frances-barra-z",
+  "Jalón con agarre neutro": "jalon-agarre-neutro",
+  "Remo con mancuernas en banco inclinado": "remo-mancuernas-banco-inclinado",
+  "Remo en T (T-bar)": "remo-t",
+  "Remo en polea baja": "remo-polea-baja",
+  "Remo invertido en máquina Smith": "remo-invertido-smith",
+  "Pájaros en máquina (reverse pec deck)": "pajaros-maquina",
+  "Pájaros con mancuernas inclinado": "pajaros-mancuernas",
+  "Face pull en polea": "face-pull",
+  "Curl en polea baja de espaldas (Bayesian)": "curl-bayesian-polea",
+  "Curl en banco inclinado con mancuernas": "curl-banco-inclinado",
+  "Curl martillo en polea con cuerda": "curl-martillo-polea",
+  "Curl martillo con mancuernas": "curl-martillo-mancuernas",
+  "Curl invertido con barra Z": "curl-invertido-barra-z",
+  "Zancada inversa": "zancada-inversa",
+  "Hip thrust en máquina": "hip-thrust-maquina",
+  "Hip thrust con mancuerna": "hip-thrust-mancuerna",
+  "Hip thrust con barra": "hip-thrust-barra",
+  "Extensión de cuádriceps en máquina": "extension-cuadriceps",
+  "Sentadilla goblet con talones elevados": "sentadilla-goblet-talones-elevados",
+  "Sentadilla sissy asistida": "sentadilla-sissy-asistida",
+  "Curl femoral acostado": "curl-femoral-acostado",
+  "Peso muerto rumano a una pierna": "peso-muerto-rumano-una-pierna",
+  "Curl femoral con fitball": "curl-femoral-fitball",
+  "Gemelos sentado en máquina": "gemelos-sentado-maquina",
+  "Gemelos sentado con mancuernas": "gemelos-sentado-mancuernas",
+  "Elevaciones de piernas en silla romana": "elevaciones-piernas-silla-romana",
+  "Crunch en banco declinado con mancuerna": "crunch-banco-declinado",
+  "Elevaciones de piernas colgado": "elevaciones-piernas-colgado"
+ }
+}

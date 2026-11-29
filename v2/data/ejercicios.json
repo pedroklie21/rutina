@@ -1,0 +1,2381 @@
+{
+ "version": 1,
+ "esquema": "docs/plan_v2.md#5",
+ "total": 77,
+ "ejercicios": [
+  {
+   "id": "press-pecho-maquina",
+   "nombre": "Press de pecho en máquina",
+   "alias": [
+    "Chest press",
+    "Press pecho máquina"
+   ],
+   "equipo": "maquina_selector",
+   "musculoPrincipal": "pecho",
+   "musculosSecundarios": [
+    "triceps",
+    "hombro_frontal"
+   ],
+   "patron": "empuje_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Ajusta el asiento para que las manijas queden a la altura del pecho medio. Codos a unos 45° del cuerpo; empuja hasta casi extender sin bloquear de golpe.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "press-banca-mancuernas",
+   "nombre": "Press de banca con mancuernas",
+   "alias": [
+    "Press plano con mancuernas",
+    "Dumbbell bench press"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "pecho",
+   "musculosSecundarios": [
+    "triceps",
+    "hombro_frontal"
+   ],
+   "patron": "empuje_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "acostado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Baja hasta sentir el estiramiento del pecho, con las muñecas encima de los codos. Si te molestan los hombros, usa agarre neutro (palmas enfrentadas). Si fallas, suelta las mancuernas a los lados.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "press-banca-barra",
+   "nombre": "Press de banca con barra",
+   "alias": [
+    "Press de banca",
+    "Bench press",
+    "Press plano con barra"
+   ],
+   "equipo": "barra",
+   "musculoPrincipal": "pecho",
+   "musculosSecundarios": [
+    "triceps",
+    "hombro_frontal"
+   ],
+   "patron": "empuje_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "acostado",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "hombro",
+    "muneca"
+   ],
+   "consejo": "Omóplatos juntos y barra al pecho bajo. Si entrenas solo, usa siempre las barras de seguridad y no llegues al fallo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "press-inclinado-maquina",
+   "nombre": "Press inclinado en máquina",
+   "alias": [
+    "Incline chest press",
+    "Press inclinado máquina"
+   ],
+   "equipo": "maquina_selector",
+   "musculoPrincipal": "pecho",
+   "musculosSecundarios": [
+    "hombro_frontal",
+    "triceps"
+   ],
+   "patron": "empuje_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Trabaja la parte alta del pecho con trayectoria guiada. Espalda pegada al respaldo y codos ligeramente por debajo de los hombros.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "press-inclinado-mancuernas",
+   "nombre": "Press inclinado con mancuernas",
+   "alias": [
+    "Incline dumbbell press"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "pecho",
+   "musculosSecundarios": [
+    "hombro_frontal",
+    "triceps"
+   ],
+   "patron": "empuje_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "inclinado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Banco a 30–45°. Baja hasta sentir el estiramiento del pecho y sube juntando ligeramente las mancuernas.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "press-inclinado-smith",
+   "nombre": "Press inclinado en máquina Smith",
+   "alias": [
+    "Press inclinado en multipower",
+    "Smith incline press"
+   ],
+   "equipo": "smith",
+   "musculoPrincipal": "pecho",
+   "musculosSecundarios": [
+    "hombro_frontal",
+    "triceps"
+   ],
+   "patron": "empuje_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "inclinado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Barra guiada, segura para entrenar solo. Baja a la parte alta del pecho con los codos a unos 45°.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "fondos-asistidos-paralelas",
+   "nombre": "Fondos asistidos en paralelas",
+   "alias": [
+    "Fondos en máquina asistida",
+    "Assisted dips"
+   ],
+   "equipo": "maquina_selector",
+   "musculoPrincipal": "pecho",
+   "musculosSecundarios": [
+    "triceps",
+    "hombro_frontal"
+   ],
+   "patron": "empuje_vertical",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "asistido",
+   "incrementoKg": 5,
+   "posicion": "de_pie",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "hombro",
+    "codo"
+   ],
+   "consejo": "Torso inclinado hacia delante para cargar el pecho. Más peso en la máquina = más ayuda. Si te molesta el hombro, elige otra opción.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "aperturas-maquina",
+   "nombre": "Aperturas en máquina (pec deck)",
+   "alias": [
+    "Pec deck",
+    "Peck deck",
+    "Mariposa",
+    "Contractor de pecho"
+   ],
+   "equipo": "maquina_selector",
+   "musculoPrincipal": "pecho",
+   "musculosSecundarios": [
+    "hombro_frontal"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Abre hasta sentir el pecho estirado y cierra sin chocar las manijas. Codos ligeramente flexionados y fijos.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "aperturas-mancuernas",
+   "nombre": "Aperturas con mancuernas en banco",
+   "alias": [
+    "Dumbbell fly",
+    "Aperturas planas"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "pecho",
+   "musculosSecundarios": [
+    "hombro_frontal"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "acostado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Codos ligeramente flexionados y fijos, como si abrazaras un árbol. Peso moderado: el estiramiento es lo que cuenta.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "cruces-polea",
+   "nombre": "Cruces en polea",
+   "alias": [
+    "Crossover",
+    "Cable crossover",
+    "Aperturas en polea"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "pecho",
+   "musculosSecundarios": [
+    "hombro_frontal"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Da un paso adelante, abre bien para estirar el pecho y cruza las manos abajo frente a la cadera.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "remo-maquina-apoyo-pecho",
+   "nombre": "Remo en máquina con apoyo en el pecho",
+   "alias": [
+    "Remo sentado en máquina",
+    "Chest supported row machine"
+   ],
+   "equipo": "maquina_selector",
+   "musculoPrincipal": "espalda_media",
+   "musculosSecundarios": [
+    "dorsal",
+    "hombro_posterior",
+    "biceps"
+   ],
+   "patron": "tiron_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "El apoyo protege la zona lumbar. Sin despegar el pecho, lleva los codos atrás y aprieta la espalda 1 segundo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "remo-mancuerna-una-mano",
+   "nombre": "Remo con mancuerna a una mano",
+   "alias": [
+    "Remo serrucho",
+    "One arm dumbbell row"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "dorsal",
+   "musculosSecundarios": [
+    "espalda_media",
+    "hombro_posterior",
+    "biceps"
+   ],
+   "patron": "tiron_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "unilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "inclinado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "lumbar"
+   ],
+   "consejo": "Mano y rodilla en el banco, espalda plana. Estira bien abajo y tira la mancuerna hacia la cadera.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "remo-barra",
+   "nombre": "Remo con barra",
+   "alias": [
+    "Remo inclinado con barra",
+    "Barbell row"
+   ],
+   "equipo": "barra",
+   "musculoPrincipal": "espalda_media",
+   "musculosSecundarios": [
+    "dorsal",
+    "hombro_posterior",
+    "biceps",
+    "lumbar"
+   ],
+   "patron": "tiron_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "inclinado",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "lumbar"
+   ],
+   "consejo": "Espalda recta e inclinada, barra hacia el ombligo. Si te molesta la espalda baja, usa la máquina con apoyo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "remo-mancuernas-banco-inclinado",
+   "nombre": "Remo con mancuernas en banco inclinado",
+   "alias": [
+    "Remo pecho apoyado con mancuernas",
+    "Chest supported dumbbell row"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "espalda_media",
+   "musculosSecundarios": [
+    "dorsal",
+    "hombro_posterior",
+    "biceps"
+   ],
+   "patron": "tiron_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "boca_abajo",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Boca abajo en banco a 30–45°. Tira con los codos hacia atrás y aprieta la espalda arriba.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "remo-t",
+   "nombre": "Remo en T (T-bar)",
+   "alias": [
+    "T-bar row",
+    "Remo en punta"
+   ],
+   "equipo": "maquina_discos",
+   "musculoPrincipal": "espalda_media",
+   "musculosSecundarios": [
+    "dorsal",
+    "hombro_posterior",
+    "biceps"
+   ],
+   "patron": "tiron_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "inclinado",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "lumbar"
+   ],
+   "consejo": "Con apoyo de pecho si tu gimnasio lo tiene. Espalda neutra y codos hacia atrás.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "remo-polea-baja",
+   "nombre": "Remo en polea baja",
+   "alias": [
+    "Remo sentado en polea",
+    "Remo Gironda",
+    "Seated cable row"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "espalda_media",
+   "musculosSecundarios": [
+    "dorsal",
+    "hombro_posterior",
+    "biceps"
+   ],
+   "patron": "tiron_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "lumbar"
+   ],
+   "consejo": "Deja que los hombros se estiren hacia delante al volver y luego tira hacia el abdomen sin balancear el torso.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "remo-invertido-smith",
+   "nombre": "Remo invertido en máquina Smith",
+   "alias": [
+    "Remo australiano",
+    "Inverted row"
+   ],
+   "equipo": "smith",
+   "musculoPrincipal": "espalda_media",
+   "musculosSecundarios": [
+    "dorsal",
+    "hombro_posterior",
+    "biceps"
+   ],
+   "patron": "tiron_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso_corporal",
+   "incrementoKg": null,
+   "posicion": "colgado",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Cuerpo recto como una tabla. Cuanto más horizontal, más difícil. Lleva el pecho a la barra.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "jalon-pecho",
+   "nombre": "Jalón al pecho",
+   "alias": [
+    "Jalón al frente",
+    "Polea al pecho",
+    "Lat pulldown"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "dorsal",
+   "musculosSecundarios": [
+    "biceps",
+    "espalda_media"
+   ],
+   "patron": "tiron_vertical",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Estira completo arriba. Lleva los codos hacia las costillas, sin balancear el torso.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "jalon-agarre-neutro",
+   "nombre": "Jalón con agarre neutro",
+   "alias": [
+    "Jalón con triángulo",
+    "Jalón palmas enfrentadas"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "dorsal",
+   "musculosSecundarios": [
+    "biceps",
+    "espalda_media"
+   ],
+   "patron": "tiron_vertical",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Palmas enfrentadas. Cuelga completamente estirado en cada repetición y tira con los codos hacia abajo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "pullover-mancuerna",
+   "nombre": "Pullover con mancuerna en banco",
+   "alias": [
+    "Pull over",
+    "Dumbbell pullover"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "dorsal",
+   "musculosSecundarios": [
+    "pecho",
+    "triceps"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "acostado",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Brazos casi rectos. Baja la mancuerna detrás de la cabeza hasta sentir el dorsal estirado y vuelve sobre el pecho.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "dominadas-asistidas",
+   "nombre": "Dominadas asistidas",
+   "alias": [
+    "Dominadas en máquina asistida",
+    "Assisted pull-up"
+   ],
+   "equipo": "maquina_selector",
+   "musculoPrincipal": "dorsal",
+   "musculosSecundarios": [
+    "biceps",
+    "espalda_media"
+   ],
+   "patron": "tiron_vertical",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "asistido",
+   "incrementoKg": 5,
+   "posicion": "colgado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro",
+    "codo"
+   ],
+   "consejo": "Con máquina asistida o banda elástica. Más peso en la máquina = más ayuda. Baja hasta estirar los brazos por completo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "press-hombro-maquina",
+   "nombre": "Press de hombro en máquina",
+   "alias": [
+    "Shoulder press",
+    "Press militar en máquina"
+   ],
+   "equipo": "maquina_selector",
+   "musculoPrincipal": "hombro_frontal",
+   "musculosSecundarios": [
+    "hombro_lateral",
+    "triceps"
+   ],
+   "patron": "empuje_vertical",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Trayectoria guiada: buena opción para empujar pesado sin preocuparte del equilibrio. No bloquees los codos arriba.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "press-militar-mancuernas-sentado",
+   "nombre": "Press militar sentado con mancuernas",
+   "alias": [
+    "Press de hombros con mancuernas",
+    "Dumbbell shoulder press"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "hombro_frontal",
+   "musculosSecundarios": [
+    "hombro_lateral",
+    "triceps"
+   ],
+   "patron": "empuje_vertical",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Respaldo casi vertical. Baja las mancuernas hasta la altura de las orejas y empuja sin arquear la espalda.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "landmine-press",
+   "nombre": "Landmine press (barra apoyada en esquina)",
+   "alias": [
+    "Press en mina",
+    "Press landmine"
+   ],
+   "equipo": "barra",
+   "musculoPrincipal": "hombro_frontal",
+   "musculosSecundarios": [
+    "pecho",
+    "triceps"
+   ],
+   "patron": "empuje_vertical",
+   "mecanica": "compuesto",
+   "lateralidad": "unilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Empuje en diagonal, más amable con el hombro. Ideal si el press por encima de la cabeza te molesta.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "elevaciones-laterales-maquina",
+   "nombre": "Elevaciones laterales en máquina",
+   "alias": [
+    "Lateral raise machine",
+    "Vuelos laterales en máquina"
+   ],
+   "equipo": "maquina_selector",
+   "musculoPrincipal": "hombro_lateral",
+   "musculosSecundarios": [
+    "trapecio"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Codos apoyados en las almohadillas. Sube hasta la altura de los hombros, sin encogerlos.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "elevaciones-laterales-mancuernas",
+   "nombre": "Elevaciones laterales con mancuernas",
+   "alias": [
+    "Vuelos laterales",
+    "Lateral raise"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "hombro_lateral",
+   "musculosSecundarios": [
+    "trapecio"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 1,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Torso un poco inclinado hacia delante, sin impulso. Peso ligero y técnica estricta; si llegas a 15 limpias, sube al siguiente par.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "elevacion-lateral-polea",
+   "nombre": "Elevación lateral en polea a una mano",
+   "alias": [
+    "Cable lateral raise",
+    "Vuelo lateral en polea"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "hombro_lateral",
+   "musculosSecundarios": [
+    "trapecio"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "unilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Polea baja y cable por delante del cuerpo. Mantiene la tensión abajo, donde la mancuerna no la tiene.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "pajaros-maquina",
+   "nombre": "Pájaros en máquina (reverse pec deck)",
+   "alias": [
+    "Reverse pec deck",
+    "Aperturas inversas en máquina",
+    "Vuelos posteriores en máquina"
+   ],
+   "equipo": "maquina_selector",
+   "musculoPrincipal": "hombro_posterior",
+   "musculosSecundarios": [
+    "espalda_media",
+    "trapecio"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Sentado de frente al respaldo. Abre los brazos hacia atrás sin encoger los hombros.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "pajaros-mancuernas",
+   "nombre": "Pájaros con mancuernas inclinado",
+   "alias": [
+    "Vuelos posteriores",
+    "Rear delt fly"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "hombro_posterior",
+   "musculosSecundarios": [
+    "espalda_media",
+    "trapecio"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 1,
+   "posicion": "inclinado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "lumbar"
+   ],
+   "consejo": "Torso inclinado o apoyado en un banco. Peso muy ligero y brazos casi rectos.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "face-pull",
+   "nombre": "Face pull en polea",
+   "alias": [
+    "Jalón a la cara",
+    "Face pull"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "hombro_posterior",
+   "musculosSecundarios": [
+    "espalda_media",
+    "trapecio"
+   ],
+   "patron": "tiron_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Cuerda a la altura de la cara; separa las manos al tirar y lleva los codos hacia atrás. Clave para la postura.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "curl-predicador-maquina",
+   "nombre": "Curl en máquina predicador (Scott)",
+   "alias": [
+    "Curl Scott",
+    "Curl predicador",
+    "Preacher curl machine"
+   ],
+   "equipo": "maquina_selector",
+   "musculoPrincipal": "biceps",
+   "musculosSecundarios": [
+    "antebrazo"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "codo"
+   ],
+   "consejo": "El apoyo evita balancear el cuerpo. Baja hasta casi estirar el brazo y sube sin despegar los codos.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "curl-mancuernas-alterno",
+   "nombre": "Curl con mancuernas alterno",
+   "alias": [
+    "Curl alterno",
+    "Alternating dumbbell curl"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "biceps",
+   "musculosSecundarios": [
+    "antebrazo"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "alterno",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Gira la palma hacia arriba al subir. Codos quietos a los lados del cuerpo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "curl-barra-z",
+   "nombre": "Curl con barra Z",
+   "alias": [
+    "Curl con barra EZ",
+    "EZ bar curl"
+   ],
+   "equipo": "barra_z",
+   "musculoPrincipal": "biceps",
+   "musculosSecundarios": [
+    "antebrazo"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "muneca"
+   ],
+   "consejo": "Agarre más cómodo para las muñecas que la barra recta. Codos quietos y sin balanceo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "curl-bayesian-polea",
+   "nombre": "Curl en polea baja de espaldas (Bayesian)",
+   "alias": [
+    "Curl bayesiano",
+    "Bayesian curl"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "biceps",
+   "musculosSecundarios": [
+    "antebrazo"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "unilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "intermedio",
+   "cargaArticular": [],
+   "consejo": "De espaldas a la polea, con el brazo detrás del cuerpo. Mucho estiramiento del bíceps.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "curl-banco-inclinado",
+   "nombre": "Curl en banco inclinado con mancuernas",
+   "alias": [
+    "Incline dumbbell curl"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "biceps",
+   "musculosSecundarios": [
+    "antebrazo"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "inclinado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Brazos colgando detrás del cuerpo: el bíceps trabaja estirado. Sube sin adelantar los codos.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "curl-martillo-polea",
+   "nombre": "Curl martillo en polea con cuerda",
+   "alias": [
+    "Hammer curl en polea",
+    "Rope hammer curl"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "biceps",
+   "musculosSecundarios": [
+    "antebrazo"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Palmas enfrentadas y codos pegados al cuerpo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "curl-martillo-mancuernas",
+   "nombre": "Curl martillo con mancuernas",
+   "alias": [
+    "Hammer curl",
+    "Curl martillo"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "biceps",
+   "musculosSecundarios": [
+    "antebrazo"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "alterno",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Palmas mirándose entre sí. Trabaja también el antebrazo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "curl-invertido-barra-z",
+   "nombre": "Curl invertido con barra Z",
+   "alias": [
+    "Reverse curl",
+    "Curl con agarre prono"
+   ],
+   "equipo": "barra_z",
+   "musculoPrincipal": "antebrazo",
+   "musculosSecundarios": [
+    "biceps"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "muneca"
+   ],
+   "consejo": "Agarre con las palmas hacia abajo. Útil si te molestan las muñecas en otros curls.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "extension-triceps-polea",
+   "nombre": "Extensión de tríceps en polea",
+   "alias": [
+    "Jalón de tríceps",
+    "Pushdown",
+    "Tríceps en polea"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "triceps",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "codo"
+   ],
+   "consejo": "Codos pegados al cuerpo. Estira el brazo por completo abajo y sube controlado.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "extension-acostado-mancuernas",
+   "nombre": "Extensión acostado con mancuernas",
+   "alias": [
+    "Press francés con mancuernas",
+    "Lying dumbbell extension"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "triceps",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "acostado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "codo"
+   ],
+   "consejo": "En banco plano, baja las mancuernas junto a la cabeza doblando solo el codo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "fondos-entre-bancos",
+   "nombre": "Fondos entre bancos",
+   "alias": [
+    "Bench dips",
+    "Fondos en banco"
+   ],
+   "equipo": "peso_corporal",
+   "musculoPrincipal": "triceps",
+   "musculosSecundarios": [
+    "pecho",
+    "hombro_frontal"
+   ],
+   "patron": "empuje_vertical",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso_corporal",
+   "incrementoKg": null,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Peso corporal. Si te molesta el hombro, baja menos o vuelve a la polea.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "extension-triceps-tras-nuca-polea",
+   "nombre": "Extensión de tríceps tras nuca en polea",
+   "alias": [
+    "Overhead cable extension",
+    "Extensión francesa en polea"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "triceps",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "codo",
+    "hombro"
+   ],
+   "consejo": "De espaldas a la polea, con cuerda. Trabaja el tríceps estirado: muy efectivo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "extension-tras-nuca-mancuerna",
+   "nombre": "Extensión tras nuca con mancuerna a dos manos",
+   "alias": [
+    "Extensión francesa con mancuerna",
+    "Overhead dumbbell extension"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "triceps",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "codo",
+    "hombro"
+   ],
+   "consejo": "Sentado con respaldo. Baja la mancuerna detrás de la cabeza con los codos apuntando arriba.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "press-frances-barra-z",
+   "nombre": "Press francés con barra Z",
+   "alias": [
+    "Rompecráneos",
+    "Skull crusher"
+   ],
+   "equipo": "barra_z",
+   "musculoPrincipal": "triceps",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "acostado",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "codo"
+   ],
+   "consejo": "Acostado, baja la barra hacia la frente o justo detrás de la cabeza, moviendo solo los codos.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "sentadilla-hack",
+   "nombre": "Sentadilla hack en máquina",
+   "alias": [
+    "Hack squat",
+    "Jaca"
+   ],
+   "equipo": "maquina_discos",
+   "musculoPrincipal": "cuadriceps",
+   "musculosSecundarios": [
+    "gluteos",
+    "aductores"
+   ],
+   "patron": "sentadilla",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "rodilla"
+   ],
+   "consejo": "Pies a media plataforma; súbelos un poco para cargar más el glúteo. Baja hasta que el muslo quede al menos paralelo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "sentadilla-goblet",
+   "nombre": "Sentadilla goblet con mancuerna",
+   "alias": [
+    "Goblet squat",
+    "Sentadilla copa"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "cuadriceps",
+   "musculosSecundarios": [
+    "gluteos",
+    "aductores"
+   ],
+   "patron": "sentadilla",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "rodilla"
+   ],
+   "consejo": "Mancuerna pegada al pecho y torso erguido. Buena para aprender la técnica de la sentadilla.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "sentadilla-trasera-barra",
+   "nombre": "Sentadilla trasera con barra",
+   "alias": [
+    "Sentadilla libre",
+    "Back squat",
+    "Sentadilla"
+   ],
+   "equipo": "barra",
+   "musculoPrincipal": "cuadriceps",
+   "musculosSecundarios": [
+    "gluteos",
+    "aductores",
+    "lumbar"
+   ],
+   "patron": "sentadilla",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "rodilla",
+    "lumbar"
+   ],
+   "consejo": "Barras de seguridad del rack a la altura correcta. Si entrenas solo, quédate en RPE 8 como máximo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "prensa-piernas",
+   "nombre": "Prensa de piernas",
+   "alias": [
+    "Leg press",
+    "Prensa 45°"
+   ],
+   "equipo": "maquina_discos",
+   "musculoPrincipal": "cuadriceps",
+   "musculosSecundarios": [
+    "gluteos",
+    "aductores"
+   ],
+   "patron": "sentadilla",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "rodilla",
+    "lumbar"
+   ],
+   "consejo": "Baja hasta donde la espalda baja no se despegue del respaldo. No bloquees las rodillas arriba.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "sentadilla-bulgara",
+   "nombre": "Sentadilla búlgara con mancuernas",
+   "alias": [
+    "Split squat búlgaro",
+    "Bulgarian split squat"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "cuadriceps",
+   "musculosSecundarios": [
+    "gluteos",
+    "aductores"
+   ],
+   "patron": "zancada",
+   "mecanica": "compuesto",
+   "lateralidad": "unilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "de_pie",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "rodilla"
+   ],
+   "consejo": "Pie de atrás sobre el banco; el peso va en la pierna de delante. Torso un poco inclinado = más glúteo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "step-up-cajon",
+   "nombre": "Step-up al cajón",
+   "alias": [
+    "Subidas al cajón",
+    "Step up"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "cuadriceps",
+   "musculosSecundarios": [
+    "gluteos"
+   ],
+   "patron": "zancada",
+   "mecanica": "compuesto",
+   "lateralidad": "unilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "rodilla"
+   ],
+   "consejo": "Sube empujando con el talón de la pierna de arriba, sin impulsarte con la de abajo. Puedes sumar mancuernas.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "zancada-inversa",
+   "nombre": "Zancada inversa",
+   "alias": [
+    "Reverse lunge",
+    "Estocada hacia atrás"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "cuadriceps",
+   "musculosSecundarios": [
+    "gluteos",
+    "aductores"
+   ],
+   "patron": "zancada",
+   "mecanica": "compuesto",
+   "lateralidad": "alterno",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "rodilla"
+   ],
+   "consejo": "Paso hacia atrás, rodilla de atrás casi al suelo. Más amable con las rodillas que la zancada hacia delante.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "extension-cuadriceps",
+   "nombre": "Extensión de cuádriceps en máquina",
+   "alias": [
+    "Leg extension",
+    "Extensiones de piernas",
+    "Sillón de cuádriceps"
+   ],
+   "equipo": "maquina_selector",
+   "musculoPrincipal": "cuadriceps",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "rodilla"
+   ],
+   "consejo": "Reclina el respaldo si puedes: más estiramiento. Pausa de 1 segundo arriba.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "sentadilla-goblet-talones-elevados",
+   "nombre": "Sentadilla goblet con talones elevados",
+   "alias": [
+    "Heel elevated goblet squat"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "cuadriceps",
+   "musculosSecundarios": [
+    "gluteos"
+   ],
+   "patron": "sentadilla",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "rodilla"
+   ],
+   "consejo": "Talones sobre un disco y torso erguido: el trabajo se concentra en el cuádriceps.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "sentadilla-sissy-asistida",
+   "nombre": "Sentadilla sissy asistida",
+   "alias": [
+    "Sissy squat"
+   ],
+   "equipo": "peso_corporal",
+   "musculoPrincipal": "cuadriceps",
+   "musculosSecundarios": [],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso_corporal",
+   "incrementoKg": null,
+   "posicion": "de_pie",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "rodilla"
+   ],
+   "consejo": "Sujétate de un poste y lleva las rodillas hacia delante mientras bajas. Peso corporal.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "hiperextensiones-45",
+   "nombre": "Hiperextensiones en banco a 45°",
+   "alias": [
+    "Extensiones lumbares",
+    "Banco romano 45°",
+    "Back extension"
+   ],
+   "equipo": "peso_corporal",
+   "musculoPrincipal": "isquios",
+   "musculosSecundarios": [
+    "gluteos",
+    "lumbar"
+   ],
+   "patron": "bisagra",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "lastrado",
+   "incrementoKg": 2.5,
+   "posicion": "boca_abajo",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "lumbar"
+   ],
+   "consejo": "Espalda neutra: el movimiento sale de la cadera. Sujeta un disco contra el pecho si se hace fácil.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "peso-muerto-rumano-mancuernas",
+   "nombre": "Peso muerto rumano con mancuernas",
+   "alias": [
+    "RDL con mancuernas",
+    "Peso muerto piernas semirrígidas"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "isquios",
+   "musculosSecundarios": [
+    "gluteos",
+    "lumbar"
+   ],
+   "patron": "bisagra",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "lumbar"
+   ],
+   "consejo": "Cadera hacia atrás y mancuernas rozando los muslos. Para cuando sientas el estiramiento de los isquios.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "peso-muerto-rumano-barra",
+   "nombre": "Peso muerto rumano con barra",
+   "alias": [
+    "RDL",
+    "Romanian deadlift"
+   ],
+   "equipo": "barra",
+   "musculoPrincipal": "isquios",
+   "musculosSecundarios": [
+    "gluteos",
+    "lumbar"
+   ],
+   "patron": "bisagra",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_pie",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "lumbar"
+   ],
+   "consejo": "Rodillas apenas flexionadas y espalda recta. Más carga, más exigencia técnica.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "peso-muerto-rumano-una-pierna",
+   "nombre": "Peso muerto rumano a una pierna",
+   "alias": [
+    "RDL unilateral",
+    "Single leg RDL"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "isquios",
+   "musculosSecundarios": [
+    "gluteos",
+    "lumbar"
+   ],
+   "patron": "bisagra",
+   "mecanica": "compuesto",
+   "lateralidad": "unilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "de_pie",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "lumbar"
+   ],
+   "consejo": "Mancuerna en la mano contraria a la pierna de apoyo. Trabaja equilibrio y estiramiento.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "curl-femoral-sentado",
+   "nombre": "Curl femoral sentado",
+   "alias": [
+    "Femoral sentado",
+    "Seated leg curl"
+   ],
+   "equipo": "maquina_selector",
+   "musculoPrincipal": "isquios",
+   "musculosSecundarios": [
+    "gemelos"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "rodilla"
+   ],
+   "consejo": "Inclínate un poco hacia delante para estirar más los isquios. Baja lento.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "curl-femoral-acostado",
+   "nombre": "Curl femoral acostado",
+   "alias": [
+    "Femoral acostado",
+    "Lying leg curl"
+   ],
+   "equipo": "maquina_selector",
+   "musculoPrincipal": "isquios",
+   "musculosSecundarios": [
+    "gemelos"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "boca_abajo",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "rodilla"
+   ],
+   "consejo": "Cadera pegada al banco. Baja lento y controlado.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "curl-femoral-mancuerna",
+   "nombre": "Curl femoral acostado con mancuerna",
+   "alias": [
+    "Dumbbell leg curl"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "isquios",
+   "musculosSecundarios": [
+    "gemelos"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "boca_abajo",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "rodilla"
+   ],
+   "consejo": "Boca abajo en el banco, con la mancuerna sujeta entre los pies. Baja lento.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "curl-nordico-asistido",
+   "nombre": "Curl nórdico asistido",
+   "alias": [
+    "Nordic curl",
+    "Curl nórdico"
+   ],
+   "equipo": "peso_corporal",
+   "musculoPrincipal": "isquios",
+   "musculosSecundarios": [
+    "gemelos"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso_corporal",
+   "incrementoKg": null,
+   "posicion": "de_rodillas",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "rodilla"
+   ],
+   "consejo": "Un compañero sujeta tus tobillos. Baja lo más lento posible y empújate con las manos para volver.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "curl-femoral-fitball",
+   "nombre": "Curl femoral con fitball",
+   "alias": [
+    "Curl femoral en pelota"
+   ],
+   "equipo": "fitball",
+   "musculoPrincipal": "isquios",
+   "musculosSecundarios": [
+    "gluteos"
+   ],
+   "patron": "aislamiento",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso_corporal",
+   "incrementoKg": null,
+   "posicion": "acostado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "rodilla"
+   ],
+   "consejo": "Boca arriba, talones sobre la pelota y cadera elevada. Acerca la pelota hacia ti sin bajar la cadera.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "hip-thrust-maquina",
+   "nombre": "Hip thrust en máquina",
+   "alias": [
+    "Máquina de empuje de cadera",
+    "Glute drive"
+   ],
+   "equipo": "maquina_discos",
+   "musculoPrincipal": "gluteos",
+   "musculosSecundarios": [
+    "isquios"
+   ],
+   "patron": "empuje_cadera",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "La más cómoda de montar. Aprieta los glúteos 1 segundo arriba.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "hip-thrust-mancuerna",
+   "nombre": "Hip thrust con mancuerna",
+   "alias": [
+    "Empuje de cadera con mancuerna"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "gluteos",
+   "musculosSecundarios": [
+    "isquios"
+   ],
+   "patron": "empuje_cadera",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "acostado",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Mancuerna sobre la cadera y espalda alta en el banco. Mentón hacia el pecho.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "hip-thrust-barra",
+   "nombre": "Hip thrust con barra",
+   "alias": [
+    "Empuje de cadera con barra",
+    "Puente de glúteo con barra"
+   ],
+   "equipo": "barra",
+   "musculoPrincipal": "gluteos",
+   "musculosSecundarios": [
+    "isquios"
+   ],
+   "patron": "empuje_cadera",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "acostado",
+   "nivel": "intermedio",
+   "cargaArticular": [],
+   "consejo": "Usa una almohadilla en la barra. Aprieta los glúteos 1 segundo arriba.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "gemelos-de-pie-maquina",
+   "nombre": "Gemelos de pie en máquina",
+   "alias": [
+    "Pantorrillas de pie",
+    "Standing calf raise"
+   ],
+   "equipo": "maquina_selector",
+   "musculoPrincipal": "gemelos",
+   "musculosSecundarios": [],
+   "patron": "gemelo",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Pausa de 1–2 segundos abajo, estirado. Rango completo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "gemelos-una-pierna-escalon",
+   "nombre": "Gemelos a una pierna en escalón",
+   "alias": [
+    "Pantorrilla a una pierna",
+    "Single leg calf raise"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "gemelos",
+   "musculosSecundarios": [],
+   "patron": "gemelo",
+   "mecanica": "aislamiento",
+   "lateralidad": "unilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "de_pie",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Mancuerna en una mano; la otra se apoya. Talón por debajo del escalón en cada repetición.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "gemelos-prensa",
+   "nombre": "Gemelos en prensa",
+   "alias": [
+    "Pantorrillas en prensa",
+    "Calf press"
+   ],
+   "equipo": "maquina_discos",
+   "musculoPrincipal": "gemelos",
+   "musculosSecundarios": [],
+   "patron": "gemelo",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Solo la punta del pie en la plataforma. Rango completo y sin rebotar.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "gemelos-sentado-maquina",
+   "nombre": "Gemelos sentado en máquina",
+   "alias": [
+    "Pantorrillas sentado",
+    "Seated calf raise"
+   ],
+   "equipo": "maquina_discos",
+   "musculoPrincipal": "gemelos",
+   "musculosSecundarios": [],
+   "patron": "gemelo",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Pausa abajo, estirado. Trabaja sobre todo el sóleo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "gemelos-sentado-mancuernas",
+   "nombre": "Gemelos sentado con mancuernas",
+   "alias": [
+    "Pantorrillas sentado con mancuernas"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "gemelos",
+   "musculosSecundarios": [],
+   "patron": "gemelo",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "sentado",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Mancuernas sobre las rodillas y puntas de los pies en un disco o escalón.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "crunch-polea-alta",
+   "nombre": "Crunch en polea alta de rodillas",
+   "alias": [
+    "Crunch con cuerda",
+    "Cable crunch"
+   ],
+   "equipo": "polea",
+   "musculoPrincipal": "abdomen",
+   "musculosSecundarios": [
+    "oblicuos"
+   ],
+   "patron": "core",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2.5,
+   "posicion": "de_rodillas",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "lumbar"
+   ],
+   "consejo": "Enrolla la columna llevando el pecho hacia la pelvis. No tires con los brazos.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "crunch-suelo-mancuerna",
+   "nombre": "Crunch en el suelo con mancuerna",
+   "alias": [
+    "Crunch con peso"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "abdomen",
+   "musculosSecundarios": [
+    "oblicuos"
+   ],
+   "patron": "core",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "acostado",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Mancuerna sobre el pecho. Sube despacio y baja controlado.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "dead-bug",
+   "nombre": "Dead bug",
+   "alias": [
+    "Bicho muerto"
+   ],
+   "equipo": "peso_corporal",
+   "musculoPrincipal": "abdomen",
+   "musculosSecundarios": [
+    "oblicuos"
+   ],
+   "patron": "core",
+   "mecanica": "aislamiento",
+   "lateralidad": "alterno",
+   "tipoRegistro": "peso_corporal",
+   "incrementoKg": null,
+   "posicion": "acostado",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Zona lumbar pegada al suelo todo el tiempo. Estira brazo y pierna contrarios despacio.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "elevaciones-piernas-silla-romana",
+   "nombre": "Elevaciones de piernas en silla romana",
+   "alias": [
+    "Elevaciones en paralelas",
+    "Captain's chair"
+   ],
+   "equipo": "peso_corporal",
+   "musculoPrincipal": "abdomen",
+   "musculosSecundarios": [
+    "oblicuos"
+   ],
+   "patron": "core",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso_corporal",
+   "incrementoKg": null,
+   "posicion": "colgado",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Antebrazos apoyados. Sube la pelvis, no solo las piernas.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "crunch-banco-declinado",
+   "nombre": "Crunch en banco declinado con mancuerna",
+   "alias": [
+    "Abdominales declinados"
+   ],
+   "equipo": "mancuernas",
+   "musculoPrincipal": "abdomen",
+   "musculosSecundarios": [
+    "oblicuos"
+   ],
+   "patron": "core",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 2,
+   "posicion": "acostado",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "lumbar"
+   ],
+   "consejo": "Mancuerna o disco en el pecho. Baja controlado, sin tirar del cuello.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  },
+  {
+   "id": "elevaciones-piernas-colgado",
+   "nombre": "Elevaciones de piernas colgado",
+   "alias": [
+    "Hanging leg raise",
+    "Elevaciones colgado en barra"
+   ],
+   "equipo": "peso_corporal",
+   "musculoPrincipal": "abdomen",
+   "musculosSecundarios": [
+    "oblicuos",
+    "antebrazo"
+   ],
+   "patron": "core",
+   "mecanica": "aislamiento",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso_corporal",
+   "incrementoKg": null,
+   "posicion": "colgado",
+   "nivel": "intermedio",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Sin balanceo. Si es difícil, empieza con las rodillas dobladas.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Rutina 5 Días v1.2 (contenido propio)",
+   "activo": true
+  }
+ ]
+}
