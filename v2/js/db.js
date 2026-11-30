@@ -265,29 +265,36 @@ export async function leerGrupo(grupoId) {
   return s.exists() ? datosGrupo(s) : null;
 }
 
-/** Crea un grupo con uno mismo como único miembro. Devuelve su id (aleatorio). */
-export function crearGrupo(uid, nombre) {
+// Orden de las escrituras (lo exigen las reglas: un grupoId en el perfil o en
+// un registro solo vale si la persona YA es miembro en el servidor):
+//  - crear / unirse: primero grupos/{id}.miembros y se ESPERA la confirmación
+//    del servidor; después el perfil y los registros (ver rutina.js).
+//  - salir: primero los registros y el perfil a null; al final, quitarse de miembros.
+
+/**
+ * Crea un grupo con uno mismo como único miembro y espera a que el servidor
+ * lo confirme. Devuelve su id (aleatorio). Sin señal no termina: la vista
+ * pide señal antes de llamar.
+ */
+export async function crearGrupo(uid, nombre) {
   const ref = doc(collection(db, "grupos"));
-  setDoc(ref, { nombre, creadoPor: uid, miembros: [uid], creado: serverTimestamp() }).catch(sinError);
-  setDoc(doc(db, "usuarios", uid), { grupoId: ref.id }, { merge: true }).catch(sinError);
+  await setDoc(ref, { nombre, creadoPor: uid, miembros: [uid], creado: serverTimestamp() });
   return ref.id;
 }
 
-/**
- * Entra a `nuevo`. Si estaba en `anterior` (y era miembro), primero sale de ahí.
- */
-export function unirseAGrupo(uid, nuevo, anterior = null) {
-  if (anterior && anterior !== nuevo) {
-    updateDoc(doc(db, "grupos", anterior), { miembros: arrayRemove(uid) }).catch(sinError);
-  }
-  updateDoc(doc(db, "grupos", nuevo), { miembros: arrayUnion(uid) }).catch(sinError);
-  setDoc(doc(db, "usuarios", uid), { grupoId: nuevo }, { merge: true }).catch(sinError);
+/** Se agrega a miembros y espera la confirmación del servidor. */
+export async function entrarAGrupo(uid, grupoId) {
+  await updateDoc(doc(db, "grupos", grupoId), { miembros: arrayUnion(uid) });
 }
 
-/** Sale del grupo: se quita de miembros y el perfil queda sin grupo. */
-export function salirDeGrupo(uid, grupoId) {
+/** Se quita de miembros (no se espera: sin señal queda en cola). */
+export function quitarmeDeGrupo(uid, grupoId) {
   updateDoc(doc(db, "grupos", grupoId), { miembros: arrayRemove(uid) }).catch(sinError);
-  setDoc(doc(db, "usuarios", uid), { grupoId: null }, { merge: true }).catch(sinError);
+}
+
+/** grupoId del perfil propio (null = sin grupo). No se espera. */
+export function ponerGrupoEnPerfil(uid, grupoId) {
+  setDoc(doc(db, "usuarios", uid), { grupoId }, { merge: true }).catch(sinError);
 }
 
 /** Cambia el nombre del grupo (cualquier miembro). */

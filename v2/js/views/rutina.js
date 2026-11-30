@@ -5,8 +5,8 @@
 import {
   guardarPerfil, cargarContenido, escucharElecciones, guardarEleccion, guardarSoloHoy,
   escucharRegistros, guardarRegistro, borrarRegistro, escucharPerfil, marcarFavorito,
-  guardarNombreVisible, marcarEquipo, escucharGrupo, leerGrupo, crearGrupo, unirseAGrupo, salirDeGrupo,
-  renombrarGrupo, ponerGrupoEnRegistros, escucharPerfilesGrupo, escucharRegistrosGrupo
+  guardarNombreVisible, marcarEquipo, escucharGrupo, leerGrupo, crearGrupo, entrarAGrupo, quitarmeDeGrupo,
+  ponerGrupoEnPerfil, renombrarGrupo, ponerGrupoEnRegistros, escucharPerfilesGrupo, escucharRegistrosGrupo
 } from "../db.js";
 import { mapaCorporal } from "../mapa.js";
 import { aviso, ocultar } from "../aviso.js";
@@ -139,6 +139,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   let linkManual = null;      // link a la vista si no se pudo compartir ni copiar
   let revisandoInv = false;
   let enfocarCompartir = false;
+  let ocupadoGrupo = false;   // creando o uniéndose: se ignoran toques repetidos
 
   const nombreGoogle = usuario.displayName || "";
   /** Nombre que se muestra: el visible (Ajustes) o el de Google. */
@@ -666,7 +667,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   function registroNuevo(b) {
     const e = usadoDe(b), hab = habitualDe(b);
     return {
-      uid: usuario.uid, grupoId, fecha: fecha(), rutinaId: contenido.rutinaId,
+      uid: usuario.uid, grupoId: grupoEfectivo(), fecha: fecha(), rutinaId: contenido.rutinaId,
       diaId: bloques.get(b.id)?.diaId ?? null, bloqueId: b.id,
       ejercicioId: e?.id ?? null, soloHoy: !!(e && hab && e.id !== hab.id), series: []
     };
@@ -682,7 +683,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       return;
     }
     // Siempre con el grupo actual (H5.1), también al editar un registro viejo.
-    const final = { ...limpio, grupoId: grupoId ?? null, series };
+    const final = { ...limpio, grupoId: grupoEfectivo(), series };
     guardarRegistro(id, final);
     // Copia local inmediata (la confirmación de Firestore llega enseguida).
     registros.set(id, { ...final, id, _ms: Date.now() });
@@ -1008,6 +1009,13 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   }
 
   // ---------- Grupo (H5.1) ----------
+  /**
+   * grupoId que llevan los registros: el del grupo solo si la app confirmó que
+   * la persona está en sus miembros; si no, null. (Las reglas rechazan un
+   * grupoId de un grupo del que no se es miembro, y la serie se perdería.)
+   */
+  const grupoEfectivo = () => (grupo ? grupo.id : null);
+
   /** Repinta si se está viendo Progreso (ahí están Grupo y Ajustes). */
   function repintarGrupo() {
     if (!(pintado && activo && contenido?.rutina && pestana === P_PROGRESO)) return;
@@ -1076,19 +1084,22 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       grupoPendiente = meta.pendientes;
       if (!grupo) pararDatos();
       else arrancarDatosGrupo();
+      if (grupo !== undefined && perfilConfirmado) alinearRegistros();
       fin();
       repintarGrupo();
     }, () => { fin(); });
   }
 
   /**
-   * Deja `grupoId` en los registros propios igual que en el perfil (al
-   * crear, unirse o salir, y cuando el perfil llega confirmado del servidor:
-   * así se arreglan registros hechos sin señal en otro teléfono). Por lotes
-   * de hasta 400. Cada registro se intenta una sola vez por sesión.
+   * Deja `grupoId` en los registros propios igual que el grupo efectivo (al
+   * crear, unirse o salir con `destino` explícito, y cuando el perfil llega
+   * confirmado del servidor: así se arreglan registros hechos sin señal en
+   * otro teléfono). No actúa mientras el grupo se está leyendo. Por lotes de
+   * hasta 400. Cada registro se intenta una sola vez por sesión.
    */
-  function alinearRegistros() {
-    const objetivo = grupoId ?? null;
+  function alinearRegistros(destino) {
+    if (destino === undefined && grupo === undefined) return;
+    const objetivo = destino === undefined ? grupoEfectivo() : destino;
     const ids = [];
     for (const r of registros.values()) {
       if ((r.grupoId ?? null) === objetivo) continue;
@@ -1104,7 +1115,12 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
 
   const limpiarNombre = (v) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
 
-  function crearMiGrupo() {
+  /**
+   * Crear: primero el grupo, confirmado por el servidor; después el perfil y
+   * los registros (las reglas exigen ser miembro antes). Por eso necesita señal.
+   */
+  async function crearMiGrupo() {
+    if (ocupadoGrupo) return;
     const campo = vista.querySelector("#grupo-nuevo");
     const v = limpiarNombre(campo ? campo.value : borradorGrupoNuevo);
     if (!v) {
@@ -1112,11 +1128,24 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       campo?.focus();
       return;
     }
+    if (!navigator.onLine) return aviso("Necesitas señal para crear un grupo.");
+    ocupadoGrupo = true;
+    aviso("Creando grupo…", { ms: 20000 });
+    let id;
+    try {
+      id = await crearGrupo(usuario.uid, v);
+    } catch (e) {
+      aviso("No se pudo crear el grupo. Inténtalo otra vez." + (e?.code ? ` (${e.code})` : ""));
+      return;
+    } finally {
+      ocupadoGrupo = false;
+    }
+    if (!activo) return;
     borradorGrupoNuevo = null;
-    const id = crearGrupo(usuario.uid, v);
+    ponerGrupoEnPerfil(usuario.uid, id);
     grupoId = id;
+    alinearRegistros(id);
     escucharMiGrupo(id);
-    alinearRegistros();
     enfocarCompartir = true;
     repintarPanel();
     aviso(`Creaste el grupo ${v}. Comparte el link para invitar.`);
@@ -1173,9 +1202,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     });
     if (!ok || !activo || grupo?.id !== g.id) return;
     escucharMiGrupo(null); // primero se cortan las escuchas: después ya no hay permiso
-    salirDeGrupo(usuario.uid, g.id);
+    // Orden: registros y perfil a null; al final, quitarse de miembros.
+    alinearRegistros(null);
+    ponerGrupoEnPerfil(usuario.uid, null);
     grupoId = null;
-    alinearRegistros();
+    quitarmeDeGrupo(usuario.uid, g.id);
     repintarPanel();
     aviso(`Saliste de ${g.nombre || "tu grupo"}.`);
   }
@@ -1187,17 +1218,35 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else repintarPanel();
   }
 
-  /** Entra a `g`. Si estaba en otro grupo, sale de ese. */
-  function unirme(g) {
+  /**
+   * Entra a `g`: primero miembros (confirmado por el servidor), después el
+   * perfil y los registros, y al final sale del grupo anterior si había uno.
+   * Devuelve true si salió bien.
+   */
+  async function unirme(g) {
+    if (ocupadoGrupo) return false;
     // Si el grupo anterior no se pudo confirmar (null), no soy miembro: no hay de dónde salir.
     const anterior = grupoId && grupoId !== g.id && grupo !== null ? grupoId : null;
+    ocupadoGrupo = true;
+    aviso(`Uniéndote a ${g.nombre || "el grupo"}…`, { ms: 20000 });
+    try {
+      await entrarAGrupo(usuario.uid, g.id);
+    } catch (e) {
+      aviso("No se pudo entrar al grupo. Inténtalo otra vez." + (e?.code ? ` (${e.code})` : ""));
+      return false;
+    } finally {
+      ocupadoGrupo = false;
+    }
+    if (!activo) return true;
     escucharMiGrupo(null);
-    unirseAGrupo(usuario.uid, g.id, anterior);
+    ponerGrupoEnPerfil(usuario.uid, g.id);
     grupoId = g.id;
+    alinearRegistros(g.id);
+    if (anterior) quitarmeDeGrupo(usuario.uid, anterior);
     escucharMiGrupo(g.id);
-    alinearRegistros();
     repintarPanel();
     aviso(`Te uniste a ${g.nombre || "el grupo"}.`, { accion: "Ver grupo", alTocar: irAGrupo, ms: 8000 });
+    return true;
   }
 
   /**
@@ -1233,6 +1282,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       if (g.id === grupoId && g.miembros.includes(usuario.uid)) {
         invitacion.borrar();
         aviso(`Ya estás en ${g.nombre || "ese grupo"}.`);
+        return;
+      }
+      // Unirse exige que el servidor confirme: sin señal, la invitación queda pendiente.
+      if (!navigator.onLine) {
+        aviso("Necesitas señal para unirte al grupo. Te lo preguntaremos al volver la conexión.");
         return;
       }
       const otro = grupoId && grupoId !== g.id && grupo !== null ? (grupo?.nombre || "tu grupo actual") : null;
