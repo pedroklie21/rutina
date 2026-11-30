@@ -1,0 +1,148 @@
+{
+ "version": 1,
+ "nota": "Programa de la rutina (fases, esfuerzo, calentamiento y glosario), según la guía de 5 días. Lo carga admin.html en config/programa (hito H8).",
+ "fases": [
+  {
+   "id": "adaptacion",
+   "nombre": "Adaptación",
+   "semanas": [
+    1,
+    2
+   ],
+   "esfuerzo": "RPE 7 en todas las series (te quedan 3 reps)",
+   "rpeSeries": 7,
+   "rpeUltimaSerie": 7,
+   "factorSeries": 1,
+   "texto": "Aprende la técnica y encuentra tus pesos. Es normal sentir agujetas."
+  },
+  {
+   "id": "progresion",
+   "nombre": "Progresión",
+   "semanas": [
+    3,
+    7
+   ],
+   "esfuerzo": "Series normales RPE 7–8; última serie de cada ejercicio RPE 8–9",
+   "rpeSeries": "7–8",
+   "rpeUltimaSerie": "8–9",
+   "factorSeries": 1,
+   "texto": "Intenta subir peso o repeticiones cada semana."
+  },
+  {
+   "id": "descarga",
+   "nombre": "Descarga",
+   "semanas": [
+    8,
+    8
+   ],
+   "esfuerzo": "RPE 6 y la mitad de las series",
+   "rpeSeries": 6,
+   "rpeUltimaSerie": 6,
+   "factorSeries": 0.5,
+   "texto": "Mismos ejercicios y pesos un poco más bajos. Recupera articulaciones y energía."
+  }
+ ],
+ "ciclo": {
+  "desdeSemana": 9,
+  "longitud": 6,
+  "fasesPorSemanaDelCiclo": [
+   "progresion",
+   "progresion",
+   "progresion",
+   "progresion",
+   "progresion",
+   "descarga"
+  ],
+  "texto": "Desde la semana 9 se repite el bloque: 5 semanas de progresión y 1 de descarga. Puedes cambiar 1 o 2 ejercicios por sus alternativas para variar."
+ },
+ "calentamiento": {
+  "duracion": "10 min",
+  "general": [
+   "3–5 min de cardio suave (caminadora, bicicleta o elíptica) a ritmo cómodo: solo para subir la temperatura, no para cansarte."
+  ],
+  "movilidad": {
+   "torso": [
+    "Círculos de hombros y brazos",
+    "Rotaciones de tronco",
+    "Separación de banda o aperturas sin peso"
+   ],
+   "pierna": [
+    "Sentadillas sin peso",
+    "Zancadas",
+    "Balanceos de pierna adelante y atrás y de lado"
+   ]
+  },
+  "aproximacion": {
+   "primerEjercicio": [
+    {
+     "porcentaje": 40,
+     "reps": 10,
+     "nota": "o la barra sola"
+    },
+    {
+     "porcentaje": 60,
+     "reps": 5
+    },
+    {
+     "porcentaje": 80,
+     "reps": "2–3"
+    }
+   ],
+   "musculoDistinto": [
+    {
+     "porcentaje": 50,
+     "reps": 8,
+     "nota": "1 serie ligera si el ejercicio trabaja un músculo distinto"
+    }
+   ],
+   "texto": "Las series de aproximación no cuentan como series efectivas: después empiezan las series del registro."
+  }
+ },
+ "glosario": [
+  {
+   "termino": "Repetición (rep)",
+   "definicion": "Una subida y bajada completa del peso."
+  },
+  {
+   "termino": "Serie",
+   "definicion": "Un grupo de repeticiones seguidas sin descansar. \"3 × 8–10\" = 3 series de 8 a 10 repeticiones."
+  },
+  {
+   "termino": "Fallo",
+   "definicion": "El punto en que ya no puedes hacer otra repetición con buena técnica."
+  },
+  {
+   "termino": "RIR",
+   "definicion": "Repeticiones en reserva: cuántas más podrías haber hecho. RIR 2 = te quedaban 2."
+  },
+  {
+   "termino": "RPE",
+   "definicion": "Esfuerzo percibido del 1 al 10. RPE 10 = fallo; RPE 8 = te quedaban 2; RPE 7 = te quedaban 3."
+  },
+  {
+   "termino": "Excéntrica",
+   "definicion": "La fase de bajada del peso, cuando el músculo se estira bajo carga."
+  },
+  {
+   "termino": "Rango completo",
+   "definicion": "El recorrido completo del ejercicio, de estirado a contraído."
+  },
+  {
+   "termino": "Compuesto",
+   "definicion": "Ejercicio que mueve varias articulaciones (sentadilla, press de banca, remo)."
+  },
+  {
+   "termino": "Aislamiento",
+   "definicion": "Ejercicio que mueve una sola articulación (curl de bíceps, extensión de cuádriceps)."
+  },
+  {
+   "termino": "Descarga",
+   "definicion": "Semana suave para recuperarse: menos series y menos esfuerzo."
+  },
+  {
+   "termino": "Asistente",
+   "definicion": "Compañero que vigila y ayuda si no puedes terminar una repetición."
+  }
+ ],
+ "consejoRpe": "Los principiantes suelen creer que están más cerca del fallo de lo que están. De vez en cuando, lleva la última serie de un ejercicio seguro (máquinas, curls, extensiones) al fallo real y cuenta cuántas reps de más salieron. Nunca lo hagas en sentadilla o press de banca con barra sin asistente."
+}

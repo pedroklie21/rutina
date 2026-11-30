@@ -513,6 +513,8 @@ DESC = {  # descripciones de día sin notas de cambios respecto a la guía
  "dia5":"Glúteos, parte trasera del muslo, cuádriceps, gemelos y abdomen.",
 }
 ORDEN_TIPO = {"m":0,"d":1,"a":2}
+# Movilidad del calentamiento según el día (claves de programa.json → calentamiento.movilidad)
+CALENTAMIENTO = {"dia1":"torso","dia2":"pierna","dia3":"torso","dia4":"torso","dia5":"pierna"}
 
 def main():
     # lee MUSCLES y DAYS del index.html de la v1.2 (raíz del repo) con Node
@@ -558,7 +560,7 @@ def main():
             mig["dias"][f"{d['id']}-{si}"] = dict(bloque=bid, opcionesPorIndice=[V1[o["n"]] for o in s["opts"]])
         cardio = re.sub(r"<[^>]+>", "", d["cardio"]).replace("Cardio: ", "")
         dias.append(dict(id=f"d{di+1}", v1Id=d["id"], corto=d["short"], nombre=d["name"], desc=DESC[d["id"]],
-                         tiempo=d["time"], cardio=cardio, bloques=bloques))
+                         tiempo=d["time"], cardio=cardio, calentamiento=CALENTAMIENTO[d["id"]], bloques=bloques))
     rutina = dict(id="rutina-5-dias", nombre="Rutina 5 Días", version=1,
                   semanaTipo=["d1","d2",None,"d3","d4","d5",None], dias=dias)
 
