@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Reglas de seguridad de Firestore · Rutina 5 Días v2
+// Reglas de seguridad de Firestore · Gymbrosio v2 (última revisión: H5.1)
 // Se pegan en la consola de Firebase: Firestore Database → Reglas → Publicar.
 // Cada vez que este archivo cambie, hay que volver a pegarlo.
 
@@ -32,6 +32,13 @@ service cloud.firestore {
         && request.auth.uid in get(/databases/$(database)/documents/grupos/$(g)).data.miembros;
     }
 
+    // grupoId de un documento (perfil o registro): ausente, null o un grupo
+    // del que la persona ya es miembro en el servidor. Nadie puede "colarse"
+    // en un grupo ajeno escribiendo su id. (H5.1)
+    function grupoIdValido(d) {
+      return !('grupoId' in d) || d.grupoId == null || miembroDe(d.grupoId);
+    }
+
     // ---------- Contenido (lo carga admin.html) ----------
 
     match /ejercicios/{ejercicioId} {
@@ -54,7 +61,13 @@ service cloud.firestore {
     match /usuarios/{uid} {
       // Cada uno lee su perfil; los de su grupo también pueden leerlo.
       allow read: if esYo(uid) || miembroDe(resource.data.grupoId);
-      allow create, update: if esYo(uid);
+      // grupoId: solo null o un grupo del que se es miembro. En update también
+      // se acepta conservar el que ya había (si el grupo dejara de existir, el
+      // perfil no queda bloqueado); lo que no se puede es poner uno ajeno.
+      allow create: if esYo(uid) && grupoIdValido(request.resource.data);
+      allow update: if esYo(uid)
+        && (request.resource.data.get('grupoId', null) == resource.data.get('grupoId', null)
+          || grupoIdValido(request.resource.data));
       allow delete: if false;
 
       // Elecciones (bloque → ejercicio): solo la propia persona.
@@ -67,10 +80,22 @@ service cloud.firestore {
     // El link de invitación lleva el grupoId (aleatorio). Quien lo tiene puede
     // leer el grupo y unirse; nadie puede agregar ni quitar a otra persona.
 
-    match /grupos/{grupoId} {
-      allow read: if conSesion();
+    // Nombre del grupo: texto de 1 a 40 caracteres (H5.1).
+    function nombreGrupoValido(n) {
+      return n is string && n.size() >= 1 && n.size() <= 40;
+    }
 
+    match /grupos/{grupoId} {
+      // Leer un grupo por su id: cualquiera con sesión (link de invitación).
+      allow get: if conSesion();
+      // Listar: solo los grupos propios. Una consulta sobre grupos debe filtrar
+      // con where("miembros", "array-contains", uid). (Hoy la app no consulta grupos.)
+      allow list: if conSesion() && request.auth.uid in resource.data.miembros;
+
+      // Crear: uno mismo como creador y único miembro; solo estos campos (H5.1).
       allow create: if conSesion()
+        && request.resource.data.keys().hasOnly(['nombre', 'creadoPor', 'miembros', 'creado'])
+        && nombreGrupoValido(request.resource.data.nombre)
         && request.resource.data.creadoPor == request.auth.uid
         && request.resource.data.miembros == [request.auth.uid];
 
@@ -89,7 +114,8 @@ service cloud.firestore {
             && request.resource.data.miembros.toSet().difference(resource.data.miembros.toSet()).size() == 0)
           ||
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre'])
-            && request.auth.uid in resource.data.miembros)
+            && request.auth.uid in resource.data.miembros
+            && nombreGrupoValido(request.resource.data.nombre))
         );
 
       allow delete: if false;
@@ -105,13 +131,15 @@ service cloud.firestore {
       allow create: if conSesion()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.series is list
-        && request.resource.data.series.size() <= 20;
+        && request.resource.data.series.size() <= 20
+        && grupoIdValido(request.resource.data);
 
       allow update: if conSesion()
         && resource.data.uid == request.auth.uid
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.series is list
-        && request.resource.data.series.size() <= 20;
+        && request.resource.data.series.size() <= 20
+        && grupoIdValido(request.resource.data);
 
       allow delete: if conSesion() && resource.data.uid == request.auth.uid;
     }

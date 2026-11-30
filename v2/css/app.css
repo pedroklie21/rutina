@@ -399,3 +399,44 @@ body.con-aviso .wrap{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))
   .flecha svg{transition:transform .2s}
   .toast{transition:opacity .2s,transform .2s}
 }
+
+/* ---------- H5.1: grupos ---------- */
+.tag.tu{color:var(--plate-m);border-color:currentColor;margin-left:4px;vertical-align:2px}
+.avatar.mini-av{flex:none}
+.mname{font-weight:600;line-height:1.3;overflow-wrap:anywhere;min-width:0}
+.invita{border-left:3px solid var(--plate-m);padding:6px 0 6px 10px;font-weight:500}
+.btn.peligro{color:var(--accent);border-color:var(--accent)}
+/* Progreso → Grupo */
+.grupo-h .gnombre{font-size:26px;overflow-wrap:anywhere}
+.grupo-h .small{margin:2px 0 0}
+.ggrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.gcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:10px;min-width:0}
+.gcard.yo{border-color:var(--plate-m)}
+.ghead{display:flex;align-items:center;gap:10px;min-width:0}
+.gdat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gdat span{font-size:12.5px;line-height:1.3;color:var(--muted);min-width:0}
+.gdat b{display:block;font-family:var(--f-display);font-size:26px;font-weight:800;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.gdat b small{font-size:16px;color:var(--muted);font-weight:700}
+.gcard .chips{margin:0}
+#comparar{width:100%}
+.cmp{list-style:none;margin:0;padding:0;display:grid;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;counter-reset:turno}
+.cfila{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:start;padding:10px 14px;border-top:1px solid var(--line);min-width:0}
+.cfila:first-child{border-top:0}
+.cfila.sin{opacity:.7}
+/* Orden de turnos: número de turno a la izquierda */
+.cmp.turnos .cfila{grid-template-columns:22px 32px minmax(0,1fr)}
+.cmp.turnos .cfila::before{counter-increment:turno;content:counter(turno);font-family:var(--f-display);font-weight:800;font-size:20px;line-height:32px;color:var(--muted);text-align:center}
+.cmp.turnos .cfila.sin::before{content:"–";counter-increment:none}
+.cfila.yo{background:var(--sunk)}
+.cfila:first-child.yo{border-radius:10px 10px 0 0}
+.cfila:last-child.yo{border-radius:0 0 10px 10px}
+.cdat{display:grid;min-width:0}
+/* Ajustes → Grupo */
+.ajuste h4.sect{margin:14px 0 6px}
+.miembros{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.miembros li{display:flex;align-items:center;gap:10px;min-width:0}
+.ajuste .miembros .avatar.mini-av{width:32px;height:32px;font-size:14px}
+#link-grupo{font-family:var(--f-mono);font-size:14px}
+/* Preguntas (confirmar) */
+dialog.confirmar .conf-x{margin:0;color:var(--muted);max-width:60ch}
+dialog.confirmar h3{font-size:24px}

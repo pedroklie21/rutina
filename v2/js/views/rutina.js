@@ -5,7 +5,8 @@
 import {
   guardarPerfil, cargarContenido, escucharElecciones, guardarEleccion, guardarSoloHoy,
   escucharRegistros, guardarRegistro, borrarRegistro, escucharPerfil, marcarFavorito,
-  guardarNombreVisible, marcarEquipo
+  guardarNombreVisible, marcarEquipo, escucharGrupo, leerGrupo, crearGrupo, entrarAGrupo, quitarmeDeGrupo,
+  ponerGrupoEnPerfil, renombrarGrupo, ponerGrupoEnRegistros, escucharPerfilesGrupo, escucharRegistrosGrupo
 } from "../db.js";
 import { mapaCorporal } from "../mapa.js";
 import { aviso, ocultar } from "../aviso.js";
@@ -13,8 +14,12 @@ import {
   esc, formatoSeries, discoDe, etiquetaEquipo, yt, img, ICON_PLAY, ICON_IMG, hoyStr, almacen, equipoDisponible
 } from "../util.js";
 import { VERSION } from "../version.js";
-import { progresoDe } from "../progreso.js";
+import { progresoDe, semanaDe } from "../progreso.js";
 import { progresoCabeza, yoHTML, detalleHTML, ajustesHTML } from "./progreso-ui.js";
+import { miembrosDe, resumenMiembro, ejerciciosDelGrupo, compararEjercicio } from "../grupo.js";
+import { grupoHTML, grupoAjustesHTML } from "./grupo-ui.js";
+import * as invitacion from "../invitacion.js";
+import { confirmar, mensaje, cerrarConfirmar } from "../confirmar.js";
 import { musculosHTML } from "./musculos-ui.js";
 import { clavesHTML } from "./claves-ui.js";
 import {
@@ -23,7 +28,7 @@ import {
 import { registroHTML, sesionHTML, estadoSync } from "./registro-ui.js";
 
 const CLAVE_PESTANA = "gymbrosio-pestana";
-const CLAVE_PROGRESO = "gymbrosio-progreso"; // "yo" o "ajustes"
+const CLAVE_PROGRESO = "gymbrosio-progreso"; // "yo", "grupo" o "ajustes"
 
 // Pestañas fijas después de los días. Los ids empiezan con ":" para que nunca
 // choquen con el id de un día (los ids de la rutina son slugs).
@@ -102,7 +107,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   const borradores = new Map(); // id → { datos, timer }: lo tecleado aún sin guardar
   let fechaElegida = null;   // null = hoy (cambia sola a medianoche)
   let pestana = null;        // id del día o una pestaña fija (P_*)
-  let vistaProgreso = almacen.leer(CLAVE_PROGRESO) === "ajustes" ? "ajustes" : "yo";
+  let vistaProgreso = ["ajustes", "grupo"].includes(almacen.leer(CLAVE_PROGRESO)) ? almacen.leer(CLAVE_PROGRESO) : "yo";
   const abiertas = new Set(); // bloques con la tarjeta abierta
   const consejosAbiertos = new Set(); // bloques con el consejo completo a la vista
   const verMas = new Set();   // bloques con "Ver más" desplegado
@@ -116,6 +121,25 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   let nombreVisible = null;   // usuarios/{uid}.nombreVisible
   let borradorNombre = null;  // lo tecleado en Ajustes sin guardar (null = nada)
   let equipoNo = new Set();   // usuarios/{uid}.equipoNoDisponible (F-22)
+  let pintado = false;        // ya se pintó la rutina por primera vez
+
+  // Grupo (H5.1). `grupoId` (arriba) es el del perfil; `grupo` es el grupo
+  // leído y solo se llena si la persona está en su lista de miembros.
+  let grupo = null;           // undefined = cargando · null = sin grupo · objeto = mi grupo
+  let escuchandoGrupoId = null;
+  let pararGrupo = null, pararDatosGrupo = null;
+  let grupoPendiente = false; // el grupo tiene escrituras sin subir
+  let perfilesGrupo = new Map(); // uid → {nombre, nombreVisible, foto}
+  let registrosGrupo = [];    // registros del grupo (los propios salen de `registros`)
+  let datosGrupoListos = false;
+  let perfilConfirmado = false; // el último perfil vino del servidor sin cambios pendientes
+  const intentados = new Set(); // "id|grupoId" ya enviados (no se reintenta en esta sesión)
+  let compararId = null;      // ejercicio elegido en "Comparar un ejercicio"
+  let borradorGrupoNuevo = null, borradorGrupoNombre = null;
+  let linkManual = null;      // link a la vista si no se pudo compartir ni copiar
+  let revisandoInv = false;
+  let enfocarCompartir = false;
+  let ocupadoGrupo = false;   // creando o uniéndose: se ignoran toques repetidos
 
   const nombreGoogle = usuario.displayName || "";
   /** Nombre que se muestra: el visible (Ajustes) o el de Google. */
@@ -129,12 +153,17 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       : `<span class="avatar mini-av ini" aria-hidden="true">${esc(iniciales(nombre()))}</span>`;
   }
 
-  /** Si la foto de Google no carga, se muestran las iniciales. */
+  /** Si una foto no carga, se muestran las iniciales (data-ini, o las propias). */
   function arreglarAvatar() {
-    const av = vista.querySelector("img.avatar");
-    if (av) av.onerror = () => av.replaceWith(Object.assign(document.createElement("span"), {
-      className: "avatar mini-av ini", textContent: iniciales(nombre())
-    }));
+    vista.querySelectorAll("img.avatar").forEach((av) => {
+      av.onerror = () => {
+        const s = Object.assign(document.createElement("span"), {
+          className: "avatar mini-av ini", textContent: av.dataset.ini || iniciales(nombre())
+        });
+        s.setAttribute("aria-hidden", "true");
+        av.replaceWith(s);
+      };
+    });
   }
 
   /** Cuenta en las pantallas sin pestañas (errores): para poder cerrar sesión. */
@@ -494,19 +523,71 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     registros: registros.values(), ejercicios: contenido.ejercicios, rutina: contenido.rutina, hoy: hoyStr()
   });
 
+  /** ¿Se muestra la opción Grupo? (con grupo, o mientras se lee el del perfil) */
+  const conGrupo = () => !!grupo || (grupo === undefined && !!escuchandoGrupoId);
+
+  /** Miembros del grupo (solo los de grupo.miembros), con el nombre y la foto propios al día. */
+  const miembros = () => (grupo
+    ? miembrosDe({ grupo, perfiles: perfilesGrupo, uid: usuario.uid, propio: { nombre: nombre(), foto: usuario.photoURL || "" } })
+    : []);
+
+  /** uid → registros: los propios (con lo pendiente) y los de los demás miembros. */
+  function registrosPorUid(ms) {
+    const ids = new Set(ms.map((m) => m.uid));
+    const m = new Map([[usuario.uid, [...registros.values()]]]);
+    for (const r of registrosGrupo) {
+      if (!r?.uid || r.uid === usuario.uid || !ids.has(r.uid)) continue;
+      if (!m.has(r.uid)) m.set(r.uid, []);
+      m.get(r.uid).push(r);
+    }
+    return m;
+  }
+
+  function grupoVistaHTML() {
+    if (!grupo) {
+      return `<section class="panel"><p class="small">${navigator.onLine ? "Cargando tu grupo…" : "Sin señal: no se pudo leer tu grupo. Se verá al volver la conexión."}</p></section>`;
+    }
+    const hoy = hoyStr();
+    const ms = miembros();
+    const porUid = registrosPorUid(ms);
+    const { ejercicios, rutina } = contenido;
+    const resumenes = new Map();
+    for (const m of ms) {
+      if (m.esYo || datosGrupoListos) resumenes.set(m.uid, resumenMiembro({ registros: porUid.get(m.uid) || [], ejercicios, rutina, hoy }));
+    }
+    const opciones = ejerciciosDelGrupo(porUid, ejercicios);
+    const cid = opciones.some((o) => o.id === compararId) ? compararId : null;
+    const comparacion = cid ? compararEjercicio({ ejercicioId: cid, miembros: ms, registrosPorUid: porUid, ejercicios, hoy }) : null;
+    return grupoHTML({
+      grupo, miembros: ms, resumenes, cargando: !datosGrupoListos, rutina, hoy, semana: semanaDe(hoy),
+      opciones, compararId: cid, comparacion
+    });
+  }
+
+  function grupoAjustes() {
+    return grupoAjustesHTML({
+      grupo, sinSenal: !navigator.onLine, miembros: miembros(),
+      campoNuevo: borradorGrupoNuevo ?? "", campoNombre: borradorGrupoNombre ?? grupo?.nombre ?? "", link: linkManual
+    });
+  }
+
   function progresoHTML() {
     const { rutina } = contenido;
+    const vg = conGrupo();
+    const v = vistaProgreso === "grupo" && !vg ? "yo" : vistaProgreso;
     let cuerpo;
-    if (vistaProgreso === "ajustes") {
+    if (v === "ajustes") {
       cuerpo = ajustesHTML({
         nombreCampo: borradorNombre ?? nombreVisible ?? "", nombreGoogle, nombre: nombre(), equipoNo,
-        usuario, esAdmin, version: VERSION, avatar: avatarHTML()
+        usuario, esAdmin, version: VERSION, avatar: avatarHTML(), grupo: grupoAjustes()
       });
+    } else if (v === "grupo") {
+      cuerpo = grupoVistaHTML();
     } else {
       const d = rutina.dias.find((x) => x.id === (diaDeHoy(rutina) || rutina.dias[0].id));
       cuerpo = yoHTML({ p: progreso(), rutina, hoy: hoyStr(), irA: d ? { id: d.id, txt: d.corto || d.nombre } : null });
     }
-    return progresoCabeza(vistaProgreso) + cuerpo;
+    return progresoCabeza(v, vg) + cuerpo;
   }
 
   /** Lo que va debajo de las pestañas. */
@@ -548,7 +629,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (!caja) return pintarRutina();
     const a = document.activeElement;
     let selector = null, cursor = null;
-    if (a && caja.contains(a) && (a.tagName === "BUTTON" || a.tagName === "INPUT")) {
+    if (a && caja.contains(a) && (a.tagName === "BUTTON" || a.tagName === "INPUT" || a.tagName === "SELECT")) {
       if (a.id) selector = "#" + CSS.escape(a.id);
       else if (Object.keys(a.dataset).length) {
         selector = a.tagName.toLowerCase() + Object.entries(a.dataset).map(([k, v]) =>
@@ -586,7 +667,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   function registroNuevo(b) {
     const e = usadoDe(b), hab = habitualDe(b);
     return {
-      uid: usuario.uid, grupoId, fecha: fecha(), rutinaId: contenido.rutinaId,
+      uid: usuario.uid, grupoId: grupoEfectivo(), fecha: fecha(), rutinaId: contenido.rutinaId,
       diaId: bloques.get(b.id)?.diaId ?? null, bloqueId: b.id,
       ejercicioId: e?.id ?? null, soloHoy: !!(e && hab && e.id !== hab.id), series: []
     };
@@ -601,7 +682,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       if (registros.has(id)) { borrarRegistro(id); registros.delete(id); firmas.delete(id); }
       return;
     }
-    const final = { ...limpio, series };
+    // Siempre con el grupo actual (H5.1), también al editar un registro viejo.
+    const final = { ...limpio, grupoId: grupoEfectivo(), series };
     guardarRegistro(id, final);
     // Copia local inmediata (la confirmación de Firestore llega enseguida).
     registros.set(id, { ...final, id, _ms: Date.now() });
@@ -926,6 +1008,301 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     marcarEquipo(usuario.uid, eq, !disponible);
   }
 
+  // ---------- Grupo (H5.1) ----------
+  /**
+   * grupoId que llevan los registros: el del grupo solo si la app confirmó que
+   * la persona está en sus miembros; si no, null. (Las reglas rechazan un
+   * grupoId de un grupo del que no se es miembro, y la serie se perdería.)
+   */
+  const grupoEfectivo = () => (grupo ? grupo.id : null);
+
+  /** Repinta si se está viendo Progreso (ahí están Grupo y Ajustes). */
+  function repintarGrupo() {
+    if (!(pintado && activo && contenido?.rutina && pestana === P_PROGRESO)) return;
+    repintarPanel();
+    // Tras crear un grupo, el foco pasa a "Compartir link" en cuanto aparece.
+    if (enfocarCompartir && grupo) {
+      enfocarCompartir = false;
+      vista.querySelector('[data-accion="compartir-grupo"]')?.focus({ preventScroll: true });
+    }
+  }
+
+  function pararDatos() {
+    pararDatosGrupo?.();
+    pararDatosGrupo = null;
+  }
+
+  /** Corta todas las escuchas del grupo y olvida sus datos. */
+  function pararGrupoTodo() {
+    pararGrupo?.();
+    pararGrupo = null;
+    pararDatos();
+    perfilesGrupo = new Map();
+    registrosGrupo = [];
+    datosGrupoListos = false;
+    linkManual = null;
+    borradorGrupoNombre = null;
+  }
+
+  /**
+   * Perfiles y registros del grupo. Solo arrancan cuando el grupo dice que
+   * soy miembro y no hay escrituras pendientes (si no, el servidor todavía no
+   * me ve como miembro y las reglas niegan la lectura). Si fallan, se
+   * reintentan con el próximo cambio del grupo o al volver la señal.
+   */
+  function arrancarDatosGrupo() {
+    if (!grupo || grupoPendiente || pararDatosGrupo) return;
+    const id = grupo.id;
+    let vivo = true;
+    const alFallar = () => {
+      if (!vivo) return;
+      vivo = false;
+      pararDatos();
+    };
+    const p1 = escucharPerfilesGrupo(id, (m) => { perfilesGrupo = m; repintarGrupo(); }, alFallar);
+    const p2 = escucharRegistrosGrupo(id, (lista) => { registrosGrupo = lista; datosGrupoListos = true; repintarGrupo(); }, alFallar);
+    pararDatosGrupo = () => { vivo = false; p1(); p2(); };
+  }
+
+  /**
+   * Escucha grupos/{id} (o nada si id es null). `listo` se llama con la
+   * primera respuesta (para la carga inicial).
+   */
+  function escucharMiGrupo(id, listo) {
+    if (id === escuchandoGrupoId && pararGrupo) return listo?.();
+    pararGrupoTodo();
+    escuchandoGrupoId = id || null;
+    grupo = id ? undefined : null;
+    if (!id) return listo?.();
+    let primera = true;
+    const fin = () => { if (primera) { primera = false; listo?.(); } };
+    pararGrupo = escucharGrupo(id, (g, meta) => {
+      // Solo cuenta si soy miembro. Desde la caché, "no existe" o "no estás"
+      // puede ser un dato viejo: se espera al servidor.
+      if (g && g.miembros.includes(usuario.uid)) grupo = g;
+      else grupo = meta.desdeCache ? undefined : null;
+      grupoPendiente = meta.pendientes;
+      if (!grupo) pararDatos();
+      else arrancarDatosGrupo();
+      if (grupo !== undefined && perfilConfirmado) alinearRegistros();
+      fin();
+      repintarGrupo();
+    }, () => { fin(); });
+  }
+
+  /**
+   * Deja `grupoId` en los registros propios igual que el grupo efectivo (al
+   * crear, unirse o salir con `destino` explícito, y cuando el perfil llega
+   * confirmado del servidor: así se arreglan registros hechos sin señal en
+   * otro teléfono). No actúa mientras el grupo se está leyendo. Por lotes de
+   * hasta 400. Cada registro se intenta una sola vez por sesión.
+   */
+  function alinearRegistros(destino) {
+    if (destino === undefined && grupo === undefined) return;
+    const objetivo = destino === undefined ? grupoEfectivo() : destino;
+    const ids = [];
+    for (const r of registros.values()) {
+      if ((r.grupoId ?? null) === objetivo) continue;
+      const k = `${r.id}|${objetivo}`;
+      if (intentados.has(k)) continue;
+      intentados.add(k);
+      ids.push(r.id);
+    }
+    if (!ids.length) return;
+    ponerGrupoEnRegistros(ids, objetivo);
+    ids.forEach((id) => { const r = registros.get(id); if (r) registros.set(id, { ...r, grupoId: objetivo }); });
+  }
+
+  const limpiarNombre = (v) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
+
+  /**
+   * Crear: primero el grupo, confirmado por el servidor; después el perfil y
+   * los registros (las reglas exigen ser miembro antes). Por eso necesita señal.
+   */
+  async function crearMiGrupo() {
+    if (ocupadoGrupo) return;
+    const campo = vista.querySelector("#grupo-nuevo");
+    const v = limpiarNombre(campo ? campo.value : borradorGrupoNuevo);
+    if (!v) {
+      aviso("Escribe un nombre para el grupo.");
+      campo?.focus();
+      return;
+    }
+    if (!navigator.onLine) return aviso("Necesitas señal para crear un grupo.");
+    ocupadoGrupo = true;
+    aviso("Creando grupo…", { ms: 20000 });
+    let id;
+    try {
+      id = await crearGrupo(usuario.uid, v);
+    } catch (e) {
+      aviso("No se pudo crear el grupo. Inténtalo otra vez." + (e?.code ? ` (${e.code})` : ""));
+      return;
+    } finally {
+      ocupadoGrupo = false;
+    }
+    if (!activo) return;
+    borradorGrupoNuevo = null;
+    ponerGrupoEnPerfil(usuario.uid, id);
+    grupoId = id;
+    alinearRegistros(id);
+    escucharMiGrupo(id);
+    enfocarCompartir = true;
+    repintarPanel();
+    aviso(`Creaste el grupo ${v}. Comparte el link para invitar.`);
+  }
+
+  function guardarNombreGrupo() {
+    if (!grupo) return;
+    const campo = vista.querySelector("#grupo-nombre");
+    const v = limpiarNombre(campo ? campo.value : borradorGrupoNombre);
+    borradorGrupoNombre = null;
+    if (!v) {
+      repintarPanel();
+      return aviso("El nombre del grupo no puede quedar vacío.");
+    }
+    if (v !== grupo.nombre) {
+      renombrarGrupo(grupo.id, v);
+      grupo = { ...grupo, nombre: v };
+    }
+    repintarPanel();
+    aviso(`Nombre del grupo: ${v}`);
+  }
+
+  /** navigator.share si existe; si no, copiar; si tampoco, mostrar el link para copiarlo a mano. */
+  async function compartirLink() {
+    if (!grupo) return;
+    const url = invitacion.linkDe(grupo.id);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Gymbrosio", text: `Únete a mi grupo "${grupo.nombre}" en Gymbrosio`, url });
+        return;
+      } catch (e) {
+        if (e?.name === "AbortError") return; // la persona cerró el menú de compartir
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      aviso("Link copiado. Pégalo en un mensaje para invitar.");
+    } catch {
+      linkManual = url;
+      repintarPanel();
+      const campo = vista.querySelector("#link-grupo");
+      campo?.focus({ preventScroll: true });
+      campo?.select();
+    }
+  }
+
+  async function salirMiGrupo() {
+    if (!grupo) return;
+    const g = grupo;
+    const ok = await confirmar({
+      titulo: `¿Salir de ${g.nombre || "tu grupo"}?`,
+      texto: "Dejarás de ver los entrenamientos del grupo y ellos los tuyos. Puedes volver con un link de invitación.",
+      si: "Salir del grupo", no: "Cancelar", peligro: true
+    });
+    if (!ok || !activo || grupo?.id !== g.id) return;
+    escucharMiGrupo(null); // primero se cortan las escuchas: después ya no hay permiso
+    // Orden: registros y perfil a null; al final, quitarse de miembros.
+    alinearRegistros(null);
+    ponerGrupoEnPerfil(usuario.uid, null);
+    grupoId = null;
+    quitarmeDeGrupo(usuario.uid, g.id);
+    repintarPanel();
+    aviso(`Saliste de ${g.nombre || "tu grupo"}.`);
+  }
+
+  function irAGrupo() {
+    vistaProgreso = "grupo";
+    almacen.guardar(CLAVE_PROGRESO, "grupo");
+    if (pestana !== P_PROGRESO) elegirPestana(P_PROGRESO);
+    else repintarPanel();
+  }
+
+  /**
+   * Entra a `g`: primero miembros (confirmado por el servidor), después el
+   * perfil y los registros, y al final sale del grupo anterior si había uno.
+   * Devuelve true si salió bien.
+   */
+  async function unirme(g) {
+    if (ocupadoGrupo) return false;
+    // Si el grupo anterior no se pudo confirmar (null), no soy miembro: no hay de dónde salir.
+    const anterior = grupoId && grupoId !== g.id && grupo !== null ? grupoId : null;
+    ocupadoGrupo = true;
+    aviso(`Uniéndote a ${g.nombre || "el grupo"}…`, { ms: 20000 });
+    try {
+      await entrarAGrupo(usuario.uid, g.id);
+    } catch (e) {
+      aviso("No se pudo entrar al grupo. Inténtalo otra vez." + (e?.code ? ` (${e.code})` : ""));
+      return false;
+    } finally {
+      ocupadoGrupo = false;
+    }
+    if (!activo) return true;
+    escucharMiGrupo(null);
+    ponerGrupoEnPerfil(usuario.uid, g.id);
+    grupoId = g.id;
+    alinearRegistros(g.id);
+    if (anterior) quitarmeDeGrupo(usuario.uid, anterior);
+    escucharMiGrupo(g.id);
+    repintarPanel();
+    aviso(`Te uniste a ${g.nombre || "el grupo"}.`, { accion: "Ver grupo", alTocar: irAGrupo, ms: 8000 });
+    return true;
+  }
+
+  /**
+   * Invitación pendiente (link ?grupo=…): pregunta si unirse. Sin señal y sin
+   * el grupo en el teléfono, queda pendiente y se revisa al volver la señal.
+   */
+  async function revisarInvitacion() {
+    const id = invitacion.pendiente();
+    if (!id || revisandoInv || !activo || !pintado) return;
+    revisandoInv = true;
+    try {
+      let g;
+      try {
+        g = await leerGrupo(id);
+      } catch (e) {
+        if (e?.code === "unavailable" || !navigator.onLine) {
+          aviso("Sin señal: la invitación al grupo se revisará al volver la conexión.");
+        } else {
+          invitacion.borrar();
+          aviso("No se pudo leer la invitación al grupo." + (e?.code ? ` (${e.code})` : ""));
+        }
+        return;
+      }
+      if (!activo) return;
+      if (!g) {
+        invitacion.borrar();
+        await mensaje({
+          titulo: "Ese grupo no existe",
+          texto: "El link de invitación no corresponde a ningún grupo. Pide a quien te invitó que te mande uno nuevo."
+        });
+        return;
+      }
+      if (g.id === grupoId && g.miembros.includes(usuario.uid)) {
+        invitacion.borrar();
+        aviso(`Ya estás en ${g.nombre || "ese grupo"}.`);
+        return;
+      }
+      // Unirse exige que el servidor confirme: sin señal, la invitación queda pendiente.
+      if (!navigator.onLine) {
+        aviso("Necesitas señal para unirte al grupo. Te lo preguntaremos al volver la conexión.");
+        return;
+      }
+      const otro = grupoId && grupoId !== g.id && grupo !== null ? (grupo?.nombre || "tu grupo actual") : null;
+      const ok = await confirmar({
+        titulo: `¿Unirte a ${g.nombre || "este grupo"}?`,
+        texto: (otro ? `Saldrás de ${otro}: una persona está en un solo grupo. ` : "") +
+          "Los miembros del grupo verán tus entrenamientos y tú los de ellos.",
+        si: "Unirme", no: "Ahora no"
+      });
+      invitacion.borrar();
+      if (ok && activo) unirme(g);
+    } finally {
+      revisandoInv = false;
+    }
+  }
+
   // ---------- Acciones de pantalla ----------
   function elegirPestana(id) {
     if (id === pestana) return;
@@ -1015,6 +1392,10 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     }
     else if (d.accion === "salir") { guardarTodo(); alCerrarSesion(); }
     else if (d.accion === "guardar-nombre") guardarNombre();
+    else if (d.accion === "crear-grupo") crearMiGrupo();
+    else if (d.accion === "guardar-grupo") guardarNombreGrupo();
+    else if (d.accion === "compartir-grupo") compartirLink();
+    else if (d.accion === "salir-grupo") salirMiGrupo();
     else if (d.accion === "reintentar") cargar();
   }
   vista.addEventListener("click", alClic, senal);
@@ -1023,11 +1404,14 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   vista.addEventListener("input", (ev) => {
     if (ev.target.dataset?.campo) anotar(ev.target);
     else if (ev.target.id === "nombre-visible") borradorNombre = ev.target.value;
+    else if (ev.target.id === "grupo-nuevo") borradorGrupoNuevo = ev.target.value;
+    else if (ev.target.id === "grupo-nombre") borradorGrupoNombre = ev.target.value;
   }, senal);
 
   vista.addEventListener("change", (ev) => {
     const t = ev.target;
     if (t.id === "fecha-sesion") cambiarFecha(t.value);
+    else if (t.id === "comparar") { compararId = t.value || null; repintarPanel(); }
     else if (t.dataset?.equipo) fijarEquipo(t.dataset.equipo, t.checked);
     else if (t.dataset?.campo) {
       const b = bloques.get(t.dataset.reg)?.b;
@@ -1040,6 +1424,10 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (ev.key === "Enter" && ev.target.id === "nombre-visible") {
       ev.preventDefault();
       return guardarNombre();
+    }
+    if (ev.key === "Enter" && (ev.target.id === "grupo-nuevo" || ev.target.id === "grupo-nombre")) {
+      ev.preventDefault();
+      return ev.target.id === "grupo-nuevo" ? crearMiGrupo() : guardarNombreGrupo();
     }
     // Enter en una casilla: pasa a la siguiente.
     if (ev.key === "Enter" && ev.target.dataset?.campo) {
@@ -1077,6 +1465,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   }, senal);
   addEventListener("pagehide", guardarTodo, senal);
   addEventListener("online", pintarSync, senal);
+  addEventListener("online", () => { arrancarDatosGrupo(); revisarInvitacion(); }, senal);
   addEventListener("offline", pintarSync, senal);
 
   // ---------- Carga ----------
@@ -1152,14 +1541,20 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       pararRegistros?.();
       pararPerfil?.();
       await Promise.all([
+        primeraLectura((listo) => escucharMiGrupo(grupoId, listo)),
         primeraLectura((listo) => {
           let primera = true;
           const mismo = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
           pararPerfil = escucharPerfil(usuario.uid, (pf) => {
-            const igual = mismo(pf.favoritos, favoritos) && mismo(pf.equipoNoDisponible, equipoNo) && pf.nombreVisible === nombreVisible;
+            const igual = mismo(pf.favoritos, favoritos) && mismo(pf.equipoNoDisponible, equipoNo) &&
+              pf.nombreVisible === nombreVisible && pf.grupoId === grupoId;
             favoritos = pf.favoritos;
             equipoNo = pf.equipoNoDisponible;
             nombreVisible = pf.nombreVisible;
+            // El grupo pudo cambiar en otro teléfono (H5.1).
+            if (pf.grupoId !== grupoId) { grupoId = pf.grupoId; escucharMiGrupo(grupoId); }
+            perfilConfirmado = pf.confirmado;
+            if (perfilConfirmado) alinearRegistros();
             if (primera) { primera = false; listo(); }
             else if (!igual && activo && contenido?.rutina) repintarPanel();
           }, () => {
@@ -1187,15 +1582,22 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
               registros = new Map(lista.map((r) => [r.id, r]));
               firmas = new Map(lista.map((r) => [r.id, firma(r)]));
               syncPendiente = meta.pendientes;
+              if (perfilConfirmado) alinearRegistros();
               listo();
-            } else alRecibirRegistros(lista, meta);
+            } else {
+              alRecibirRegistros(lista, meta);
+              if (perfilConfirmado) alinearRegistros();
+            }
           }, () => {
             if (primera) { primera = false; listo(); }
             aviso("No se pudieron leer tus registros.");
           });
         })
       ]);
-      if (activo) pintarRutina();
+      if (!activo) return;
+      pintarRutina();
+      pintado = true;
+      revisarInvitacion();
     } catch (e) {
       if (activo) pintarError(e);
     }
@@ -1210,6 +1612,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     pararElecciones?.();
     pararRegistros?.();
     pararPerfil?.();
+    pararGrupoTodo();
+    cerrarConfirmar();
     if (dialogo?.open) dialogo.close();
     dialogo?.remove();
     if (dialogoDet?.open) dialogoDet.close();
