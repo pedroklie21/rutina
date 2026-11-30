@@ -31,7 +31,8 @@
 - Firestore con **caché local persistente**: funciona sin señal y sincroniza al volver la conexión.
 - Login con `signInWithPopup` y Google. Los navegadores internos de WhatsApp o Instagram bloquean el login de Google: la app los detecta y pide abrirla en Chrome o Safari.
 - Mobile-first (400 px), tema claro y oscuro con tokens CSS, textos en español neutro.
-- **Aviso de versión nueva (H3.1):** al abrir la app y al volver a ella se descarga `v2/js/version.js` sin caché y se compara con la versión cargada. Si la publicada es más nueva, aparece "Hay una versión nueva · Actualizar". Al tocar, se vuelven a descargar de la red los archivos de la app (reemplazan la copia vieja del navegador) y se recarga la página. No se borran datos del sitio, ni la caché de Firestore, ni `localStorage` (las claves `rutina-*` de la v1.2 quedan intactas). Sin service worker. Para publicar una versión basta con subir el número en `version.js`. GitHub Pages puede tardar unos 10 minutos en servir la nueva.
+- **Aviso de versión nueva (H3.1):** al abrir la app y al volver a ella se descarga `v2/js/version.js` sin caché y se compara con la versión cargada. Si la publicada es más nueva, aparece "Hay una versión nueva · Actualizar". Al tocar, se vuelven a descargar de la red los archivos de la app (reemplazan la copia vieja del navegador) y se recarga la página. No se borran datos del sitio, ni la caché de Firestore, ni `localStorage` (las claves `rutina-*` de la v1.2 quedan intactas). Para publicar una versión basta con subir el número en `version.js`. GitHub Pages puede tardar unos 10 minutos en servir la nueva.
+- **Service worker mínimo (H4, `v2/sw.js`):** guarda los archivos de la app en el teléfono para que abra en modo avión aunque el navegador haya cerrado la pestaña. Funciona "red primero": con señal siempre usa la versión de la red (y guarda una copia); sin señal, o si la red tarda más de 4 s, usa la copia. Solo guarda archivos de `v2/`, el SDK de Firebase de gstatic y las fuentes de Google; nunca toca las peticiones a Firestore ni al login (de los datos sin señal se encarga la caché de Firestore). No hay lista fija de archivos: la app le pasa los que ya cargó. No borra datos del sitio ni `localStorage`; solo limpia versiones viejas de su propia caché (`gymbrosio-app-N`). Es compatible con el aviso de versión nueva. Adelanta la parte "sin señal" de T-01; la app instalable sigue en T-01.
 
 Estructura propuesta:
 ```
@@ -61,11 +62,11 @@ CLAUDE.md                 ← instrucciones para Claude Code
 | `ejercicios` | `{ejercicioId}` (slug, p. ej. `press-pecho-maquina`) | ver sección 5 |
 | `rutinas` | `{rutinaId}` (p. ej. `rutina-5-dias`) | `nombre`, `dias[]` → `{id, corto, nombre, desc, tiempo, cardio, bloques[]}`; `semanaTipo` (7 valores, lunes a domingo: `diaId` o `null` = descanso); bloque → `{id, nombre, grupo, secundarios[], series, repsMin, repsMax, descanso, nota, opciones:[ejercicioId]}` |
 | `usuarios` | `{uid}` | `nombre`, `email`, `foto`, `grupoId`, `rutinaId`, `fechaInicio`, `creado`, `nombreV1` (nombre que usaba en la hoja) |
-| `usuarios/{uid}/elecciones` | `{rutinaId}` | mapa plano `bloqueId → ejercicioId`, sin otros campos (corrige B-02: va en la cuenta, no en el teléfono, y no usa números de posición). Si un bloque no tiene elección, se usa su primera opción |
+| `usuarios/{uid}/elecciones` | `{rutinaId}` | mapa plano `bloqueId → ejercicioId` con la **elección habitual** (corrige B-02: va en la cuenta, no en el teléfono, y no usa números de posición). Puede ser cualquier ejercicio activo de la librería, aunque no esté en `bloque.opciones` (H4). Si un bloque no tiene elección, se usa su primera opción. Campo aparte `soloHoy: {fecha, mapa: {bloqueId → ejercicioId}}` (H4): cambios de un solo día; se ignora si `fecha` no es la de la sesión y se escribe completo (`mergeFields`). El código lo separa del mapa y nunca lo trata como un bloque |
 | `config` | `musculos` | músculos (nombre, grupo, regiones del mapa) y grupos de "Por músculo" (de `musculos.json`) |
 | `config` | `semilla` | registro de la última carga desde `admin.html`: versiones, total de ejercicios, `cargadoEn`, `cargadoPor` |
 | `grupos` | `{grupoId}` aleatorio | `nombre`, `creadoPor`, `miembros[]` |
-| `registros` | `{registroId}` | `uid`, `grupoId`, `fecha`, `ejercicioId`, `bloqueId`, `diaId`, `series:[{kg, reps}]`, `actualizado`, `origen` (`v2` / `v1-telefono` / `v1-hoja` / `v1-respaldo`), `v1Id` |
+| `registros` | `{uid}_{fecha}_{bloqueId}` (H4: un documento por persona + fecha + bloque) | `uid`, `grupoId` (`null` hasta el H5), `fecha` (`AAAA-MM-DD`), `rutinaId`, `diaId`, `bloqueId`, `ejercicioId` (el ejercicio hecho de verdad), `soloHoy` (bool), `series` según `tipoRegistro` (`[{kg, reps}]` para peso, lastrado y asistido; `[{reps}]` para peso corporal; `[{seg}]` para tiempo; las vacías van con `null`), `actualizado`, `origen` (`v2` / `v1-telefono` / `v1-hoja` / `v1-respaldo`), `v1Id`. Si se borran todas las series, se borra el documento |
 
 **Reglas de seguridad** (`firestore.rules`, escritas en H2 y probadas con el emulador):
 - `ejercicios`, `rutinas` y `config`: lectura para cualquier usuario con sesión; escritura solo el admin (`pedroklie21@gmail.com`, con correo verificado).
@@ -77,6 +78,8 @@ CLAUDE.md                 ← instrucciones para Claude Code
 
 **Lectura en la app (H3):** primero la caché del teléfono (abre rápido y sin señal); si falta algo, el servidor. En segundo plano se lee `config/semilla`: si `cargadoEn` cambió desde la última vez, se vuelven a leer la rutina, la librería y los músculos. Así la librería completa no se lee en cada apertura.
 **Pestaña al abrir (H3):** el día que toca hoy según `semanaTipo` (si es descanso, el primero). Si la persona eligió otra pestaña ese mismo día, se recuerda hasta el día siguiente (`localStorage`, clave `gymbrosio-pestana`; la v2 nunca escribe claves `rutina-*`).
+
+**Lectura de registros (H4):** la app escucha todos los registros de la persona (`where uid == …`) y filtra en el teléfono ("la vez pasada", la sesión). Esa consulta usa el índice simple automático: no hace falta crear índices compuestos. Las reglas no cambiaron en H4 (probado con el emulador: crear, editar, borrar, la consulta propia y que otra persona no pueda escribir ni leer).
 
 **Consumo estimado:** 4 personas × ~30 lecturas por sesión. El límite gratis es de 50.000 lecturas y 20.000 escrituras al día.
 
@@ -105,15 +108,26 @@ Los botones de YouTube y Google se generan con el nombre, como hoy. No se guarda
 
 ## 6. Cambios de interfaz incluidos en la v2
 - **Tarjeta de bloque (H3.1):**
-  - **Cerrada** (se ve siempre, muestra el ejercicio elegido): a la izquierda el mapa muscular compacto de frente y espalda (76 px de ancho); a la derecha el bloque, el nombre del ejercicio, el equipo con su color de disco, series y descanso, el consejo recortado a 2 líneas (al tocarlo se ve completo), los músculos en una línea ("Pecho · + tríceps, hombro frontal") y los botones pequeños Video e Imágenes. Más adelante el registro de series (H4) va aquí.
+  - **Cerrada** (se ve siempre, muestra el ejercicio de la sesión): a la izquierda el mapa muscular compacto de frente y espalda (76 px de ancho); a la derecha el bloque, el nombre del ejercicio, el equipo con su color de disco, series y descanso, el consejo recortado a 2 líneas (al tocarlo se ve completo), los músculos en una línea ("Pecho · + tríceps, hombro frontal") y los botones pequeños Video e Imágenes. Debajo, siempre visible, el registro de series (H4).
   - **Abierta:** tocar el nombre o la flecha abre solo la lista de opciones del bloque para cambiar el ejercicio. Ya no hay sección "Detalles". Al elegir otra opción, la parte cerrada pasa a mostrar el ejercicio nuevo (mapa, consejo, músculos, enlaces y equipo).
   - **Cuando haya miniaturas** (`media.miniatura`): la miniatura ocupa el lugar del mapa en la tarjeta cerrada y el mapa pasa a la parte abierta, encima de las opciones.
-  - Si el bloque tiene una sola opción, la tarjeta no se abre.
+  - Si el bloque tiene una sola opción y no hay alternativas en la librería, la tarjeta no se abre.
 - **Selector de opción (estilo A):** cada opción es una fila entera tocable (alto mínimo de 52 px) con un círculo del color de disco de su equipo (azul, amarillo o verde); la elegida tiene el círculo relleno con un check. Accesible: `role="radiogroup"` por bloque y `role="radio"` con `aria-checked` en cada opción; con teclado, las flechas mueven el foco y Espacio o Enter eligen. Al elegir aparece "Cambiaste a X · Deshacer".
 - Desaparece el filtro "Ver solo mis elecciones".
 - **Limpieza:** fuera la marca "Original", los avisos de "Nuevo" o "4 → 3 series" y la sección "Qué cambié" de Claves.
 - **Registro según `tipoRegistro` del ejercicio:** `peso` → kg × reps; `peso_corporal` → solo reps; `lastrado` → kg extra (0 = sin lastre) × reps; `asistido` → kg de ayuda × reps (**menos ayuda = mejora**, corrige L-07); `tiempo` → segundos por serie (plancha). La sugerencia y el "mejoró" de Progreso respetan esa lógica.
-- **Sugerencia de peso por ejercicio:** "La vez pasada" busca el último registro de ese ejercicio en cualquier día. Si el rango de reps de hoy es distinto, la sugerencia sale del 1RM estimado (Epley: peso = 1RM / (1 + reps/30)), redondeada al `incrementoKg`.
+- **Barra de sesión (H4):** fecha de la sesión editable (por defecto hoy, nunca futura; si se elige otro día aparece "Otro día") y estado: "Guardado", "Guardando…", "Sin señal: se subirá después" o "Sin señal".
+- **Registro por serie (H4):** dentro de cada tarjeta, una casilla por serie según `bloque.series` (o más si ya hay más anotadas), 3 por fila a 400 px. Los campos dependen del tipo (arriba). El placeholder muestra lo de la vez pasada. Se guarda mientras se teclea (700 ms después de la última tecla, al salir del campo, al cambiar de fecha o al ocultar la app), sin bloquear la pantalla sin señal. Enter pasa a la casilla siguiente. Serie completa = borde verde y contador "2/3".
+- **"La vez pasada" y sugerencia (H4):** último registro de la persona con el mismo `ejercicioId` antes de la fecha de la sesión, en cualquier día y bloque. Muestra lo hecho ("60 kg × 8/8/7") y una sugerencia (incremento = `incrementoKg` del ejercicio, 2,5 si no tiene):
+  - `peso`, mismo rango (doble progresión): todas las series en el máximo del rango → "Sube a X kg y vuelve a {repsMin} reps"; alguna del peso más alto bajo el mínimo → "Mantén X kg hasta hacer {repsMin} reps en todas"; si no → "Mantén X kg y suma 1 rep".
+  - `peso`, rango distinto: 1RM estimado (Epley: 1RM = kg × (1 + reps/30)) → peso = 1RM / (1 + repsMin/30), redondeado al incremento.
+  - `lastrado`: igual con los kg de lastre; con rango distinto no se usa Epley (falta el peso corporal): "ajusta el lastre".
+  - `asistido`: mejora = **menos ayuda** ("Baja la ayuda a X kg…").
+  - `peso_corporal`: sumar reps. `tiempo`: sumar 5 s.
+  - Primera vez: "Elige un peso con el que hagas {repsMin} reps y te queden 2–3 en reserva" (con variantes para ayuda, lastre, peso corporal y tiempo).
+- **Cambio "solo hoy" (H4):** en la tarjeta abierta, cada opción tiene, además del círculo (= elección habitual), el botón "Solo hoy". La tarjeta muestra "Solo hoy: X · Volver a Y". El registro se guarda con ese ejercicio y `soloHoy = true`, sin cambiar la habitual; al día siguiente vuelve la habitual. Elegir con el círculo quita el "solo hoy" del bloque. Si el cambio (círculo, solo hoy o volver) ocurre con series ya anotadas en la sesión, el registro pasa al ejercicio nuevo, como en la v1.2. Todos los cambios tienen "Deshacer".
+- **"Ver más alternativas" (H4):** al final de las opciones, "Ver más (N)" con los ejercicios activos de la librería que comparten `patron` y `musculoPrincipal` con alguna opción del bloque, sin repetir los que ya están. Cada fila: color de disco, nombre, equipo, nivel y "Unilateral" si aplica. Al tocar uno: "¿Siempre o solo hoy?".
+- **Qué ejercicio muestra la tarjeta (H4):** el del registro de esa fecha (si ya hay), si no el "solo hoy" de esa fecha, si no la habitual, si no la primera opción.
 
 ## 7. Migración sin perder datos
 Tres fuentes, de la más completa a la de respaldo. Se combinan por `v1Id`, así que importar dos veces no duplica nada:
@@ -132,7 +146,7 @@ Traducción v1 → v2: una tabla fija (`js/migracion.js`) convierte `día + posi
 | **H1** | Carpeta `v2/`, conexión con Firebase, login con Google, pantalla de inicio con tu nombre y foto, aviso para navegadores internos | Pedro entra con Google desde su teléfono en `/rutina/v2/` |
 | **H2** | `firestore.rules` y `admin.html`, que carga en Firestore los datos semilla **ya preparados** en `v2/data/` (`ejercicios.json`, `rutina.json`, `musculos.json`; ver `v2/data/README.md`). No regenerar los datos: si hace falta cambiarlos, usar `tools/build_data.py` | La librería, la rutina y los músculos aparecen en la consola de Firestore |
 | **H3** | Vista de día con la tarjeta desplegable, elecciones guardadas en la cuenta | Elegir una opción en un teléfono se ve en otro |
-| **H4** | Registro por serie por ejercicio, "la vez pasada" en cualquier día, sugerencia con 1RM, funcionamiento sin señal | Se registra una sesión completa en modo avión y se sincroniza después |
+| **H4** | Registro por serie por ejercicio (según `tipoRegistro`), barra de sesión con fecha y estado, "la vez pasada" en cualquier día y bloque, sugerencia con doble progresión o 1RM, cambio "solo hoy", "ver más alternativas", funcionamiento sin señal (caché de Firestore + service worker mínimo). Hechos en H4: **F-12, F-20, F-21 y F-24** | Se registra una sesión completa en modo avión y se sincroniza después |
 | **H5** | Progreso (Yo / Grupo / Ajustes), grupos con link de invitación, Por músculo y Claves leyendo de la librería | Los 4 ven sus tarjetas en Grupo |
 | **H6** | Migración (teléfono, hoja, .json) | Cada uno ve en la v2 su historial de la v1.2 |
 | **H7** | Prueba de los 4, migración final, v2 a la raíz y v1.2 a `v1/` | Una semana de uso sin errores graves |

@@ -1,0 +1,76 @@
+// Service worker mínimo de Gymbrosio v2: permite abrir la app sin señal.
+//
+// - "Red primero": si hay señal, siempre se usa la versión de la red (y se
+//   guarda una copia). Si no hay señal (o tarda más de 4 s), se usa la copia.
+// - Solo guarda los archivos de la app (esta carpeta v2/), el SDK de Firebase
+//   de gstatic y las fuentes de Google. Nunca toca las peticiones a Firestore
+//   ni al login: de los datos sin señal se encarga la caché de Firestore.
+// - No borra datos del sitio ni localStorage (las claves rutina-* de la v1.2
+//   quedan intactas). Solo limpia versiones viejas de SU propia caché.
+// - No hay lista fija de archivos: la app le manda las direcciones que ya
+//   cargó (mensaje "guardar").
+const CACHE = "gymbrosio-app-1";
+const ESPERA_MS = 4000;
+const AQUI = new URL("./", self.location).href;
+const HOSTS = ["https://www.gstatic.com/firebasejs/", "https://fonts.googleapis.com/", "https://fonts.gstatic.com/"];
+
+const seGuarda = (url) => url.startsWith(AQUI) || HOSTS.some((h) => url.startsWith(h));
+
+self.addEventListener("install", () => self.skipWaiting());
+
+self.addEventListener("activate", (ev) => {
+  ev.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k.startsWith("gymbrosio-app-") && k !== CACHE) await caches.delete(k);
+    await self.clients.claim();
+  })());
+});
+
+// La app avisa qué archivos ya cargó, para tenerlos guardados desde el principio.
+self.addEventListener("message", (ev) => {
+  if (ev.data?.tipo !== "guardar" || !Array.isArray(ev.data.urls)) return;
+  ev.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await Promise.all(ev.data.urls.filter(seGuarda).map(async (u) => {
+      if (await c.match(u)) return;
+      try {
+        const r = await fetch(u, { mode: u.startsWith(self.location.origin) ? "same-origin" : "cors", credentials: "omit" });
+        if (r.ok) await c.put(u, r);
+      } catch { /* sin señal: se guardará la próxima vez */ }
+    }));
+  })());
+});
+
+self.addEventListener("fetch", (ev) => {
+  const req = ev.request;
+  if (req.method !== "GET" || !seGuarda(req.url)) return;
+  const red = fetch(req);
+  // Copia de lo que llega de la red (solo respuestas correctas; las de otro
+  // dominio deben venir con CORS). El clon se hace antes de que la página lea.
+  ev.waitUntil(red.then(async (r) => {
+    if (!r.ok || (r.type !== "basic" && r.type !== "cors")) return;
+    const copia = r.clone();
+    await (await caches.open(CACHE)).put(req, copia);
+  }).catch(() => {}));
+  ev.respondWith(redPrimero(req, red));
+});
+
+async function redPrimero(req, red) {
+  const navegacion = req.mode === "navigate";
+  const copia = async () => {
+    const c = await caches.open(CACHE);
+    const r = await c.match(req, { ignoreSearch: navegacion });
+    if (r || !navegacion) return r;
+    // Página sin copia exacta (p. ej. con ?algo): se usa la de la app.
+    return (await c.match(AQUI, { ignoreSearch: true })) || (await c.match(AQUI + "index.html", { ignoreSearch: true }));
+  };
+  try {
+    // Si la red tarda mucho y hay copia, se usa la copia (la red sigue y actualiza la copia).
+    const r = await Promise.race([red, new Promise((ok) => setTimeout(ok, ESPERA_MS, null))]);
+    if (r) return r;
+    return (await copia()) || (await red);
+  } catch (e) {
+    const r = await copia();
+    if (r) return r;
+    throw e;
+  }
+}

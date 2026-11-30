@@ -13,6 +13,17 @@ pie.textContent = VERSION;
 // Avisa si hay una versión publicada más nueva que la cargada (ver actualizar.js).
 vigilarVersion();
 
+// Service worker (sw.js): guarda la app en el teléfono para abrirla sin señal.
+// Al estar listo, se le pasan los archivos ya cargados para que los guarde.
+if ("serviceWorker" in navigator) {
+  addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then((reg) => {
+      const urls = [location.href.split("#")[0], ...performance.getEntriesByType("resource").map((e) => e.name)];
+      reg.active?.postMessage({ tipo: "guardar", urls });
+    }).catch((e) => console.warn("Service worker:", e));
+  });
+}
+
 function mostrar(html) {
   vista.innerHTML = html;
   vista.removeAttribute("aria-busy");
