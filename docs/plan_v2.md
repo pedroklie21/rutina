@@ -31,6 +31,7 @@
 - Firestore con **caché local persistente**: funciona sin señal y sincroniza al volver la conexión.
 - Login con `signInWithPopup` y Google. Los navegadores internos de WhatsApp o Instagram bloquean el login de Google: la app los detecta y pide abrirla en Chrome o Safari.
 - Mobile-first (400 px), tema claro y oscuro con tokens CSS, textos en español neutro.
+- **Aviso de versión nueva (H3.1):** al abrir la app y al volver a ella se descarga `v2/js/version.js` sin caché y se compara con la versión cargada. Si la publicada es más nueva, aparece "Hay una versión nueva · Actualizar". Al tocar, se vuelven a descargar de la red los archivos de la app (reemplazan la copia vieja del navegador) y se recarga la página. No se borran datos del sitio, ni la caché de Firestore, ni `localStorage` (las claves `rutina-*` de la v1.2 quedan intactas). Sin service worker. Para publicar una versión basta con subir el número en `version.js`. GitHub Pages puede tardar unos 10 minutos en servir la nueva.
 
 Estructura propuesta:
 ```
@@ -103,7 +104,12 @@ Los botones de YouTube y Google se generan con el nombre, como hoy. No se guarda
 **Fuentes para ampliar:** free-exercise-db (datos de dominio público, en inglés; **no usar sus imágenes** hasta confirmar la licencia) y wger (CC-BY-SA, exige atribución). Todo se traduce y se adapta a este esquema.
 
 ## 6. Cambios de interfaz incluidos en la v2
-- **Tarjeta desplegable:** muestra solo el ejercicio elegido (miniatura, nombre, series, descanso, registro). Una flecha abre las alternativas con un botón "Usar" y la opción de deshacer. El mapa muscular y el consejo pasan a "Detalles".
+- **Tarjeta de bloque (H3.1):**
+  - **Cerrada** (se ve siempre, muestra el ejercicio elegido): a la izquierda el mapa muscular compacto de frente y espalda (76 px de ancho); a la derecha el bloque, el nombre del ejercicio, el equipo con su color de disco, series y descanso, el consejo recortado a 2 líneas (al tocarlo se ve completo), los músculos en una línea ("Pecho · + tríceps, hombro frontal") y los botones pequeños Video e Imágenes. Más adelante el registro de series (H4) va aquí.
+  - **Abierta:** tocar el nombre o la flecha abre solo la lista de opciones del bloque para cambiar el ejercicio. Ya no hay sección "Detalles". Al elegir otra opción, la parte cerrada pasa a mostrar el ejercicio nuevo (mapa, consejo, músculos, enlaces y equipo).
+  - **Cuando haya miniaturas** (`media.miniatura`): la miniatura ocupa el lugar del mapa en la tarjeta cerrada y el mapa pasa a la parte abierta, encima de las opciones.
+  - Si el bloque tiene una sola opción, la tarjeta no se abre.
+- **Selector de opción (estilo A):** cada opción es una fila entera tocable (alto mínimo de 52 px) con un círculo del color de disco de su equipo (azul, amarillo o verde); la elegida tiene el círculo relleno con un check. Accesible: `role="radiogroup"` por bloque y `role="radio"` con `aria-checked` en cada opción; con teclado, las flechas mueven el foco y Espacio o Enter eligen. Al elegir aparece "Cambiaste a X · Deshacer".
 - Desaparece el filtro "Ver solo mis elecciones".
 - **Limpieza:** fuera la marca "Original", los avisos de "Nuevo" o "4 → 3 series" y la sección "Qué cambié" de Claves.
 - **Registro según `tipoRegistro` del ejercicio:** `peso` → kg × reps; `peso_corporal` → solo reps; `lastrado` → kg extra (0 = sin lastre) × reps; `asistido` → kg de ayuda × reps (**menos ayuda = mejora**, corrige L-07); `tiempo` → segundos por serie (plancha). La sugerencia y el "mejoró" de Progreso respetan esa lógica.

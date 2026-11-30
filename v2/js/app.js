@@ -4,11 +4,14 @@ import { detectarNavegadorInterno } from "./navegador.js";
 import { VERSION } from "./version.js";
 import { ADMIN_EMAIL } from "./firebase-config.js";
 import { esc } from "./util.js";
+import { vigilarVersion } from "./actualizar.js";
 
 const vista = document.getElementById("vista");
 const pie = document.getElementById("version");
 pie.textContent = VERSION;
 
+// Avisa si hay una versión publicada más nueva que la cargada (ver actualizar.js).
+vigilarVersion();
 
 function mostrar(html) {
   vista.innerHTML = html;
