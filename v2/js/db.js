@@ -62,11 +62,12 @@ export async function guardarPerfil(usuario) {
 //  - nombreVisible (H5): el nombre que se muestra; si no hay, el de Google
 //  - equipoNoDisponible (H5, F-22): valores de `equipo` que no hay en su gimnasio
 //  - migracionV1 (H6): si ya trajo sus datos de la v1.2 (solo se mira si existe)
+//  - fechaInicio (H8): inicio del programa, "AAAA-MM-DD"
 // Las listas se escriben con arrayUnion/arrayRemove y el resto con merge,
 // sin pisar los demás campos del perfil.
 
 /**
- * Llama a fn({favoritos: Set, nombreVisible, equipoNoDisponible: Set, grupoId, migracionV1, confirmado})
+ * Llama a fn({favoritos: Set, nombreVisible, equipoNoDisponible: Set, grupoId, migracionV1, fechaInicio, confirmado})
  * al inicio y con cada cambio. `confirmado` = el dato viene del servidor y no
  * hay escrituras pendientes (H5.1: solo entonces se corrigen los registros).
  */
@@ -82,6 +83,8 @@ export function escucharPerfil(uid, fn, alFallar) {
         favoritos: lista(d.favoritos), nombreVisible: nv || null, equipoNoDisponible: lista(d.equipoNoDisponible),
         grupoId: typeof d.grupoId === "string" && d.grupoId ? d.grupoId : null,
         migracionV1: !!d.migracionV1,
+        // H8: fecha de inicio del programa ("AAAA-MM-DD"); null = sin confirmar.
+        fechaInicio: typeof d.fechaInicio === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.fechaInicio) ? d.fechaInicio : null,
         confirmado: !s.metadata.fromCache && !s.metadata.hasPendingWrites
       });
     },
@@ -101,13 +104,18 @@ export function guardarNombreVisible(uid, nombre) {
   return setDoc(ref, { nombreVisible: nombre ? nombre : deleteField() }, { merge: true }).catch(sinError);
 }
 
+/** Guarda la fecha de inicio del programa ("AAAA-MM-DD"). No se espera: sin señal queda en cola. */
+export function guardarFechaInicio(uid, fecha) {
+  return setDoc(doc(db, "usuarios", uid), { fechaInicio: fecha }, { merge: true }).catch(sinError);
+}
+
 /** Marca un tipo de equipo como no disponible (no = true) o disponible otra vez. */
 export function marcarEquipo(uid, equipo, no) {
   const ref = doc(db, "usuarios", uid);
   return setDoc(ref, { equipoNoDisponible: no ? arrayUnion(equipo) : arrayRemove(equipo) }, { merge: true }).catch(sinError);
 }
 
-// ---------- Contenido: rutina, librería, músculos y claves ----------
+// ---------- Contenido: rutina, librería, músculos, claves y programa ----------
 
 async function leerDoc(ref, { servidor = false } = {}) {
   if (servidor) return getDocFromServer(ref);
@@ -128,7 +136,7 @@ async function leerColeccion(ref, { servidor = false } = {}) {
 }
 
 async function leerTodo(rutinaId, op) {
-  const [r, ej, mu, cl] = await Promise.all([
+  const [r, ej, mu, cl, pr] = await Promise.all([
     leerDoc(doc(db, "rutinas", rutinaId), op),
     leerColeccion(collection(db, "ejercicios"), op),
     leerDoc(doc(db, "config", "musculos"), op).catch((e) => {
@@ -136,7 +144,9 @@ async function leerTodo(rutinaId, op) {
       return null; // sin mapa muscular la vista sigue funcionando
     }),
     // Claves (H5): si no está cargada todavía, la pestaña lo avisa.
-    leerDoc(doc(db, "config", "claves"), op).catch((e) => { sinError(e); return null; })
+    leerDoc(doc(db, "config", "claves"), op).catch((e) => { sinError(e); return null; }),
+    // Programa (H8): fases, RPE y calentamiento. Sin él, la vista de día sigue sin esas partes.
+    leerDoc(doc(db, "config", "programa"), op).catch((e) => { sinError(e); return null; })
   ]);
   const ejercicios = new Map();
   ej.forEach((d) => ejercicios.set(d.id, { id: d.id, ...d.data() }));
@@ -150,6 +160,7 @@ async function leerTodo(rutinaId, op) {
     musculos,
     grupos: Array.isArray(dm?.grupos) ? dm.grupos : [],
     claves: cl && cl.exists() ? cl.data() : null,
+    programa: pr && pr.exists() ? pr.data() : null,
     desdeCache: !!(r.metadata?.fromCache || ej.metadata?.fromCache)
   };
 }

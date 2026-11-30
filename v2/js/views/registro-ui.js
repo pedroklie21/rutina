@@ -2,7 +2,7 @@
 // Funciones puras: reciben los datos y devuelven texto HTML.
 import { esc } from "../util.js";
 import {
-  camposDe, fkg, fechaCorta, serieCompleta, seriesValidas, textoSeries, sugerencia, textoPrimeraVez
+  camposDe, fkg, fechaCorta, serieCompleta, seriesValidas, textoSeries, sugerencia, textoPrimeraVez, sugerenciaDescarga
 } from "../registro.js";
 
 // Lo que se escribe en cada campo según el tipo de registro.
@@ -31,38 +31,49 @@ const valorCampo = (v, campo) => (v == null ? "" : campo === "kg" ? fkg(v) : Str
  * @param {Array}  op.series    series anotadas en esta sesión
  * @param {object|null} op.previo   registro de la vez pasada (mismo ejercicio)
  * @param {{lo, hi}|null} op.rangoAntes rango del bloque de la vez pasada
+ * @param {number} [op.objetivo]  casillas de la sesión (H8: menos en descarga; + las agregadas)
+ * @param {{series, ultima}|null} [op.rpe] RPE objetivo de la fase (H8)
+ * @param {boolean} [op.descarga] semana de descarga (H8)
+ * @param {boolean} [op.masSerie] mostrar "+ serie" (H8, en descarga)
  */
-export function registroHTML({ b, e, tipo, series, previo, rangoAntes }) {
+export function registroHTML({ b, e, tipo, series, previo, rangoAntes, objetivo, rpe = null, descarga = false, masSerie = false }) {
   const campos = camposDe(tipo);
-  const n = Math.max(b.series || 1, series.length);
+  const total = objetivo || b.series || 1;
+  const n = Math.max(total, series.length);
   const rango = { n: b.series || 1, lo: b.repsMin, hi: b.repsMax };
 
   let prev;
   if (previo) {
-    const sug = sugerencia({ series: previo.series, tipo, rango, rangoAntes, inc: e.incrementoKg });
+    const sug = descarga ? sugerenciaDescarga(tipo) : sugerencia({ series: previo.series, tipo, rango, rangoAntes, inc: e.incrementoKg });
     prev = `La vez pasada (${esc(fechaCorta(previo.fecha))}): ${esc(textoSeries(previo.series, tipo))}${sug ? ` → <b>${esc(sug)}</b>` : ""}`;
   } else {
     prev = esc(textoPrimeraVez(tipo, b.repsMin));
   }
 
+  // RPE (H8): si la última serie tiene otro objetivo, se marca junto a la última casilla.
+  const ultimaDistinta = rpe && rpe.ultima !== rpe.series;
   const celdas = Array.from({ length: n }, (_, j) => {
     const s = series[j] || {}, p = previo?.series?.[j] || {};
+    const esUltima = ultimaDistinta && j === total - 1;
     const inputs = campos.map((c) => {
       const ph = p[c] != null ? valorCampo(p[c], c) : PISTA[tipo][c];
       return `<input type="text" inputmode="${c === "kg" ? "decimal" : "numeric"}" enterkeyhint="next" autocomplete="off"
           data-reg="${esc(b.id)}" data-j="${j}" data-campo="${c}" value="${esc(valorCampo(s[c], c))}" placeholder="${esc(ph)}"
-          aria-label="Serie ${j + 1}: ${NOMBRE_CAMPO[tipo][c]}">`;
+          aria-label="Serie ${j + 1}: ${NOMBRE_CAMPO[tipo][c]}${esUltima ? ` (última serie, RPE ${esc(rpe.ultima)})` : ""}">`;
     }).join(`<i aria-hidden="true">×</i>`);
-    return `<div class="set${campos.length === 1 ? " uno" : ""}${serieCompleta(s, tipo) ? " done" : ""}"><span class="sn">S${j + 1}</span>${inputs}</div>`;
+    const celda = `<div class="set${campos.length === 1 ? " uno" : ""}${serieCompleta(s, tipo) ? " done" : ""}${esUltima ? " ult" : ""}"><span class="sn">S${j + 1}</span>${inputs}</div>`;
+    return esUltima ? celda + `<p class="rpe-ult" aria-hidden="true">última serie RPE ${esc(rpe.ultima)}</p>` : celda;
   }).join("");
 
   const hechas = seriesValidas(series, tipo).length;
+  const rpeTxt = rpe ? `<span class="rpe" title="Esfuerzo objetivo">RPE ${esc(rpe.series)}</span>` : "";
   return `<div class="log">
       <div class="log-h">
         <p class="prev">${prev}</p>
-        <span class="cnt${hechas >= rango.n ? " full" : ""}" data-cnt="${esc(b.id)}">${hechas}/${rango.n}</span>
+        <span class="log-d">${rpeTxt}<span class="cnt${hechas >= total ? " full" : ""}" data-cnt="${esc(b.id)}">${hechas}/${total}</span></span>
       </div>
       <div class="sets${campos.length === 1 ? " uno" : ""}">${celdas}</div>
+      ${masSerie ? `<div class="mas-serie"><button class="btn quiet" type="button" data-accion="mas-serie" data-bloque-id="${esc(b.id)}">+ serie</button></div>` : ""}
     </div>`;
 }
 

@@ -4,7 +4,7 @@
 // Cada miembro se compara SOLO consigo mismo (misma lógica de Progreso → Yo).
 // Aquí no entra el peso corporal ni otros datos personales: solo entrenamientos.
 import { seriesValidas, textoSeries, tipoDe } from "./registro.js";
-import { progresoDe, sesionesPorEjercicio, claseDe, valorDe, textoMetrica, tendencia } from "./progreso.js";
+import { progresoDe, sesionesPorEjercicio, sesionesQueCuentan, claseDe, valorDe, textoMetrica, tendencia } from "./progreso.js";
 
 const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, "es");
 
@@ -36,8 +36,8 @@ export function miembrosDe({ grupo, perfiles, uid, propio }) {
  * Resumen de la semana de un miembro (igual que Progreso → Yo):
  * {ini, fin, sesiones, previstos, series, mejoraron, comparados, dias}.
  */
-export function resumenMiembro({ registros, ejercicios, rutina, hoy }) {
-  return progresoDe({ registros, ejercicios, rutina, hoy }).semana;
+export function resumenMiembro({ registros, ejercicios, rutina, hoy, descarga = null }) {
+  return progresoDe({ registros, ejercicios, rutina, hoy, descarga }).semana;
 }
 
 const nombreEj = (id, ejercicios) =>
@@ -80,26 +80,28 @@ function kgTurno(tipo, series) {
  * @param {Map} op.registrosPorUid    uid → Array de registros
  * @param {Map} op.ejercicios         librería
  * @param {string} op.hoy
+ * @param {Set} [op.descarga]         ids de fases de descarga (H8): no cuentan para la métrica ni la tendencia
  * @returns {{tipo, porTurnos: boolean, filas: Array, sinDatos: Array}}
  *   filas: {miembro, fecha, series (texto), metrica, tendencia, kg}
  */
-export function compararEjercicio({ ejercicioId, miembros, registrosPorUid, ejercicios, hoy }) {
+export function compararEjercicio({ ejercicioId, miembros, registrosPorUid, ejercicios, hoy, descarga = null }) {
   const e = ejercicios.get(ejercicioId) || null;
   const tipo = tipoDe(e);
   const porTurnos = CON_KG.has(tipo);
   const filas = [], sinDatos = [];
   for (const m of miembros) {
     const regs = (registrosPorUid.get(m.uid) || []).filter((r) => r?.ejercicioId === ejercicioId);
-    const ss = sesionesPorEjercicio(regs, ejercicios).get(ejercicioId) || [];
+    const ss = sesionesPorEjercicio(regs, ejercicios, descarga).get(ejercicioId) || [];
     if (!ss.length) { sinDatos.push(m); continue; }
-    const clase = claseDe(tipo, ss);
+    const cuentan = sesionesQueCuentan(ss); // sin las de descarga (H8)
+    const clase = claseDe(tipo, cuentan);
     const ultima = ss[ss.length - 1];
     filas.push({
       miembro: m,
       fecha: ultima.fecha,
       series: textoSeries(ultima.series, tipo),
-      metrica: textoMetrica(clase, valorDe(clase, ultima.series)),
-      tendencia: tendencia(clase, ss, hoy),
+      metrica: textoMetrica(clase, valorDe(clase, cuentan[cuentan.length - 1].series)),
+      tendencia: tendencia(clase, cuentan, hoy),
       kg: porTurnos ? kgTurno(tipo, ultima.series) : null
     });
   }

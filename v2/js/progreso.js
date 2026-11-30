@@ -35,9 +35,11 @@ export function fechaTabla(fecha, hoy) {
  * Agrupa los registros por ejercicio y fecha: el mismo ejercicio el mismo día
  * (aunque sea en dos bloques) es UNA sesión, con las series unidas. Solo
  * cuentan los registros con alguna serie hecha.
- * @returns {Map<string, Array<{fecha, series, soloHoy, registros}>>} ordenadas por fecha
+ * `descarga` (H8, opcional): Set de ids de fases de descarga. La sesión lleva
+ * `descarga: true` si algún registro guardó una de esas fases.
+ * @returns {Map<string, Array<{fecha, series, soloHoy, descarga, registros}>>} ordenadas por fecha
  */
-export function sesionesPorEjercicio(registros, ejercicios) {
+export function sesionesPorEjercicio(registros, ejercicios, descarga = null) {
   const porEj = new Map();
   for (const r of registros) {
     if (!r?.ejercicioId || !r.fecha) continue;
@@ -46,12 +48,22 @@ export function sesionesPorEjercicio(registros, ejercicios) {
     let m = porEj.get(r.ejercicioId);
     if (!m) porEj.set(r.ejercicioId, (m = new Map()));
     const s = m.get(r.fecha);
-    if (s) { s.series.push(...v); s.registros.push(r); s.soloHoy = s.soloHoy || !!r.soloHoy; }
-    else m.set(r.fecha, { fecha: r.fecha, series: [...v], soloHoy: !!r.soloHoy, registros: [r] });
+    const desc = !!descarga?.has(r.fase);
+    if (s) { s.series.push(...v); s.registros.push(r); s.soloHoy = s.soloHoy || !!r.soloHoy; s.descarga = s.descarga || desc; }
+    else m.set(r.fecha, { fecha: r.fecha, series: [...v], soloHoy: !!r.soloHoy, descarga: desc, registros: [r] });
   }
   const out = new Map();
   for (const [id, m] of porEj) out.set(id, [...m.values()].sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0)));
   return out;
+}
+
+/**
+ * Sesiones que cuentan para "mejoró", la tendencia, la métrica y la gráfica:
+ * las que no son de descarga (H8). Si todas son de descarga, todas.
+ */
+export function sesionesQueCuentan(sesiones) {
+  const sin = sesiones.filter((s) => !s.descarga);
+  return sin.length ? sin : sesiones;
 }
 
 // ---------- Mejoró ----------
@@ -143,8 +155,9 @@ const deRutina = (r, rutina) => !r.rutinaId || r.rutinaId === rutina?.id;
  * @param {Map} op.ejercicios      librería (id → ejercicio)
  * @param {object} op.rutina       rutina actual (dias, semanaTipo)
  * @param {string} op.hoy          "AAAA-MM-DD"
+ * @param {Set} [op.descarga]      ids de fases de descarga (H8): esas sesiones no cuentan para "mejoró" ni la tendencia
  */
-export function progresoDe({ registros, ejercicios, rutina, hoy }) {
+export function progresoDe({ registros, ejercicios, rutina, hoy, descarga = null }) {
   const lista = [...registros];
   const { ini, fin } = semanaDe(hoy);
   const enSemana = (f) => f >= ini && f <= fin;
@@ -162,9 +175,10 @@ export function progresoDe({ registros, ejercicios, rutina, hoy }) {
   }
 
   // Mejoraron: la última sesión de la semana de cada ejercicio frente a la anterior.
-  const sesiones = sesionesPorEjercicio(lista, ejercicios);
+  const sesiones = sesionesPorEjercicio(lista, ejercicios, descarga);
   let mejoraron = 0, comparados = 0;
-  for (const [id, ss] of sesiones) {
+  for (const [id, todas] of sesiones) {
+    const ss = todas.filter((s) => !s.descarga); // la descarga no cuenta (H8)
     let k = -1;
     for (let i = ss.length - 1; i >= 0; i--) if (enSemana(ss[i].fecha)) { k = i; break; }
     if (k < 1) continue; // no se hizo esta semana, o es la primera vez
@@ -181,7 +195,8 @@ export function progresoDe({ registros, ejercicios, rutina, hoy }) {
   const tarjetas = [...sesiones].map(([id, ss]) => {
     const e = ejercicios.get(id) || null;
     const tipo = tipoDe(e);
-    const clase = claseDe(tipo, ss);
+    const cuentan = sesionesQueCuentan(ss); // sin las de descarga (H8)
+    const clase = claseDe(tipo, cuentan);
     let orden = null;
     for (const s of ss) for (const r of s.registros) {
       const p = deRutina(r, rutina) ? pos.get(r.bloqueId) : null;
@@ -190,13 +205,14 @@ export function progresoDe({ registros, ejercicios, rutina, hoy }) {
     const diasEj = new Set();
     ss.forEach((s) => s.registros.forEach((r) => { if (r.diaId && deRutina(r, rutina)) diasEj.add(r.diaId); }));
     const ultima = ss[ss.length - 1];
+    const ultimaCuenta = cuentan[cuentan.length - 1];
     return {
-      id, e, tipo, clase, sesiones: ss, ultima, orden,
+      id, e, tipo, clase, sesiones: ss, cuentan, ultima, orden,
       nombre: e?.nombre || id.replace(/-/g, " ").replace(/^./, (c) => c.toLocaleUpperCase("es")),
       dias: (rutina?.dias || []).filter((d) => diasEj.has(d.id)).map((d) => d.id),
-      valores: ss.map((s) => valorDe(clase, s.series)),
-      metrica: textoMetrica(clase, valorDe(clase, ultima.series)),
-      tendencia: tendencia(clase, ss, hoy)
+      valores: cuentan.map((s) => valorDe(clase, s.series)),
+      metrica: textoMetrica(clase, valorDe(clase, ultimaCuenta.series)),
+      tendencia: tendencia(clase, cuentan, hoy)
     };
   }).sort((a, b) => {
     if (a.orden && b.orden) return a.orden[0] - b.orden[0] || a.orden[1] - b.orden[1] || a.nombre.localeCompare(b.nombre, "es");
