@@ -11,7 +11,8 @@ import {
 const CLAVE_PESTANA = "gymbrosio-pestana";
 
 const ICON_FLECHA = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-// Marcador neutro mientras no haya miniaturas (media.miniatura).
+const ICON_CHECK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// Marcador neutro si no hay mapa muscular ni miniatura.
 const ICON_MINI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 8v8M17.5 8v8M4 10v4M20 10v4M6.5 12h11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
 function iniciales(nombre) {
@@ -43,6 +44,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   let elecciones = {};       // bloqueId → ejercicioId
   let diaId = null;
   const abiertas = new Set(); // bloques con la tarjeta abierta
+  const consejosAbiertos = new Set(); // bloques con el consejo completo a la vista
 
   const nombre = usuario.displayName || usuario.email || "Sin nombre";
 
@@ -108,77 +110,103 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     return ops.find((e) => e.id === g) || ops[0] || null;
   }
 
-  const nombreMusculo = (id) => contenido.musculos.get(id)?.nombre || id;
+  // Si falta config/musculos, se muestra el id legible ("hombro_frontal" → "Hombro frontal").
+  const nombreMusculo = (id) => contenido.musculos.get(id)?.nombre ||
+    String(id || "").replace(/_/g, " ").replace(/^./, (c) => c.toLocaleUpperCase("es"));
 
-  function miniaturaHTML(e) {
+  /** Mapa muscular del ejercicio (o null si no hay datos de músculos). */
+  function mapaDe(e) {
+    return contenido.musculos.size ? mapaCorporal(e.musculoPrincipal, e.musculosSecundarios, contenido.musculos) : null;
+  }
+
+  /**
+   * Imagen de la tarjeta cerrada. Hoy, el mapa muscular. Cuando el ejercicio
+   * tenga miniatura (media.miniatura), va la miniatura y el mapa pasa a la
+   * parte abierta (ver detallesHTML).
+   */
+  function visualHTML(e) {
     const src = e?.media?.miniatura;
-    return src
-      ? `<span class="mini"><img src="${esc(src)}" alt="" loading="lazy"></span>`
-      : `<span class="mini vacia" aria-hidden="true">${ICON_MINI}</span>`;
+    if (src) return `<div class="slot-vis mini"><img src="${esc(src)}" alt="" loading="lazy"></div>`;
+    const mapa = e ? mapaDe(e) : null;
+    return mapa
+      ? `<div class="slot-vis">${mapa}</div>`
+      : `<div class="slot-vis mini vacia" aria-hidden="true">${ICON_MINI}</div>`;
+  }
+
+  /** Solo cuando hay miniatura: el mapa se muestra al abrir la tarjeta. */
+  function detallesHTML(e) {
+    const mapa = e?.media?.miniatura ? mapaDe(e) : null;
+    return mapa ? `<div class="det-map">${mapa}</div>` : "";
+  }
+
+  /** "Pecho · + tríceps, hombro frontal" */
+  function musculosTexto(e) {
+    const sec = (e.musculosSecundarios || []).map((id) => nombreMusculo(id).toLocaleLowerCase("es"));
+    return nombreMusculo(e.musculoPrincipal) + (sec.length ? ` · + ${sec.join(", ")}` : "");
+  }
+
+  function opcionHTML(b, o, e) {
+    const ko = discoDe(o.equipo), marcada = o.id === e.id;
+    return `<li><button class="opt" type="button" role="radio" aria-checked="${marcada}" tabindex="${marcada ? 0 : -1}"
+          data-usar="${esc(b.id)}" data-ej="${esc(o.id)}">
+          <span class="radio k-${ko}">${ICON_CHECK}</span>
+          <span class="body">
+            <span class="name">${esc(o.nombre)}</span>
+            <span class="type k-${ko}">${esc(etiquetaEquipo(o.equipo))}</span>
+          </span>
+        </button></li>`;
   }
 
   function tarjetaHTML(b, i) {
     const ops = opcionesDe(b);
     const e = elegidoDe(b, ops);
-    const abierta = abiertas.has(b.id);
+    const cambiable = !!e && ops.length > 1;
+    const abierta = cambiable && abiertas.has(b.id);
     const k = e ? discoDe(e.equipo) : "a";
     const idc = `tc-${esc(b.id)}`;
 
-    const cabecera = `
-      <button class="slot-h" type="button" data-abrir="${esc(b.id)}" aria-expanded="${abierta}" aria-controls="${idc}">
-        ${miniaturaHTML(e)}
-        <span class="slot-txt">
-          <span class="num">${i + 1} · ${esc(b.nombre)}</span>
-          <span class="ex-nombre">${e ? esc(e.nombre) : "Sin ejercicio disponible"}</span>
-          ${e ? `<span class="type k-${k}"><i class="plate"></i>${esc(etiquetaEquipo(e.equipo))}</span>` : ""}
+    const titulo = `
+        <span class="num">${i + 1} · ${esc(b.nombre)}</span>
+        <span class="ex-nombre">${e ? esc(e.nombre) : "Sin ejercicio disponible"}</span>
+        ${e ? `<span class="type k-${k}"><i class="plate"></i>${esc(etiquetaEquipo(e.equipo))}</span>` : ""}`;
+    const cabeza = cambiable
+      ? `<button class="slot-abrir" type="button" data-abrir="${esc(b.id)}" aria-expanded="${abierta}" aria-controls="${idc}">
+          <span class="slot-tit">${titulo}</span>
+          <span class="flecha" aria-hidden="true">${ICON_FLECHA}</span>
+        </button>`
+      : `<div class="slot-abrir fijo"><span class="slot-tit">${titulo}</span></div>`;
+
+    const consejoAbierto = consejosAbiertos.has(b.id);
+    const info = e ? `
+        ${e.consejo ? `<button class="tip${consejoAbierto ? " abierto" : ""}" type="button" data-consejo="${esc(b.id)}" aria-expanded="${consejoAbierto}">${esc(e.consejo)}</button>` : ""}
+        <p class="musc">${esc(musculosTexto(e))}</p>
+        <div class="links">
+          <a href="${yt(e.nombre)}" target="_blank" rel="noopener">${ICON_PLAY}Video</a>
+          <a href="${img(e.nombre)}" target="_blank" rel="noopener">${ICON_IMG}Imágenes</a>
+        </div>`
+      : `<p class="small">Las opciones de este bloque no están en la librería. Hay que volver a cargar los datos en Administración.</p>`;
+
+    const partes = `
+      <div class="slot-h">
+        ${visualHTML(e)}
+        <div class="slot-txt">
+          ${cabeza}
           <span class="meta">
             <span><span class="lbl">Series</span> <b>${esc(formatoSeries(b))}</b></span>
             ${b.descanso ? `<span><span class="lbl">Descanso</span> <b>${esc(b.descanso)}</b></span>` : ""}
           </span>
           ${b.nota ? `<span class="note">${esc(b.nota)}</span>` : ""}
-        </span>
-        <span class="flecha">${ICON_FLECHA}</span>
-      </button>`;
-
-    if (!e) {
-      return `<article class="slot" data-bloque="${esc(b.id)}">${cabecera}
-        <div class="slot-c" id="${idc}" ${abierta ? "" : "hidden"}>
-          <p class="small">Las opciones de este bloque no están en la librería. Hay que volver a cargar los datos en Administración.</p>
-        </div></article>`;
-    }
-
-    const opciones = ops.map((o) => {
-      const ko = discoDe(o.equipo), enUso = o.id === e.id;
-      return `<li class="opt${enUso ? " chosen" : ""}">
-          <i class="plate k-${ko}"></i>
-          <div class="body">
-            <div class="name">${esc(o.nombre)}</div>
-            <div class="type k-${ko}">${esc(etiquetaEquipo(o.equipo))}</div>
-          </div>
-          <button class="pick" type="button" data-usar="${esc(b.id)}" data-ej="${esc(o.id)}" ${enUso ? 'disabled aria-pressed="true"' : 'aria-pressed="false"'}>${enUso ? "✓ En uso" : "Usar"}</button>
-        </li>`;
-    }).join("");
-
-    const secundarios = (e.musculosSecundarios || []).map(nombreMusculo);
-    const detalles = `
-      <div class="det">
-        ${contenido.musculos.size ? `<div class="det-map">${mapaCorporal(e.musculoPrincipal, e.musculosSecundarios, contenido.musculos)}</div>` : ""}
-        <dl class="musc">
-          <dt>Principal</dt><dd>${esc(nombreMusculo(e.musculoPrincipal))}</dd>
-          ${secundarios.length ? `<dt>Secundarios</dt><dd>${esc(secundarios.join(", "))}</dd>` : ""}
-        </dl>
-      </div>
-      ${e.consejo ? `<p class="tip">${esc(e.consejo)}</p>` : ""}
-      <div class="links">
-        <a href="${yt(e.nombre)}" target="_blank" rel="noopener">${ICON_PLAY}Video</a>
-        <a href="${img(e.nombre)}" target="_blank" rel="noopener">${ICON_IMG}Imágenes</a>
+          ${info}
+        </div>
       </div>`;
 
-    return `<article class="slot${abierta ? " abierta" : ""}" data-bloque="${esc(b.id)}">${cabecera}
+    if (!cambiable) return `<article class="slot" data-bloque="${esc(b.id)}">${partes}</article>`;
+
+    return `<article class="slot${abierta ? " abierta" : ""}" data-bloque="${esc(b.id)}">${partes}
       <div class="slot-c" id="${idc}" ${abierta ? "" : "hidden"}>
-        ${ops.length > 1 ? `<h4 class="sec">Opciones</h4><ul class="opts">${opciones}</ul>` : ""}
-        <h4 class="sec">Detalles · ${esc(e.nombre)}</h4>
-        ${detalles}
+        ${detallesHTML(e)}
+        <h4 class="sec" id="${idc}-t">Cambiar ejercicio</h4>
+        <ul class="opts" role="radiogroup" aria-labelledby="${idc}-t">${ops.map((o) => opcionHTML(b, o, e)).join("")}</ul>
       </div>
     </article>`;
   }
@@ -214,12 +242,19 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     centrarPestana();
   }
 
-  /** Repinta solo el día (las pestañas y el scroll se quedan como están). */
+  /**
+   * Repinta solo el día (las pestañas y el scroll se quedan como están).
+   * `enfocar` = bloque cuyo control recibe el foco: la opción marcada si la
+   * tarjeta está abierta; si no, el botón de la tarjeta.
+   */
   function repintarDia(enfocar) {
     const caja = vista.querySelector("#dia");
     if (!caja) return pintarRutina();
     caja.innerHTML = diaHTML();
-    if (enfocar) vista.querySelector(`[data-bloque="${CSS.escape(enfocar)}"] .slot-h`)?.focus({ preventScroll: true });
+    if (!enfocar) return;
+    const art = vista.querySelector(`[data-bloque="${CSS.escape(enfocar)}"]`);
+    const destino = abiertas.has(enfocar) ? art?.querySelector('[role="radio"][aria-checked="true"]') : null;
+    (destino || art?.querySelector("button.slot-abrir"))?.focus({ preventScroll: true });
   }
 
   function centrarPestana() {
@@ -246,11 +281,21 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const abrir = !abiertas.has(bloqueId);
     abrir ? abiertas.add(bloqueId) : abiertas.delete(bloqueId);
     art.classList.toggle("abierta", abrir);
-    art.querySelector(".slot-h").setAttribute("aria-expanded", String(abrir));
-    art.querySelector(".slot-c").hidden = !abrir;
+    const boton = art.querySelector("button.slot-abrir");
+    boton?.setAttribute("aria-expanded", String(abrir));
+    const c = art.querySelector(".slot-c");
+    if (c) c.hidden = !abrir;
+  }
+
+  function alternarConsejo(t) {
+    const abrir = !consejosAbiertos.has(t.dataset.consejo);
+    abrir ? consejosAbiertos.add(t.dataset.consejo) : consejosAbiertos.delete(t.dataset.consejo);
+    t.classList.toggle("abierto", abrir);
+    t.setAttribute("aria-expanded", String(abrir));
   }
 
   function fijarEleccion(bloqueId, ejercicioId) {
+    consejosAbiertos.delete(bloqueId); // ejercicio nuevo: el consejo vuelve a 2 líneas
     if (ejercicioId) elecciones = { ...elecciones, [bloqueId]: ejercicioId };
     else { elecciones = { ...elecciones }; delete elecciones[bloqueId]; }
     guardarEleccion(usuario.uid, contenido.rutinaId, bloqueId, ejercicioId);
@@ -259,6 +304,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   function usar(bloqueId, ejercicioId) {
     const e = contenido.ejercicios.get(ejercicioId);
     if (!e) return;
+    const b = contenido.rutina.dias.flatMap((d) => d.bloques || []).find((x) => x.id === bloqueId);
+    if (b && elegidoDe(b)?.id === ejercicioId) return; // ya está en uso
     const antes = Object.prototype.hasOwnProperty.call(elecciones, bloqueId) ? elecciones[bloqueId] : null;
     fijarEleccion(bloqueId, ejercicioId);
     repintarDia(bloqueId);
@@ -269,13 +316,31 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   }
 
   vista.addEventListener("click", (ev) => {
-    const t = ev.target.closest("[data-dia],[data-abrir],[data-usar],[data-accion]");
+    const t = ev.target.closest("[data-dia],[data-abrir],[data-usar],[data-consejo],[data-accion]");
     if (!t || !vista.contains(t)) return;
     if (t.dataset.dia) elegirDia(t.dataset.dia);
     else if (t.dataset.abrir) alternar(t.dataset.abrir);
+    else if (t.dataset.consejo) alternarConsejo(t);
     else if (t.dataset.usar) usar(t.dataset.usar, t.dataset.ej);
     else if (t.dataset.accion === "salir") alCerrarSesion();
     else if (t.dataset.accion === "reintentar") cargar();
+  }, { signal: control.signal });
+
+  // Teclado en el selector: las flechas mueven el foco entre las opciones del
+  // bloque (sin elegir); Espacio o Enter eligen, como cualquier botón.
+  vista.addEventListener("keydown", (ev) => {
+    const r = ev.target.closest?.('[role="radio"]');
+    if (!r) return;
+    const paso = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[ev.key];
+    const radios = [...r.closest('[role="radiogroup"]').querySelectorAll('[role="radio"]')];
+    let j = radios.indexOf(r);
+    if (paso) j = (j + paso + radios.length) % radios.length;
+    else if (ev.key === "Home") j = 0;
+    else if (ev.key === "End") j = radios.length - 1;
+    else return;
+    ev.preventDefault();
+    radios.forEach((x, n) => { x.tabIndex = n === j ? 0 : -1; });
+    radios[j].focus();
   }, { signal: control.signal });
 
   // ---------- Carga ----------
