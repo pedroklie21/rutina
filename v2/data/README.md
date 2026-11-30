@@ -8,6 +8,7 @@ Estos archivos son la **semilla**: el contenido inicial que `admin.html` (hito H
 | `rutina.json` | `rutinas/rutina-5-dias` | Los 5 días con sus 30 bloques. Cada bloque tiene series, rango de reps, descanso y `opciones` (ids de la librería, en orden máquina/polea → mancuernas → alternativa) |
 | `musculos.json` | `config/musculos` | Músculos (nombre, grupo y regiones del mapa corporal de la v1.2) y los grupos de la vista "Por músculo" |
 | `claves.json` | `config/claves` (lo carga `admin.html` desde el H5) | Contenido de la sección Claves: recomposición, cómo progresar, cómo saber si funciona y cómo usar las opciones. `tipo` = `tabla`, `lista` o `pasos`. Se edita a mano |
+| `programa.json` | `config/programa` (lo carga `admin.html` desde el H8) | Fases del programa (adaptación, progresión, descarga y ciclo desde la semana 9), esfuerzo objetivo, calentamiento con series de aproximación y glosario. Sale de la guía de 5 días. Se edita a mano. Cada día de `rutina.json` indica qué movilidad usar (`calentamiento`: `torso` o `pierna`) |
 | `migracion_v1.json` | No se carga: lo usa `js/migracion.js` (hito H6) | Traducción de la v1.2: `dia1-0` → bloque `d1-b1`; `opcionesPorIndice` traduce las elecciones guardadas por número de posición; `opciones` traduce el nombre de opción de cada registro a un `ejercicioId` |
 
 Notas:

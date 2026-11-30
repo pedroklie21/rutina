@@ -20,6 +20,7 @@
    "desc": "Pecho, espalda, hombros y brazos con pesos pesados.",
    "tiempo": "65–80 min",
    "cardio": "25–30 min de caminata inclinada después de las pesas.",
+   "calentamiento": "torso",
    "bloques": [
     {
      "id": "d1-b1",
@@ -156,6 +157,7 @@
    "desc": "Parte delantera del muslo, isquios, gemelos y abdomen.",
    "tiempo": "60–75 min",
    "cardio": "opcional y suave, 15–20 min sin mucha inclinación.",
+   "calentamiento": "pierna",
    "bloques": [
     {
      "id": "d2-b1",
@@ -270,6 +272,7 @@
    "desc": "Pecho, hombros y tríceps.",
    "tiempo": "60–70 min",
    "cardio": "25–30 min de caminata inclinada después de las pesas.",
+   "calentamiento": "torso",
    "bloques": [
     {
      "id": "d3-b1",
@@ -366,6 +369,7 @@
    "desc": "Espalda, parte trasera del hombro y bíceps.",
    "tiempo": "60–70 min",
    "cardio": "25–30 min de caminata inclinada después de las pesas.",
+   "calentamiento": "torso",
    "bloques": [
     {
      "id": "d4-b1",
@@ -484,6 +488,7 @@
    "desc": "Glúteos, parte trasera del muslo, cuádriceps, gemelos y abdomen.",
    "tiempo": "60–75 min",
    "cardio": "opcional y suave. El domingo, caminata libre de 30 min ayuda a recuperar.",
+   "calentamiento": "pierna",
    "bloques": [
     {
      "id": "d5-b1",
