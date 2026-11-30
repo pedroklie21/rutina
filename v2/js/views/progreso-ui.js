@@ -152,8 +152,9 @@ export function detalleHTML({ t, rutina, hoy }) {
  * @param {string} op.version
  * @param {string} op.avatar        HTML del avatar
  * @param {string} op.grupo         HTML de la sección Grupo (H5.1)
+ * @param {boolean} op.migrado      ya trajo sus datos de la v1.2 (H6)
  */
-export function ajustesHTML({ nombreCampo, nombreGoogle, nombre, equipoNo, usuario, esAdmin, version, avatar, grupo = "" }) {
+export function ajustesHTML({ nombreCampo, nombreGoogle, nombre, equipoNo, usuario, esAdmin, version, avatar, grupo = "", migrado = false }) {
   const casillas = EQUIPO_AJUSTES.map((q) => `<label class="eq">
       <input type="checkbox" data-equipo="${esc(q.id)}"${equipoNo.has(q.id) ? "" : " checked"}>
       <span>${esc(q.txt)}</span>
@@ -172,6 +173,13 @@ export function ajustesHTML({ nombreCampo, nombreGoogle, nombre, equipoNo, usuar
       <h3>Equipo de mi gimnasio</h3>
       <p class="small">Desmarca lo que no hay en tu gimnasio: esos ejercicios se ocultan de las alternativas y en Recomendados se ven atenuados. Tu elección habitual nunca se oculta. El peso corporal siempre está disponible.</p>
       <fieldset class="equipos"><legend class="sr">Equipo disponible en tu gimnasio</legend>${casillas}</fieldset>
+    </section>
+    <section class="panel ajuste">
+      <h3>Datos de la v1.2</h3>
+      <p class="small">${migrado
+        ? "Ya trajiste tus datos. Si seguiste anotando en la v1.2, puedes traer lo nuevo: no se duplica nada."
+        : "Trae tus registros y elecciones de la v1.2 (de este teléfono, de la hoja del grupo o de un respaldo). La v1.2 no cambia."}</p>
+      <div class="btns col"><button class="btn grande" type="button" data-accion="abrir-migracion">Traer mis datos de la v1.2</button></div>
     </section>
     <section class="panel ajuste">
       <h3>Cuenta</h3>

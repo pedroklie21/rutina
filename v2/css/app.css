@@ -367,6 +367,49 @@ h3.sect{font-family:var(--f-mono);font-size:11.5px;font-weight:500;letter-spacin
 .clave p{margin:0 0 8px;max-width:68ch}
 .clave ul,.clave ol{margin:0;padding-left:20px;display:grid;gap:6px;max-width:68ch}
 .tabla-claves th[scope="row"]{white-space:normal}
+/* ---------- Migración de la v1.2 (H6) ---------- */
+/* Aviso discreto en la pantalla de los días */
+.aviso-v1{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:6px 6px 6px 12px;border:1px dashed var(--line);border-radius:8px;
+  background:var(--sunk);font-size:13.5px;color:var(--muted)}
+.aviso-v1 > span{flex:1 1 auto;min-width:0}
+.aviso-v1 .btn{min-height:40px;padding-inline:12px}
+.cerrar-x{all:unset;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:6px;font-size:20px;line-height:1;
+  color:var(--muted);cursor:pointer;flex:none}
+.cerrar-x:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media (hover:hover){.cerrar-x:hover{color:var(--ink);background:var(--surface)}}
+/* Pantalla "Traer mis datos de la v1.2" */
+.mig-cab{margin:-6px 0 4px -8px}
+.mig h3:focus{outline:none}
+.mig-fuentes{display:grid;gap:6px;margin-top:6px}
+.mig-fuente{all:unset;box-sizing:border-box;display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:center;width:100%;
+  min-height:56px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--surface);color:var(--plate-a)}
+.mig-fuente .body{display:grid;gap:1px;min-width:0;color:var(--ink)}
+.mig-fuente .name{font-weight:600}
+.mig-fuente .small{overflow-wrap:anywhere}
+.mig-fuente[aria-checked="true"]{border-color:var(--ink)}
+.mig-fuente[aria-checked="true"] .radio{background:currentColor;box-shadow:inset 0 0 0 4px var(--surface)}
+.mig-fuente:disabled{cursor:default;opacity:.55}
+.mig-fuente:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (hover:hover){.mig-fuente:not(:disabled):hover{background:var(--sunk)}}
+.mig-sub{display:grid;gap:8px;margin-top:10px;padding:10px 12px;border-left:3px solid var(--line)}
+.mig-sub .btn{justify-self:start;min-height:44px}
+.mig-campo{display:grid;gap:4px}
+.mig-campo .field{width:100%;box-sizing:border-box}
+.mig-otra summary,.mig-norec summary{cursor:pointer;font-size:14px;padding:8px 0;color:var(--ink)}
+.mig-otra[open]{display:grid;gap:8px}
+.mig-nombres{border:0;padding:0;margin:0;display:grid;gap:6px}
+.mig-nombres legend{font-weight:600;margin-bottom:6px}
+.mig-nombres .eq:has(input:not(:checked)){color:var(--ink);background:var(--surface);text-decoration:none}
+.mig-nombres .eq:has(input:checked){border-color:var(--ink)}
+.mig-previa{margin-top:12px}
+.mig-conteos{list-style:none;padding:0;margin:6px 0 10px;display:grid;gap:4px}
+.mig-conteos li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line)}
+.mig-conteos b{font-family:var(--f-display);font-size:22px;text-align:right;color:var(--ink)}
+.mig-conteos li.ok b{color:var(--plate-a)}
+.mig-conteos li.warn b{color:var(--plate-d)}
+.mig-norec ul{margin:4px 0 8px;padding-left:18px;font-size:13px;color:var(--muted);display:grid;gap:2px}
+.mig-prog{font-family:var(--f-display);font-size:24px;margin:10px 0 4px}
+
 @media (max-width:520px){
   /* La tabla se apila: una tarjeta por fila, con el nombre de cada columna */
   .tabla-claves thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}

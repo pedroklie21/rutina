@@ -26,9 +26,12 @@ import {
   tipoDe, leerNumero, limpiarSeries, seriesValidas, serieCompleta, idRegistro, vezPasada, fechaCorta, textoSeries
 } from "../registro.js";
 import { registroHTML, sesionHTML, estadoSync } from "./registro-ui.js";
+import { crearMigracion } from "./migracion-ui.js";
+import { leerV1, hayRegistrosV1 } from "../migracion.js";
 
 const CLAVE_PESTANA = "gymbrosio-pestana";
 const CLAVE_PROGRESO = "gymbrosio-progreso"; // "yo", "grupo" o "ajustes"
+const CLAVE_AVISO_V1 = "gymbrosio-aviso-v1";  // true = se cerró el aviso de la v1.2 (H6)
 
 // Pestañas fijas después de los días. Los ids empiezan con ":" para que nunca
 // choquen con el id de un día (los ids de la rutina son slugs).
@@ -122,6 +125,23 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   let borradorNombre = null;  // lo tecleado en Ajustes sin guardar (null = nada)
   let equipoNo = new Set();   // usuarios/{uid}.equipoNoDisponible (F-22)
   let pintado = false;        // ya se pintó la rutina por primera vez
+
+  // Migración de la v1.2 (H6). Las claves rutina-* solo se leen.
+  const hayV1 = hayRegistrosV1(leerV1().log); // este teléfono tiene registros de la v1.2
+  let migracionV1 = null;     // usuarios/{uid}.migracionV1 existe (null = aún no se sabe)
+  let avisoV1Cerrado = almacen.leer(CLAVE_AVISO_V1) === true;
+  let migrando = false;       // Ajustes muestra la pantalla "Traer mis datos de la v1.2"
+  const mig = crearMigracion({
+    usuario,
+    contenido: () => contenido,
+    grupoEfectivo: () => grupoEfectivo(),
+    repintar: () => { if (pintado && activo && pestana === P_PROGRESO && migrando) repintarPanel(); },
+    alCerrar: () => {
+      migrando = false;
+      repintarPanel();
+      vista.querySelector('[data-accion="abrir-migracion"]')?.focus({ preventScroll: true });
+    }
+  });
 
   // Grupo (H5.1). `grupoId` (arriba) es el del perfil; `grupo` es el grupo
   // leído y solo se llena si la persona está en su lista de miembros.
@@ -512,9 +532,20 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         ${dia.desc ? `<p>${esc(dia.desc)}</p>` : ""}
         ${dia.tiempo ? `<p class="small">≈ ${esc(dia.tiempo)}</p>` : ""}
       </section>
+      ${avisoV1HTML()}
       ${sesionHTML({ fecha: fecha(), hoy: hoyStr(), sync: syncActual() })}
       <div class="slots">${lista.length ? lista.map(tarjetaHTML).join("") : `<p class="small">Este día no tiene ejercicios.</p>`}</div>
       ${dia.cardio ? `<div class="cardio"><b>Cardio:</b> ${esc(dia.cardio)}</div>` : ""}`;
+  }
+
+  /** Aviso discreto (H6): registros de la v1.2 en este teléfono que aún no se trajeron. */
+  function avisoV1HTML() {
+    if (!hayV1 || migracionV1 !== false || avisoV1Cerrado) return "";
+    return `<div class="aviso-v1" role="note">
+        <span>Tienes registros de la v1.2 en este teléfono</span>
+        <button class="btn" type="button" data-accion="ir-migracion">Traer</button>
+        <button class="cerrar-x" type="button" data-accion="cerrar-aviso-v1" aria-label="Cerrar aviso">×</button>
+      </div>`;
   }
 
   // ---------- Pestañas fijas: Progreso, Por músculo y Claves ----------
@@ -576,10 +607,12 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const vg = conGrupo();
     const v = vistaProgreso === "grupo" && !vg ? "yo" : vistaProgreso;
     let cuerpo;
-    if (v === "ajustes") {
+    if (v === "ajustes" && migrando) {
+      cuerpo = mig.html();
+    } else if (v === "ajustes") {
       cuerpo = ajustesHTML({
         nombreCampo: borradorNombre ?? nombreVisible ?? "", nombreGoogle, nombre: nombre(), equipoNo,
-        usuario, esAdmin, version: VERSION, avatar: avatarHTML(), grupo: grupoAjustes()
+        usuario, esAdmin, version: VERSION, avatar: avatarHTML(), grupo: grupoAjustes(), migrado: migracionV1 === true
       });
     } else if (v === "grupo") {
       cuerpo = grupoVistaHTML();
@@ -1318,9 +1351,31 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
 
   function elegirVistaProgreso(v) {
     if (v === vistaProgreso) return;
+    if (mig.ocupado()) return aviso("Espera a que termine de traer tus datos.");
+    migrando = false;
     vistaProgreso = v;
     almacen.guardar(CLAVE_PROGRESO, v);
     repintarPanel();
+  }
+
+  /** Abre "Traer mis datos de la v1.2" en Progreso → Ajustes (desde Ajustes o desde el aviso). */
+  function abrirMigracion(fuente = null) {
+    migrando = true;
+    vistaProgreso = "ajustes";
+    almacen.guardar(CLAVE_PROGRESO, "ajustes");
+    mig.abrir(fuente);
+    if (pestana !== P_PROGRESO) elegirPestana(P_PROGRESO);
+    else repintarPanel();
+    const t = vista.querySelector("#mig-t");
+    t?.scrollIntoView({ block: "nearest" });
+    t?.focus({ preventScroll: true });
+  }
+
+  function cerrarAvisoV1() {
+    avisoV1Cerrado = true;
+    almacen.guardar(CLAVE_AVISO_V1, true);
+    repintarPanel();
+    vista.querySelector('.tab[aria-selected="true"]')?.focus({ preventScroll: true });
   }
 
   function cambiarFecha(valor) {
@@ -1397,6 +1452,10 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (d.accion === "compartir-grupo") compartirLink();
     else if (d.accion === "salir-grupo") salirMiGrupo();
     else if (d.accion === "reintentar") cargar();
+    else if (d.accion === "abrir-migracion") abrirMigracion();
+    else if (d.accion === "ir-migracion") abrirMigracion(hayV1 ? "telefono" : null);
+    else if (d.accion === "cerrar-aviso-v1") cerrarAvisoV1();
+    else if (d.accion?.startsWith("mig-")) mig.clic(t);
   }
   vista.addEventListener("click", alClic, senal);
 
@@ -1406,6 +1465,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (ev.target.id === "nombre-visible") borradorNombre = ev.target.value;
     else if (ev.target.id === "grupo-nuevo") borradorGrupoNuevo = ev.target.value;
     else if (ev.target.id === "grupo-nombre") borradorGrupoNombre = ev.target.value;
+    else if (ev.target.id?.startsWith("mig-")) mig.entrada(ev.target);
   }, senal);
 
   vista.addEventListener("change", (ev) => {
@@ -1413,6 +1473,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (t.id === "fecha-sesion") cambiarFecha(t.value);
     else if (t.id === "comparar") { compararId = t.value || null; repintarPanel(); }
     else if (t.dataset?.equipo) fijarEquipo(t.dataset.equipo, t.checked);
+    else if (t.id === "mig-archivo" || t.name === "mig-nombre") mig.cambio(t);
     else if (t.dataset?.campo) {
       const b = bloques.get(t.dataset.reg)?.b;
       if (b) guardarYa(idDe(b));
@@ -1465,7 +1526,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   }, senal);
   addEventListener("pagehide", guardarTodo, senal);
   addEventListener("online", pintarSync, senal);
-  addEventListener("online", () => { arrancarDatosGrupo(); revisarInvitacion(); }, senal);
+  addEventListener("online", () => { arrancarDatosGrupo(); revisarInvitacion(); if (migrando) mig.reintentar(); }, senal);
   addEventListener("offline", pintarSync, senal);
 
   // ---------- Carga ----------
@@ -1547,10 +1608,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
           const mismo = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
           pararPerfil = escucharPerfil(usuario.uid, (pf) => {
             const igual = mismo(pf.favoritos, favoritos) && mismo(pf.equipoNoDisponible, equipoNo) &&
-              pf.nombreVisible === nombreVisible && pf.grupoId === grupoId;
+              pf.nombreVisible === nombreVisible && pf.grupoId === grupoId && pf.migracionV1 === migracionV1;
             favoritos = pf.favoritos;
             equipoNo = pf.equipoNoDisponible;
             nombreVisible = pf.nombreVisible;
+            migracionV1 = pf.migracionV1;
             // El grupo pudo cambiar en otro teléfono (H5.1).
             if (pf.grupoId !== grupoId) { grupoId = pf.grupoId; escucharMiGrupo(grupoId); }
             perfilConfirmado = pf.confirmado;
