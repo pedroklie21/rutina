@@ -24,6 +24,11 @@ if ("serviceWorker" in navigator) {
   });
 }
 
+// Con sesión iniciada, el enlace a la v1.2 está en Progreso → Ajustes: se
+// quita del pie para no duplicarlo (en la pantalla de entrar sigue).
+const pieV1 = document.getElementById("pie-v1");
+const enlaceV1EnPie = (si) => { if (pieV1) pieV1.hidden = !si; };
+
 function mostrar(html) {
   vista.innerHTML = html;
   vista.removeAttribute("aria-busy");
@@ -72,6 +77,7 @@ function vistaNavegadorInterno({ app, so }) {
 
 // ---------- Pantalla de entrar ----------
 function vistaEntrar(auth, error = "") {
+  enlaceV1EnPie(true);
   mostrar(`
     <section class="panel entrar">
       <h2>Entra con tu cuenta</h2>
@@ -101,6 +107,7 @@ let turno = 0; // evita montar la vista si la sesión cambió mientras cargaba
 
 async function vistaPrincipal(auth, usuario) {
   const miTurno = ++turno;
+  enlaceV1EnPie(false);
   let montarRutina;
   try {
     ({ montarRutina } = await import("./views/rutina.js"));

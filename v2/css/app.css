@@ -279,6 +279,104 @@ dialog.ficha::backdrop{background:rgba(0,0,0,.45)}
 .cuenta .btn{min-height:44px;padding-inline:10px}
 .foot a{color:var(--muted)}
 
+/* ---------- H5: pestañas fijas, Progreso, Por músculo, Claves y Ajustes ---------- */
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.tab.fija{font-size:16px}
+.pfija{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+.mono{font-family:var(--f-mono)}
+
+/* Progreso: cabecera con el selector Yo / Ajustes */
+.prog-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface)}
+.segb{font-family:var(--f-display);font-weight:700;font-size:16px;text-transform:uppercase;letter-spacing:.02em;border:0;background:transparent;
+  color:var(--muted);border-radius:999px;padding:6px 16px;min-height:40px;cursor:pointer}
+.segb[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.stat b{display:block;font-family:var(--f-display);font-size:32px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.stat b small{font-size:18px;color:var(--muted);font-weight:700}
+.stat span{display:block;margin-top:4px;font-size:12.5px;line-height:1.3;color:var(--muted)}
+h3.sect{font-family:var(--f-mono);font-size:11.5px;font-weight:500;letter-spacing:.1em;color:var(--muted);margin:6px 0 -4px}
+.pfija .chips{margin:0}
+.chips .chip{padding:4px 10px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.xgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.xcard{all:unset;box-sizing:border-box;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+  display:grid;gap:6px;cursor:pointer;min-width:0}
+.xcard:hover{border-color:var(--muted)}
+.xcard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.xtop{display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;align-items:start}
+.xtop .plate{width:10px;height:10px;border-width:2.5px;margin-top:6px}
+.xtop > span{display:grid;min-width:0}
+.xname{font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.xsub{font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.xrow{display:flex;justify-content:space-between;align-items:end;gap:10px}
+.xdat{display:grid;min-width:0}
+.xlast{font-family:var(--f-mono);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.trend.up{color:var(--plate-a);font-weight:600} .trend.down{color:var(--accent);font-weight:600}
+.spark{width:110px;height:34px;flex:none;display:block}
+
+/* Detalle de un ejercicio (F-16) */
+.det-met{margin:2px 0 0}
+.grafica{margin:6px 0 0}
+.grafica svg{width:100%;height:auto;display:block}
+.grafica figcaption{margin-top:2px}
+.det-tabla{margin-top:8px;font-size:14px}
+.det-tabla td{padding:8px 6px}
+.det-tabla td.nw{white-space:nowrap}
+.det-tabla .tag{margin-left:4px;white-space:nowrap}
+
+/* Ajustes */
+.ajuste h3{margin-bottom:4px}
+.frow{display:flex;gap:8px;margin-top:10px}
+.field{flex:1 1 auto;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px}
+.field:focus{border-color:var(--ink)}
+.equipos{border:0;padding:0;margin:10px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.eq{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--surface)}
+.eq input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--ink)}
+.eq:has(input:not(:checked)){color:var(--muted);background:var(--sunk);text-decoration:line-through}
+.ajuste .cuenta{margin-top:8px;padding-top:0;border-top:0}
+.ajuste .avatar.mini-av{width:40px;height:40px;font-size:16px}
+.ajuste .cuenta-nombre{font-size:15px;color:var(--ink);display:grid}
+.ajuste .btns{margin-top:12px}
+
+/* Recomendados con equipo no disponible: atenuados, no ocultos */
+.opt-fila.no-disp .opt .name,.opt-fila.no-disp .opt .type{opacity:.55}
+.tag.nd{color:var(--plate-d);border-color:currentColor;justify-self:start;margin-top:2px;display:block;width:fit-content;max-width:100%;border-radius:8px}
+
+/* Por músculo */
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.mcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;align-content:start;min-width:0}
+.mtop{display:grid;grid-template-columns:80px minmax(0,1fr);gap:12px;align-items:center}
+.mmap .map{width:80px;height:auto;display:block}
+.mtop h3{font-size:22px;overflow-wrap:anywhere}
+.mtop .small{margin-top:2px}
+.bar{height:8px;background:var(--sunk);border:1px solid var(--line);border-radius:4px;margin-top:8px;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--plate-d);border-radius:3px}
+.bar.ok i{background:var(--plate-a)}
+.bar u{position:absolute;top:0;bottom:0;border-left:2px solid var(--ink);text-decoration:none}
+.mblq{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.mblq li{display:grid;gap:1px;padding:7px 0;border-top:1px solid var(--line);min-width:0}
+.mb-dia{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}
+.mb-ej{display:flex;gap:8px;align-items:baseline;font-size:14px;font-weight:500;overflow-wrap:anywhere}
+.mb-ej .plate{width:10px;height:10px;border-width:2.5px;flex:none}
+
+/* Claves */
+.claves{display:grid;gap:10px}
+.clave h3{margin-bottom:6px}
+.clave p{margin:0 0 8px;max-width:68ch}
+.clave ul,.clave ol{margin:0;padding-left:20px;display:grid;gap:6px;max-width:68ch}
+.tabla-claves th[scope="row"]{white-space:normal}
+@media (max-width:520px){
+  /* La tabla se apila: una tarjeta por fila, con el nombre de cada columna */
+  .tabla-claves thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .tabla-claves,.tabla-claves tbody,.tabla-claves tr,.tabla-claves th,.tabla-claves td{display:block;width:auto}
+  .tabla-claves tr{border-top:1px solid var(--line);padding:8px 0}
+  .tabla-claves tr:first-child{border-top:0}
+  .tabla-claves th,.tabla-claves td{border:0;padding:2px 0}
+  .tabla-claves td[data-col]:not([data-col=""])::before{content:attr(data-col) ": ";font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+}
+
 /* Aviso flotante (como el de la v1.2), con botón Deshacer */
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;
   background:var(--ink);color:var(--bg);font-size:14px;padding:6px 6px 6px 16px;border-radius:8px;width:max-content;max-width:calc(100% - 32px);z-index:20;
@@ -297,7 +395,7 @@ body.con-aviso .wrap{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))
   .mini{width:64px;height:64px}
 }
 @media (prefers-reduced-motion:no-preference){
-  .btn,.tab,.opt,.radio,.hoy-btn,.opt-radio,.opt-nombre,.fav,.chip-f,.links a{transition:background .15s,border-color .15s,color .15s}
+  .btn,.tab,.opt,.radio,.hoy-btn,.opt-radio,.opt-nombre,.fav,.chip-f,.links a,.segb,.xcard,.eq{transition:background .15s,border-color .15s,color .15s}
   .flecha svg{transition:transform .2s}
   .toast{transition:opacity .2s,transform .2s}
 }

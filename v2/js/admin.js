@@ -29,14 +29,26 @@ async function leerJSON(nombre) {
 }
 
 async function leerSemilla() {
-  const [ejercicios, rutina, musculos] = await Promise.all([
-    leerJSON("ejercicios.json"), leerJSON("rutina.json"), leerJSON("musculos.json")
+  const [ejercicios, rutina, musculos, claves] = await Promise.all([
+    leerJSON("ejercicios.json"), leerJSON("rutina.json"), leerJSON("musculos.json"), leerJSON("claves.json")
   ]);
-  return { ejercicios, rutina, musculos };
+  return { ejercicios, rutina, musculos, claves };
+}
+
+const TIPOS_CLAVES = ["tabla", "lista", "pasos"];
+
+// Firestore no acepta listas dentro de listas: cada fila de una tabla de
+// Claves se sube como {celdas: [...]} (la app lee los dos formatos).
+function clavesParaFirestore(claves) {
+  return {
+    ...claves,
+    secciones: (claves.secciones || []).map((x) =>
+      Array.isArray(x.filas) ? { ...x, filas: x.filas.map((f) => ({ celdas: Array.isArray(f) ? f : f?.celdas || [] })) } : x)
+  };
 }
 
 // Revisa la semilla antes de subirla. Devuelve una lista de problemas (vacía = todo bien).
-function revisarSemilla({ ejercicios, rutina, musculos }) {
+function revisarSemilla({ ejercicios, rutina, musculos, claves }) {
   const problemas = [];
   const lista = ejercicios.ejercicios || [];
   const ids = new Set();
@@ -50,35 +62,50 @@ function revisarSemilla({ ejercicios, rutina, musculos }) {
   for (const d of rutina.dias || []) for (const b of d.bloques || []) for (const o of b.opciones || [])
     if (!ids.has(o)) problemas.push(`El bloque ${b.id} usa "${o}", que no está en la librería`);
   if (!Array.isArray(musculos.musculos) || !Array.isArray(musculos.grupos)) problemas.push("musculos.json no tiene musculos[] y grupos[]");
+  if (!Array.isArray(claves.secciones) || !claves.secciones.length) problemas.push("claves.json no tiene secciones[]");
+  for (const [i, x] of (claves.secciones || []).entries()) {
+    const nombre = x?.id || `#${i + 1}`;
+    if (!x?.id || !x.titulo) problemas.push(`Claves: la sección ${nombre} necesita id y titulo`);
+    if (!TIPOS_CLAVES.includes(x?.tipo)) problemas.push(`Claves: la sección ${nombre} tiene tipo "${x?.tipo}" (debe ser tabla, lista o pasos)`);
+    else if (x.tipo === "tabla" && (!Array.isArray(x.columnas) || !Array.isArray(x.filas) || !x.filas.every(Array.isArray)))
+      problemas.push(`Claves: la tabla ${nombre} necesita columnas[] y filas[[...]]`);
+    else if (x.tipo !== "tabla" && (!Array.isArray(x.items) || !x.items.length)) problemas.push(`Claves: la sección ${nombre} necesita items[]`);
+  }
   return problemas;
 }
 
-function resumenSemilla({ ejercicios, rutina, musculos }) {
+const textoClaves = (c) => `${(c.secciones || []).length} secciones · v${c.version}`;
+
+function resumenSemilla({ ejercicios, rutina, musculos, claves }) {
   const bloques = (rutina.dias || []).reduce((n, d) => n + (d.bloques || []).length, 0);
   return {
     ejercicios: (ejercicios.ejercicios || []).length,
     rutina: `${(rutina.dias || []).length} días · ${bloques} bloques · v${rutina.version}`,
-    musculos: `${musculos.musculos.length} músculos · ${musculos.grupos.length} grupos`
+    musculos: `${(musculos.musculos || []).length} músculos · ${(musculos.grupos || []).length} grupos`,
+    claves: textoClaves(claves)
   };
 }
 
 // ---------- Firestore ----------
 
 async function leerEstadoFirestore(rutinaId) {
-  const [cuenta, rutina, musculos, semilla] = await Promise.all([
+  const [cuenta, rutina, musculos, claves, semilla] = await Promise.all([
     getCountFromServer(collection(db, "ejercicios")),
     getDocFromServer(doc(db, "rutinas", rutinaId)),
     getDocFromServer(doc(db, "config", "musculos")),
+    getDocFromServer(doc(db, "config", "claves")),
     getDocFromServer(doc(db, "config", "semilla"))
   ]);
   const r = rutina.exists() ? rutina.data() : null;
   const m = musculos.exists() ? musculos.data() : null;
+  const c = claves.exists() ? claves.data() : null;
   const s = semilla.exists() ? semilla.data() : null;
   const bloques = r ? (r.dias || []).reduce((n, d) => n + (d.bloques || []).length, 0) : 0;
   return {
     ejercicios: cuenta.data().count,
     rutina: r ? `${(r.dias || []).length} días · ${bloques} bloques · v${r.version}` : "—",
     musculos: m ? `${(m.musculos || []).length} músculos · ${(m.grupos || []).length} grupos` : "—",
+    claves: c ? textoClaves(c) : "—",
     cargadoEn: s && s.cargadoEn ? s.cargadoEn.toDate().toLocaleString("es") : null,
     cargadoPor: s ? s.cargadoPor : null
   };
@@ -86,16 +113,18 @@ async function leerEstadoFirestore(rutinaId) {
 
 // Sube todo en una sola operación (todo o nada). Sobrescribe lo que haya
 // con el mismo id; no borra ejercicios que ya no estén en la semilla.
-async function cargarEnFirestore({ ejercicios, rutina, musculos }, email) {
+async function cargarEnFirestore({ ejercicios, rutina, musculos, claves }, email) {
   const lote = writeBatch(db);
   for (const e of ejercicios.ejercicios) lote.set(doc(db, "ejercicios", e.id), e);
   lote.set(doc(db, "rutinas", rutina.id), rutina);
   lote.set(doc(db, "config", "musculos"), musculos);
+  lote.set(doc(db, "config", "claves"), clavesParaFirestore(claves));
   lote.set(doc(db, "config", "semilla"), {
     ejerciciosVersion: ejercicios.version,
     ejerciciosTotal: ejercicios.ejercicios.length,
     rutinaId: rutina.id,
     rutinaVersion: rutina.version,
+    clavesVersion: claves.version ?? null,
     cargadoEn: serverTimestamp(),
     cargadoPor: email
   });
@@ -177,7 +206,7 @@ async function vistaAdmin(usuario) {
     </section>
     <section class="panel">
       <h3>Cargar en Firestore</h3>
-      <p class="small">Sube la librería, la rutina y los músculos. Sobrescribe lo que haya con el mismo nombre y no borra nada más. Se puede repetir sin duplicar.</p>
+      <p class="small">Sube la librería, la rutina, los músculos y las claves en una sola operación (todo o nada). Sobrescribe lo que haya con el mismo nombre y no borra nada más. Se puede repetir sin duplicar.</p>
       ${problemas.length ? `<ul class="error">${problemas.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
       <div class="btns col">
         <button class="btn primary grande" id="cargar" type="button" ${problemas.length ? "disabled" : ""}>Cargar en Firestore</button>
@@ -199,7 +228,8 @@ async function vistaAdmin(usuario) {
       tabla.innerHTML =
         fila("Ejercicios", resumen.ejercicios, fs.ejercicios) +
         fila("Rutina", resumen.rutina, fs.rutina) +
-        fila("Músculos", resumen.musculos, fs.musculos);
+        fila("Músculos", resumen.musculos, fs.musculos) +
+        fila("Claves", resumen.claves, fs.claves);
       ultima.textContent = fs.cargadoEn ? `Última carga: ${fs.cargadoEn}${fs.cargadoPor ? ` · ${fs.cargadoPor}` : ""}` : "Todavía no se ha cargado nada.";
     } catch (e) {
       tabla.innerHTML = `<tr><td colspan="3" class="error">${esc(mensajeError(e))}</td></tr>`;
@@ -210,7 +240,7 @@ async function vistaAdmin(usuario) {
   const boton = document.getElementById("cargar");
   const estado = document.getElementById("estado");
   boton.onclick = async () => {
-    if (!confirm(`¿Cargar ${resumen.ejercicios} ejercicios, la rutina y los músculos en Firestore?`)) return;
+    if (!confirm(`¿Cargar ${resumen.ejercicios} ejercicios, la rutina, los músculos y las claves en Firestore?`)) return;
     boton.disabled = true;
     estado.className = "small";
     estado.textContent = "Guardando…";
