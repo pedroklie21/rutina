@@ -4,11 +4,13 @@
 import { esc } from "./util.js";
 
 /**
- * @param {string} principal  id del músculo principal (p. ej. "pecho")
+ * @param {string|string[]} principal  id del músculo principal (p. ej. "pecho"),
+ *                              o una lista (p. ej. todos los de un grupo de "Por músculo")
  * @param {string[]} secundarios ids de los músculos secundarios
  * @param {Map<string, {nombre, mapaFrente, mapaEspalda}>} musculos
+ * @param {string} [etiqueta]   nombre para el lector de pantalla (si no, el del músculo)
  */
-export function mapaCorporal(principal, secundarios, musculos) {
+export function mapaCorporal(principal, secundarios, musculos, etiqueta) {
   const pf = new Set(), pb = new Set(), sf = new Set(), sb = new Set();
   const agregar = (id, F, B) => {
     const m = musculos.get(id);
@@ -16,7 +18,7 @@ export function mapaCorporal(principal, secundarios, musculos) {
     (m.mapaFrente || []).forEach((r) => F.add(r));
     (m.mapaEspalda || []).forEach((r) => B.add(r));
   };
-  agregar(principal, pf, pb);
+  [].concat(principal || []).forEach((id) => agregar(id, pf, pb));
   (secundarios || []).forEach((id) => agregar(id, sf, sb));
 
   const color = (id, P, S) => (P.has(id) ? "var(--accent)" : S.has(id) ? "var(--accent-soft)" : "var(--body)");
@@ -45,7 +47,7 @@ export function mapaCorporal(principal, secundarios, musculos) {
     }
     return g;
   };
-  const nombre = musculos.get(principal)?.nombre || principal || "";
+  const nombre = etiqueta || (typeof principal === "string" ? musculos.get(principal)?.nombre || principal : "");
   return `<svg class="map" viewBox="0 0 120 118" role="img" aria-label="Músculo trabajado: ${esc(nombre)}">` +
     figura(30, "f") + figura(90, "b") +
     `<text x="30" y="116" text-anchor="middle" font-size="7" font-family="IBM Plex Mono, monospace" fill="var(--muted)">FRENTE</text>` +

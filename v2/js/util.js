@@ -38,6 +38,31 @@ export const ETIQUETA_EQUIPO = {
 };
 export const etiquetaEquipo = (e) => ETIQUETA_EQUIPO[e] || "Otro";
 
+// Casillas de "Equipo de mi gimnasio" (Ajustes, F-22), con nombres más claros.
+// El peso corporal no está: siempre está disponible.
+export const EQUIPO_AJUSTES = [
+  { id: "maquina_selector", txt: "Máquina de placas" },
+  { id: "maquina_discos", txt: "Máquina de discos" },
+  { id: "polea", txt: "Polea" },
+  { id: "smith", txt: "Smith" },
+  { id: "barra", txt: "Barra" },
+  { id: "barra_z", txt: "Barra Z" },
+  { id: "mancuernas", txt: "Mancuernas" },
+  { id: "kettlebell", txt: "Kettlebell" },
+  { id: "banda", txt: "Banda" },
+  { id: "fitball", txt: "Fitball" },
+  { id: "otro", txt: "Otro" }
+];
+
+/**
+ * ¿El ejercicio se puede hacer con el equipo del gimnasio? `noDisponible` =
+ * Set de valores de `equipo`. Un valor desconocido cuenta como "otro".
+ */
+export function equipoDisponible(e, noDisponible) {
+  if (!e || e.equipo === "peso_corporal" || !noDisponible?.size) return true;
+  return !noDisponible.has(ETIQUETA_EQUIPO[e.equipo] ? e.equipo : "otro");
+}
+
 // Búsquedas de técnica (igual que la v1.2).
 export const yt = (q) => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q + " técnica correcta");
 export const img = (q) => "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(q + " ejercicio");

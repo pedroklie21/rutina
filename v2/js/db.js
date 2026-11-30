@@ -22,6 +22,8 @@ const sinError = (e) => console.warn("Firestore:", e?.code || e);
  */
 export async function guardarPerfil(usuario) {
   const ref = doc(db, "usuarios", usuario.uid);
+  // Solo se copian los datos de Google. nombreVisible, favoritos y
+  // equipoNoDisponible los cambia la persona en la app: aquí no se tocan.
   const base = {
     nombre: usuario.displayName || "",
     email: usuario.email || "",
@@ -54,17 +56,23 @@ export async function guardarPerfil(usuario) {
   return { rutinaId: actual.rutinaId || RUTINA_POR_DEFECTO, grupoId: actual.grupoId || null };
 }
 
-// ---------- Favoritos: campo favoritos de usuarios/{uid} ----------
-// Lista de ejercicioId. Se escribe con arrayUnion/arrayRemove (sin pisar el
-// resto del perfil) y se escucha para verlo igual en todos los teléfonos.
+// ---------- Perfil en vivo: usuarios/{uid} ----------
+// Una sola escucha del perfil para lo que la persona cambia en la app:
+//  - favoritos (H4.1): lista de ejercicioId
+//  - nombreVisible (H5): el nombre que se muestra; si no hay, el de Google
+//  - equipoNoDisponible (H5, F-22): valores de `equipo` que no hay en su gimnasio
+// Las listas se escriben con arrayUnion/arrayRemove y el resto con merge,
+// sin pisar los demás campos del perfil.
 
-/** Llama a fn(Set de ejercicioId) al inicio y cada vez que cambian. */
-export function escucharFavoritos(uid, fn, alFallar) {
+/** Llama a fn({favoritos: Set, nombreVisible, equipoNoDisponible: Set}) al inicio y con cada cambio. */
+export function escucharPerfil(uid, fn, alFallar) {
+  const lista = (v) => new Set(Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
   return onSnapshot(
     doc(db, "usuarios", uid),
     (s) => {
-      const lista = s.exists() ? s.data().favoritos : null;
-      fn(new Set(Array.isArray(lista) ? lista : []));
+      const d = s.exists() ? s.data() : {};
+      const nv = typeof d.nombreVisible === "string" ? d.nombreVisible.trim() : "";
+      fn({ favoritos: lista(d.favoritos), nombreVisible: nv || null, equipoNoDisponible: lista(d.equipoNoDisponible) });
     },
     (e) => { sinError(e); alFallar?.(e); }
   );
@@ -76,7 +84,19 @@ export function marcarFavorito(uid, ejercicioId, si) {
   return setDoc(ref, { favoritos: si ? arrayUnion(ejercicioId) : arrayRemove(ejercicioId) }, { merge: true }).catch(sinError);
 }
 
-// ---------- Contenido: rutina, librería y músculos ----------
+/** Guarda el nombre visible. Vacío = se borra y vuelve a usarse el nombre de Google. */
+export function guardarNombreVisible(uid, nombre) {
+  const ref = doc(db, "usuarios", uid);
+  return setDoc(ref, { nombreVisible: nombre ? nombre : deleteField() }, { merge: true }).catch(sinError);
+}
+
+/** Marca un tipo de equipo como no disponible (no = true) o disponible otra vez. */
+export function marcarEquipo(uid, equipo, no) {
+  const ref = doc(db, "usuarios", uid);
+  return setDoc(ref, { equipoNoDisponible: no ? arrayUnion(equipo) : arrayRemove(equipo) }, { merge: true }).catch(sinError);
+}
+
+// ---------- Contenido: rutina, librería, músculos y claves ----------
 
 async function leerDoc(ref, { servidor = false } = {}) {
   if (servidor) return getDocFromServer(ref);
@@ -97,13 +117,15 @@ async function leerColeccion(ref, { servidor = false } = {}) {
 }
 
 async function leerTodo(rutinaId, op) {
-  const [r, ej, mu] = await Promise.all([
+  const [r, ej, mu, cl] = await Promise.all([
     leerDoc(doc(db, "rutinas", rutinaId), op),
     leerColeccion(collection(db, "ejercicios"), op),
     leerDoc(doc(db, "config", "musculos"), op).catch((e) => {
       if (e?.code === "permission-denied") throw e;
       return null; // sin mapa muscular la vista sigue funcionando
-    })
+    }),
+    // Claves (H5): si no está cargada todavía, la pestaña lo avisa.
+    leerDoc(doc(db, "config", "claves"), op).catch((e) => { sinError(e); return null; })
   ]);
   const ejercicios = new Map();
   ej.forEach((d) => ejercicios.set(d.id, { id: d.id, ...d.data() }));
@@ -115,6 +137,8 @@ async function leerTodo(rutinaId, op) {
     rutina: r.exists() ? { id: r.id, ...r.data() } : null,
     ejercicios,
     musculos,
+    grupos: Array.isArray(dm?.grupos) ? dm.grupos : [],
+    claves: cl && cl.exists() ? cl.data() : null,
     desdeCache: !!(r.metadata?.fromCache || ej.metadata?.fromCache)
   };
 }
@@ -123,7 +147,7 @@ const CLAVE_SEMILLA = "gymbrosio-semilla";
 const sello = (s) => (s && s.exists() ? s.data()?.cargadoEn?.toMillis?.() ?? null : null);
 
 /**
- * Lee la rutina, la librería y los músculos. Usa la caché del teléfono si
+ * Lee la rutina, la librería, los músculos y las claves. Usa la caché del teléfono si
  * ya los tiene (abre rápido y sin señal). En segundo plano revisa
  * config/semilla: si el admin cargó datos nuevos, los vuelve a leer del
  * servidor y llama a `alActualizar(contenido)`.
