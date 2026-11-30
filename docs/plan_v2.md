@@ -41,7 +41,8 @@ v2/
   css/app.css
   js/firebase-config.js   ← config pública del proyecto Firebase
   js/app.js               ← arranque y navegación
-  js/auth.js  js/db.js  js/views/*.js  js/migracion.js
+  js/auth.js  js/db.js  js/views/*.js
+  js/migracion.js         ← migración v1.2 → v2 (H6; lee data/migracion_v1.json)
   data/ejercicios.json    ← librería semilla (ver `total` en el archivo)
   data/rutina.json        ← rutina de 5 días (30 bloques)
   data/musculos.json      ← músculos y grupos de "Por músculo"
@@ -61,13 +62,13 @@ CLAUDE.md                 ← instrucciones para Claude Code
 |---|---|---|
 | `ejercicios` | `{ejercicioId}` (slug, p. ej. `press-pecho-maquina`) | ver sección 5 |
 | `rutinas` | `{rutinaId}` (p. ej. `rutina-5-dias`) | `nombre`, `dias[]` → `{id, corto, nombre, desc, tiempo, cardio, bloques[]}`; `semanaTipo` (7 valores, lunes a domingo: `diaId` o `null` = descanso); bloque → `{id, nombre, grupo, secundarios[], series, repsMin, repsMax, descanso, nota, opciones:[ejercicioId]}` |
-| `usuarios` | `{uid}` | `nombre`, `email`, `foto`, `grupoId` (H5.1: el grupo actual, uno solo por persona; `null` = sin grupo), `rutinaId`, `fechaInicio`, `creado`, `nombreV1` (nombre que usaba en la hoja), `favoritos` (H4.1: lista de `ejercicioId`; se escribe con `arrayUnion`/`arrayRemove` sin tocar el resto del perfil; las reglas no cambiaron), `nombreVisible` (H5: nombre que se muestra en la app; si falta, se usa el de Google. `nombre` sigue siendo la copia del nombre de Google que hace la app al entrar, que nunca toca `nombreVisible`), `equipoNoDisponible` (H5, F-22: lista de valores de `equipo` que no hay en su gimnasio; vacía o ausente = todo disponible; se escribe con `arrayUnion`/`arrayRemove`). La app escucha el perfil propio con una sola escucha (favoritos, nombre visible, equipo y, desde H5.1, `grupoId`) |
+| `usuarios` | `{uid}` | `nombre`, `email`, `foto`, `grupoId` (H5.1: el grupo actual, uno solo por persona; `null` = sin grupo), `rutinaId`, `fechaInicio`, `creado`, `nombreV1` (nombre que usaba en la hoja), `favoritos` (H4.1: lista de `ejercicioId`; se escribe con `arrayUnion`/`arrayRemove` sin tocar el resto del perfil; las reglas no cambiaron), `nombreVisible` (H5: nombre que se muestra en la app; si falta, se usa el de Google. `nombre` sigue siendo la copia del nombre de Google que hace la app al entrar, que nunca toca `nombreVisible`), `equipoNoDisponible` (H5, F-22: lista de valores de `equipo` que no hay en su gimnasio; vacía o ausente = todo disponible; se escribe con `arrayUnion`/`arrayRemove`), `migracionV1` (H6: `{fecha, origen, registros, elecciones}` de la última vez que trajo datos de la v1.2; la app solo mira si existe). La app escucha el perfil propio con una sola escucha (favoritos, nombre visible, equipo y, desde H5.1, `grupoId`) |
 | `usuarios/{uid}/elecciones` | `{rutinaId}` | mapa plano `bloqueId → ejercicioId` con la **elección habitual** (corrige B-02: va en la cuenta, no en el teléfono, y no usa números de posición). Puede ser cualquier ejercicio activo de la librería, aunque no esté en `bloque.opciones` (H4). Si un bloque no tiene elección, se usa su primera opción. Campo aparte `soloHoy: {fecha, mapa: {bloqueId → ejercicioId}}` (H4): cambios de un solo día; se ignora si `fecha` no es la de la sesión y se escribe completo (`mergeFields`). El código lo separa del mapa y nunca lo trata como un bloque |
 | `config` | `musculos` | músculos (nombre, grupo, regiones del mapa) y grupos de "Por músculo" (de `musculos.json`) |
 | `config` | `claves` | contenido de la pestaña Claves (de `claves.json`, H5): `secciones[]` con `id`, `titulo`, `intro`, `tipo` (`tabla` / `lista` / `pasos`) y `columnas` + `filas` o `items`. Firestore no admite listas dentro de listas: `admin.html` sube cada fila como `{celdas: [...]}` |
 | `config` | `semilla` | registro de la última carga desde `admin.html`: versiones (desde H5 también `clavesVersion`), total de ejercicios, `cargadoEn`, `cargadoPor` |
 | `grupos` | `{grupoId}` aleatorio (id automático de Firestore) | `nombre` (texto de 1–40 caracteres), `creadoPor`, `miembros[]` (lista de `uid`), `creado` (H5.1). No se borran: si salen todos, queda con `miembros` vacío |
-| `registros` | `{uid}_{fecha}_{bloqueId}` (H4: un documento por persona + fecha + bloque) | `uid`, `grupoId` (H5.1: el grupo actual de la persona o `null`; al crear un grupo, unirse o salir se reescribe en **todos** sus registros, en lotes de hasta 400 escrituras, y cada registro nuevo o editado lleva el `grupoId` del perfil), `fecha` (`AAAA-MM-DD`), `rutinaId`, `diaId`, `bloqueId`, `ejercicioId` (el ejercicio hecho de verdad), `soloHoy` (bool), `series` según `tipoRegistro` (`[{kg, reps}]` para peso, lastrado y asistido; `[{reps}]` para peso corporal; `[{seg}]` para tiempo; las vacías van con `null`), `actualizado`, `origen` (`v2` / `v1-telefono` / `v1-hoja` / `v1-respaldo`), `v1Id`. Si se borran todas las series, se borra el documento |
+| `registros` | `{uid}_{fecha}_{bloqueId}` (H4: un documento por persona + fecha + bloque) | `uid`, `grupoId` (H5.1: el grupo actual de la persona o `null`; al crear un grupo, unirse o salir se reescribe en **todos** sus registros, en lotes de hasta 400 escrituras, y cada registro nuevo o editado lleva el `grupoId` del perfil), `fecha` (`AAAA-MM-DD`), `rutinaId`, `diaId`, `bloqueId`, `ejercicioId` (el ejercicio hecho de verdad), `soloHoy` (bool), `series` según `tipoRegistro` (`[{kg, reps}]` para peso, lastrado y asistido; `[{reps}]` para peso corporal; `[{seg}]` para tiempo; las vacías van con `null`), `actualizado`, `origen` (`v2` / `v1-telefono` / `v1-hoja` / `v1-respaldo`), `v1Id` y `v1Actualizado` (H6, solo en los migrados: `id` y `updated` de la entrada de la v1.2). Si se editan en la v2 pasan a `origen: "v2"`. Si se borran todas las series, se borra el documento |
 
 **Reglas de seguridad** (`firestore.rules`, escritas en H2 y probadas con el emulador):
 - `ejercicios`, `rutinas` y `config`: lectura para cualquier usuario con sesión; escritura solo el admin (`pedroklie21@gmail.com`, con correo verificado).
@@ -158,15 +159,25 @@ Los botones de YouTube y Google se generan con el nombre, como hoy. No se guarda
 - **Qué ejercicio muestra la tarjeta (H4):** el del registro de esa fecha (si ya hay), si no el "solo hoy" de esa fecha, si no la habitual, si no la primera opción.
 
 ## 7. Migración sin perder datos
-Tres fuentes, de la más completa a la de respaldo. Se combinan por `v1Id`, así que importar dos veces no duplica nada:
-1. **Este teléfono:** la v2 lee las claves de la v1.2 (`rutina-log`, `rutina-choices`, `rutina-profile`, `rutina-group`) y ofrece "Importar mis datos de la v1.2". **Nunca las borra ni las modifica.**
-2. **Hoja del grupo:** la persona elige su nombre de la v1.2 ("¿Cuál de estos eres?") y se importan sus filas. Sirve si usó otro navegador u otro teléfono.
-3. **Respaldo .json:** importación manual.
+**Regla de oro:** la v2 solo **lee** las claves de la v1.2 (`rutina-log`, `rutina-choices`, `rutina-profile`, `rutina-group`). Nunca las escribe ni las borra (probado en H6: las claves `rutina-*` quedan idénticas antes y después, también tras recargar).
 
-Traducción v1 → v2: una tabla fija (`js/migracion.js`) convierte `día + posición + nombre de opción` en `bloqueId + ejercicioId`. Las elecciones de la v1 (por número de posición) se convierten igual.
+**Tres fuentes** (H6, se elige una por vez en Progreso → Ajustes → "Traer mis datos de la v1.2"):
+1. **Este teléfono:** `rutina-log` (entradas `{id, date, day, slot, opt, sets:[{w, r}], updated}`) y `rutina-choices`.
+2. **Hoja del grupo:** `GET` a la URL de Apps Script con `?group={código}` (como `fetchGroup()` de la v1.2). URL y código salen de `rutina-group` o se pegan a mano; también se acepta el link de invitación de la v1.2 (`?g=…&c=…`). La persona elige su nombre ("¿Cuál de estos eres?", con el número de registros); si las filas de un nombre tienen el `usuario_id` de `rutina-profile.uid`, ese nombre sale marcado. La hoja no tiene elecciones.
+3. **Respaldo .json** de la v1.2 (`{app: "rutina-5-dias", profile, choices, log}`).
+
+**Traducción** (`v2/js/migracion.js`, lógica pura; la tabla es `v2/data/migracion_v1.json`, que se descarga como archivo y no está en Firestore): `dias["{day}-{slot}"].bloque` → `bloqueId`; `opciones["{nombre de opción}"]` → `ejercicioId` ("Press de banca con mancuernas" del día 1 y "Press plano con mancuernas" del día 3 van a `press-banca-mancuernas`); `diaId` = el día de la rutina que contiene el bloque. Cada entrada con al menos una serie con reps > 0 se convierte en `registros/{uid}_{fecha}_{bloqueId}` con `uid`, `fecha`, `rutinaId` (`rutina-5-dias`, la rutina de la tabla), `diaId`, `bloqueId`, `ejercicioId`, `soloHoy: false`, `series` (solo las hechas, `[{kg: w, reps: r}]`, `w` vacío = 0, máximo 20), `grupoId` (el grupo confirmado o `null`), `origen` (`v1-telefono`, `v1-hoja` o `v1-respaldo`), `v1Id`, `v1Actualizado` y `actualizado`. Las entradas vacías se ignoran; las que no se pueden traducir se cuentan y se listan como "no reconocidas". Si dos entradas caen en el mismo id, gana la más nueva.
+
+**Conflictos** (se lee del servidor lo que ya hay): no existe → nuevo; existe con `origen: "v2"` (o sin origen) → **no se pisa** ("ya estaba en la v2"); existe con `origen: "v1-*"` → se reemplaza solo si `v1Actualizado` es más nuevo (si no, "ya traído"). Así importar varias veces, o desde varias fuentes, nunca duplica ni pisa lo anotado en la v2.
+
+**Elecciones:** `rutina-choices` (por índice, con `opcionesPorIndice`) → elección habitual **solo** en los bloques que todavía no tienen elección en la v2. Esos ejercicios también se agregan a favoritos.
+
+**Pantalla:** fuentes disponibles (con número de registros y fechas), vista previa con conteos (nuevos, a actualizar, ya en la v2, ya traídos, no reconocidos con su lista, rango de fechas y elecciones), botón "Traer" con confirmación, escritura en lotes de hasta 400 esperando al servidor ("Guardando… 400/812") y resumen. Al final guarda `usuarios/{uid}.migracionV1 = {fecha, origen, registros, elecciones}`. **Necesita señal** (lee del servidor para comparar); sin señal lo avisa y reintenta al volver la conexión. Las reglas no cambiaron: los migrados cumplen las mismas reglas que los registros normales.
+
+**Aviso al entrar:** si este teléfono tiene registros en `rutina-log` y `usuarios/{uid}.migracionV1` no existe, la pantalla de los días muestra "Tienes registros de la v1.2 en este teléfono · Traer". Se puede cerrar (se recuerda en `gymbrosio-aviso-v1`).
 
 **Antes de migrar, cada uno en la v1.2:** Progreso → Ajustes → "Sincronizar ahora" y "Descargar respaldo".
-**Durante el desarrollo** se sigue entrenando con la v1.2. La importación se repite al final (hito 7) para traer lo más reciente.
+**Durante el desarrollo** se sigue entrenando con la v1.2. La importación se repite al final (hito 7) para traer lo más reciente: lo ya traído no se duplica y lo cambiado en la v1.2 se actualiza.
 
 ## 8. Hitos (cada uno = una sesión de Claude Code + un PR)
 | Hito | Qué | Se considera listo cuando… |
@@ -178,7 +189,7 @@ Traducción v1 → v2: una tabla fija (`js/migracion.js`) convierte `día + posi
 | **H4.1** | Ajuste de la tarjeta abierta: secciones Recomendados / Último hecho / Favoritos / Ver más, favoritos en el perfil (con favorito automático al elegir "Siempre"), vista previa del ejercicio y filtro por equipo. Hechos: **F-25, F-26, F-27 y F-28**. Sin cambios en las reglas | Elegir "Siempre" un ejercicio de "Ver más" y cambiar después a otro deja el primero en "Favoritos" |
 | **H5** | Progreso (Yo / Ajustes), Por músculo, Claves (`config/claves`, cargado desde `admin.html`) y Ajustes (nombre visible, equipo del gimnasio y cuenta). Hechos: **F-16 y F-22**. Sin cambios en las reglas | Cada uno ve su resumen semanal y sus tarjetas en Progreso, y Claves aparece tras volver a cargar los datos |
 | **H5.1** | Grupos: crear e invitar con link (`?grupo=`, invitación pendiente si no hay sesión), vista Grupo con tarjeta semanal por miembro, comparador por ejercicio con orden de turnos y `grupoId` en todos los registros propios al crear, unirse o salir. **Reglas cambiadas** (`grupos`: campos al crear, nombre de 1–40 y `get`/`list` separados; `grupoId` válido en perfiles y registros). Hecho en v2.0.0-alfa.9 | Los 4 ven sus tarjetas en Grupo |
-| **H6** | Migración (teléfono, hoja, .json) | Cada uno ve en la v2 su historial de la v1.2 |
+| **H6** | Migración (teléfono, hoja, .json): pantalla en Ajustes con vista previa y conteos, traducción con `migracion_v1.json`, sin duplicar ni pisar lo anotado en la v2, elecciones solo donde no había (y a favoritos), `usuarios.migracionV1` y aviso en la pantalla de los días. Sin cambios en las reglas. Hecho en v2.0.0-alfa.10 | Cada uno ve en la v2 su historial de la v1.2 |
 | **H7** | Prueba de los 4, migración final, v2 a la raíz y v1.2 a `v1/` | Una semana de uso sin errores graves |
 
 Después de la v2.0: librería ampliada (C-06), miniaturas (F-08), temporizador (F-03), semana del programa y RPE (C-02, C-03), calentamiento (C-01), gráfico de araña (F-17), PWA instalable (T-01).

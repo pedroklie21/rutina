@@ -61,11 +61,12 @@ export async function guardarPerfil(usuario) {
 //  - favoritos (H4.1): lista de ejercicioId
 //  - nombreVisible (H5): el nombre que se muestra; si no hay, el de Google
 //  - equipoNoDisponible (H5, F-22): valores de `equipo` que no hay en su gimnasio
+//  - migracionV1 (H6): si ya trajo sus datos de la v1.2 (solo se mira si existe)
 // Las listas se escriben con arrayUnion/arrayRemove y el resto con merge,
 // sin pisar los demás campos del perfil.
 
 /**
- * Llama a fn({favoritos: Set, nombreVisible, equipoNoDisponible: Set, grupoId, confirmado})
+ * Llama a fn({favoritos: Set, nombreVisible, equipoNoDisponible: Set, grupoId, migracionV1, confirmado})
  * al inicio y con cada cambio. `confirmado` = el dato viene del servidor y no
  * hay escrituras pendientes (H5.1: solo entonces se corrigen los registros).
  */
@@ -80,6 +81,7 @@ export function escucharPerfil(uid, fn, alFallar) {
       fn({
         favoritos: lista(d.favoritos), nombreVisible: nv || null, equipoNoDisponible: lista(d.equipoNoDisponible),
         grupoId: typeof d.grupoId === "string" && d.grupoId ? d.grupoId : null,
+        migracionV1: !!d.migracionV1,
         confirmado: !s.metadata.fromCache && !s.metadata.hasPendingWrites
       });
     },
@@ -333,4 +335,61 @@ export function escucharRegistrosGrupo(grupoId, fn, alFallar) {
     });
     fn(lista);
   }, (e) => { sinError(e); alFallar?.(e); });
+}
+
+// ---------- Migración de la v1.2 (H6) ----------
+// Necesita señal: se lee del SERVIDOR lo que ya hay (para no duplicar ni
+// pisar lo anotado en la v2) y se espera la confirmación de cada lote.
+
+/**
+ * Lo que ya hay en la v2: registros propios (id → {origen, v1Actualizado})
+ * y la elección habitual de la rutina (sin soloHoy). Falla sin señal.
+ */
+export async function leerParaMigrar(uid, rutinaId) {
+  const [rs, el] = await Promise.all([
+    getDocsFromServer(query(collection(db, "registros"), where("uid", "==", uid))),
+    getDocFromServer(doc(db, "usuarios", uid, "elecciones", rutinaId))
+  ]);
+  const existentes = new Map();
+  rs.forEach((d) => { const x = d.data(); existentes.set(d.id, { origen: x.origen || null, v1Actualizado: x.v1Actualizado || 0 }); });
+  const { soloHoy, ...elecciones } = el.exists() ? el.data() : {};
+  return { existentes, elecciones };
+}
+
+/** Lee un documento de rutina (primero la caché). null si no existe. */
+export async function leerRutina(rutinaId) {
+  const s = await leerDoc(doc(db, "rutinas", rutinaId));
+  return s.exists() ? { id: s.id, ...s.data() } : null;
+}
+
+/**
+ * Escribe la migración y espera al servidor:
+ *  1. registros, en lotes de hasta 400 (alAvanzar(hechos, total) tras cada uno);
+ *  2. elecciones (solo bloques sin elección) y esos ejercicios a favoritos;
+ *  3. usuarios/{uid}.migracionV1 = {fecha, origen, registros, elecciones}.
+ * Si un lote falla, lanza el error con `e.hechos` = registros ya guardados.
+ */
+export async function escribirMigracion(uid, { rutinaId, registros, elecciones, origen }, alAvanzar) {
+  const lista = [...registros];
+  let hechos = 0;
+  for (let i = 0; i < lista.length; i += 400) {
+    const lote = writeBatch(db);
+    lista.slice(i, i + 400).forEach(([id, datos]) => lote.set(doc(db, "registros", id), { ...datos, actualizado: serverTimestamp() }));
+    try {
+      await lote.commit();
+    } catch (e) {
+      e.hechos = hechos;
+      throw e;
+    }
+    hechos = Math.min(lista.length, i + 400);
+    alAvanzar?.(hechos, lista.length);
+  }
+  const ids = Object.values(elecciones);
+  if (ids.length) {
+    await setDoc(doc(db, "usuarios", uid, "elecciones", rutinaId), elecciones, { merge: true });
+  }
+  await setDoc(doc(db, "usuarios", uid), {
+    ...(ids.length ? { favoritos: arrayUnion(...new Set(ids)) } : {}),
+    migracionV1: { fecha: serverTimestamp(), origen, registros: lista.length, elecciones: ids.length }
+  }, { merge: true });
 }
