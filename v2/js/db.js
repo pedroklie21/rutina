@@ -4,7 +4,7 @@
 import {
   doc, collection, getDoc, getDocs, getDocFromCache, getDocsFromCache,
   getDocFromServer, getDocsFromServer, setDoc, deleteDoc, onSnapshot, serverTimestamp, deleteField,
-  query, where
+  query, where, arrayUnion, arrayRemove
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 import { db } from "./firebase.js";
 import { almacen } from "./util.js";
@@ -52,6 +52,28 @@ export async function guardarPerfil(usuario) {
   // Las escrituras no se esperan: sin señal quedan en cola y se suben solas.
   if (Object.keys(cambios).length) setDoc(ref, cambios, { merge: true }).catch(sinError);
   return { rutinaId: actual.rutinaId || RUTINA_POR_DEFECTO, grupoId: actual.grupoId || null };
+}
+
+// ---------- Favoritos: campo favoritos de usuarios/{uid} ----------
+// Lista de ejercicioId. Se escribe con arrayUnion/arrayRemove (sin pisar el
+// resto del perfil) y se escucha para verlo igual en todos los teléfonos.
+
+/** Llama a fn(Set de ejercicioId) al inicio y cada vez que cambian. */
+export function escucharFavoritos(uid, fn, alFallar) {
+  return onSnapshot(
+    doc(db, "usuarios", uid),
+    (s) => {
+      const lista = s.exists() ? s.data().favoritos : null;
+      fn(new Set(Array.isArray(lista) ? lista : []));
+    },
+    (e) => { sinError(e); alFallar?.(e); }
+  );
+}
+
+/** Marca (si = true) o desmarca un ejercicio como favorito. No se espera: sin señal queda en cola. */
+export function marcarFavorito(uid, ejercicioId, si) {
+  const ref = doc(db, "usuarios", uid);
+  return setDoc(ref, { favoritos: si ? arrayUnion(ejercicioId) : arrayRemove(ejercicioId) }, { merge: true }).catch(sinError);
 }
 
 // ---------- Contenido: rutina, librería y músculos ----------
