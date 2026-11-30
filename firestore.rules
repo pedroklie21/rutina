@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Reglas de seguridad de Firestore · Rutina 5 Días v2
+// Reglas de seguridad de Firestore · Gymbrosio v2 (última revisión: H5.1)
 // Se pegan en la consola de Firebase: Firestore Database → Reglas → Publicar.
 // Cada vez que este archivo cambie, hay que volver a pegarlo.
 
@@ -67,10 +67,18 @@ service cloud.firestore {
     // El link de invitación lleva el grupoId (aleatorio). Quien lo tiene puede
     // leer el grupo y unirse; nadie puede agregar ni quitar a otra persona.
 
+    // Nombre del grupo: texto de 1 a 40 caracteres (H5.1).
+    function nombreGrupoValido(n) {
+      return n is string && n.size() >= 1 && n.size() <= 40;
+    }
+
     match /grupos/{grupoId} {
       allow read: if conSesion();
 
+      // Crear: uno mismo como creador y único miembro; solo estos campos (H5.1).
       allow create: if conSesion()
+        && request.resource.data.keys().hasOnly(['nombre', 'creadoPor', 'miembros', 'creado'])
+        && nombreGrupoValido(request.resource.data.nombre)
         && request.resource.data.creadoPor == request.auth.uid
         && request.resource.data.miembros == [request.auth.uid];
 
@@ -89,7 +97,8 @@ service cloud.firestore {
             && request.resource.data.miembros.toSet().difference(resource.data.miembros.toSet()).size() == 0)
           ||
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre'])
-            && request.auth.uid in resource.data.miembros)
+            && request.auth.uid in resource.data.miembros
+            && nombreGrupoValido(request.resource.data.nombre))
         );
 
       allow delete: if false;

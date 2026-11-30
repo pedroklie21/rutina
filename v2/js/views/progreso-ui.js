@@ -44,10 +44,11 @@ function grafica(t, hoy) {
     </figure>`;
 }
 
-// ---------- Cabecera y selector Yo / Ajustes ----------
+// ---------- Cabecera y selector Yo / Grupo / Ajustes ----------
 
-export function progresoCabeza(vista) {
-  const opciones = [["yo", "Yo"], ["ajustes", "Ajustes"]];
+/** `conGrupo`: la opción Grupo solo aparece si la persona tiene grupo (H5.1). */
+export function progresoCabeza(vista, conGrupo = false) {
+  const opciones = [["yo", "Yo"], ...(conGrupo ? [["grupo", "Grupo"]] : []), ["ajustes", "Ajustes"]];
   return `<section class="dayhead prog-h">
       <h2>Progreso</h2>
       <div class="seg" role="group" aria-label="Vista de progreso">${opciones.map(([k, txt]) =>
@@ -150,8 +151,9 @@ export function detalleHTML({ t, rutina, hoy }) {
  * @param {boolean} op.esAdmin
  * @param {string} op.version
  * @param {string} op.avatar        HTML del avatar
+ * @param {string} op.grupo         HTML de la sección Grupo (H5.1)
  */
-export function ajustesHTML({ nombreCampo, nombreGoogle, nombre, equipoNo, usuario, esAdmin, version, avatar }) {
+export function ajustesHTML({ nombreCampo, nombreGoogle, nombre, equipoNo, usuario, esAdmin, version, avatar, grupo = "" }) {
   const casillas = EQUIPO_AJUSTES.map((q) => `<label class="eq">
       <input type="checkbox" data-equipo="${esc(q.id)}"${equipoNo.has(q.id) ? "" : " checked"}>
       <span>${esc(q.txt)}</span>
@@ -165,6 +167,7 @@ export function ajustesHTML({ nombreCampo, nombreGoogle, nombre, equipoNo, usuar
         <button class="btn primary" type="button" data-accion="guardar-nombre">Guardar</button>
       </div>
     </section>
+    ${grupo}
     <section class="panel ajuste">
       <h3>Equipo de mi gimnasio</h3>
       <p class="small">Desmarca lo que no hay en tu gimnasio: esos ejercicios se ocultan de las alternativas y en Recomendados se ven atenuados. Tu elección habitual nunca se oculta. El peso corporal siempre está disponible.</p>

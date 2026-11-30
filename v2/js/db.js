@@ -4,7 +4,7 @@
 import {
   doc, collection, getDoc, getDocs, getDocFromCache, getDocsFromCache,
   getDocFromServer, getDocsFromServer, setDoc, deleteDoc, onSnapshot, serverTimestamp, deleteField,
-  query, where, arrayUnion, arrayRemove
+  query, where, arrayUnion, arrayRemove, writeBatch, updateDoc
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 import { db } from "./firebase.js";
 import { almacen } from "./util.js";
@@ -64,15 +64,24 @@ export async function guardarPerfil(usuario) {
 // Las listas se escriben con arrayUnion/arrayRemove y el resto con merge,
 // sin pisar los demás campos del perfil.
 
-/** Llama a fn({favoritos: Set, nombreVisible, equipoNoDisponible: Set}) al inicio y con cada cambio. */
+/**
+ * Llama a fn({favoritos: Set, nombreVisible, equipoNoDisponible: Set, grupoId, confirmado})
+ * al inicio y con cada cambio. `confirmado` = el dato viene del servidor y no
+ * hay escrituras pendientes (H5.1: solo entonces se corrigen los registros).
+ */
 export function escucharPerfil(uid, fn, alFallar) {
   const lista = (v) => new Set(Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
   return onSnapshot(
     doc(db, "usuarios", uid),
+    { includeMetadataChanges: true },
     (s) => {
       const d = s.exists() ? s.data() : {};
       const nv = typeof d.nombreVisible === "string" ? d.nombreVisible.trim() : "";
-      fn({ favoritos: lista(d.favoritos), nombreVisible: nv || null, equipoNoDisponible: lista(d.equipoNoDisponible) });
+      fn({
+        favoritos: lista(d.favoritos), nombreVisible: nv || null, equipoNoDisponible: lista(d.equipoNoDisponible),
+        grupoId: typeof d.grupoId === "string" && d.grupoId ? d.grupoId : null,
+        confirmado: !s.metadata.fromCache && !s.metadata.hasPendingWrites
+      });
     },
     (e) => { sinError(e); alFallar?.(e); }
   );
@@ -226,4 +235,95 @@ export function guardarRegistro(id, datos) {
 
 export function borrarRegistro(id) {
   return deleteDoc(doc(db, "registros", id)).catch(sinError);
+}
+
+// ---------- Grupos (H5.1): grupos/{grupoId} ----------
+// Una persona está en un solo grupo (usuarios/{uid}.grupoId). Las reglas solo
+// dejan agregarse o quitarse a uno mismo de `miembros`. Las escrituras no se
+// esperan: sin señal quedan en cola y Firestore las sube en el mismo orden.
+
+const datosGrupo = (s) => {
+  const d = s.data();
+  return {
+    id: s.id,
+    nombre: typeof d.nombre === "string" ? d.nombre : "",
+    creadoPor: d.creadoPor || null,
+    miembros: Array.isArray(d.miembros) ? d.miembros.filter((x) => typeof x === "string") : []
+  };
+};
+
+/** Llama a fn(grupo | null, {pendientes, desdeCache}). null = no existe. */
+export function escucharGrupo(grupoId, fn, alFallar) {
+  return onSnapshot(doc(db, "grupos", grupoId), { includeMetadataChanges: true }, (s) => {
+    fn(s.exists() ? datosGrupo(s) : null, { pendientes: s.metadata.hasPendingWrites, desdeCache: s.metadata.fromCache });
+  }, (e) => { sinError(e); alFallar?.(e); });
+}
+
+/** Lee un grupo (servidor; sin señal, la caché). null = no existe. Falla si no hay señal ni caché. */
+export async function leerGrupo(grupoId) {
+  const s = await getDoc(doc(db, "grupos", grupoId));
+  return s.exists() ? datosGrupo(s) : null;
+}
+
+/** Crea un grupo con uno mismo como único miembro. Devuelve su id (aleatorio). */
+export function crearGrupo(uid, nombre) {
+  const ref = doc(collection(db, "grupos"));
+  setDoc(ref, { nombre, creadoPor: uid, miembros: [uid], creado: serverTimestamp() }).catch(sinError);
+  setDoc(doc(db, "usuarios", uid), { grupoId: ref.id }, { merge: true }).catch(sinError);
+  return ref.id;
+}
+
+/**
+ * Entra a `nuevo`. Si estaba en `anterior` (y era miembro), primero sale de ahí.
+ */
+export function unirseAGrupo(uid, nuevo, anterior = null) {
+  if (anterior && anterior !== nuevo) {
+    updateDoc(doc(db, "grupos", anterior), { miembros: arrayRemove(uid) }).catch(sinError);
+  }
+  updateDoc(doc(db, "grupos", nuevo), { miembros: arrayUnion(uid) }).catch(sinError);
+  setDoc(doc(db, "usuarios", uid), { grupoId: nuevo }, { merge: true }).catch(sinError);
+}
+
+/** Sale del grupo: se quita de miembros y el perfil queda sin grupo. */
+export function salirDeGrupo(uid, grupoId) {
+  updateDoc(doc(db, "grupos", grupoId), { miembros: arrayRemove(uid) }).catch(sinError);
+  setDoc(doc(db, "usuarios", uid), { grupoId: null }, { merge: true }).catch(sinError);
+}
+
+/** Cambia el nombre del grupo (cualquier miembro). */
+export function renombrarGrupo(grupoId, nombre) {
+  return updateDoc(doc(db, "grupos", grupoId), { nombre }).catch(sinError);
+}
+
+/** Pone `grupoId` (o null) en los registros propios indicados, en lotes de hasta 400 escrituras. */
+export function ponerGrupoEnRegistros(ids, grupoId) {
+  for (let i = 0; i < ids.length; i += 400) {
+    const lote = writeBatch(db);
+    ids.slice(i, i + 400).forEach((id) => lote.update(doc(db, "registros", id), { grupoId }));
+    lote.commit().catch(sinError);
+  }
+}
+
+/** Perfiles de las personas del grupo (where grupoId == …). fn(Map uid → {nombre, nombreVisible, foto}). */
+export function escucharPerfilesGrupo(grupoId, fn, alFallar) {
+  const q = query(collection(db, "usuarios"), where("grupoId", "==", grupoId));
+  return onSnapshot(q, (s) => {
+    const m = new Map();
+    // Solo se toman el nombre y la foto: la vista Grupo no muestra nada más.
+    s.forEach((d) => { const x = d.data(); m.set(d.id, { nombre: x.nombre || "", nombreVisible: x.nombreVisible || "", foto: x.foto || "" }); });
+    fn(m);
+  }, (e) => { sinError(e); alFallar?.(e); });
+}
+
+/** Registros del grupo (where grupoId == …). fn(Array de registros). */
+export function escucharRegistrosGrupo(grupoId, fn, alFallar) {
+  const q = query(collection(db, "registros"), where("grupoId", "==", grupoId));
+  return onSnapshot(q, (s) => {
+    const lista = [];
+    s.forEach((d) => {
+      const x = d.data({ serverTimestamps: "estimate" });
+      lista.push({ ...x, id: d.id, _ms: x.actualizado?.toMillis?.() ?? 0 });
+    });
+    fn(lista);
+  }, (e) => { sinError(e); alFallar?.(e); });
 }
