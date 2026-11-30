@@ -6,7 +6,8 @@ import {
   guardarPerfil, cargarContenido, escucharElecciones, guardarEleccion, guardarSoloHoy,
   escucharRegistros, guardarRegistro, borrarRegistro, escucharPerfil, marcarFavorito,
   guardarNombreVisible, marcarEquipo, escucharGrupo, leerGrupo, crearGrupo, entrarAGrupo, quitarmeDeGrupo,
-  ponerGrupoEnPerfil, renombrarGrupo, ponerGrupoEnRegistros, escucharPerfilesGrupo, escucharRegistrosGrupo
+  ponerGrupoEnPerfil, renombrarGrupo, ponerGrupoEnRegistros, escucharPerfilesGrupo, escucharRegistrosGrupo,
+  guardarFechaInicio
 } from "../db.js";
 import { mapaCorporal } from "../mapa.js";
 import { aviso, ocultar } from "../aviso.js";
@@ -23,15 +24,25 @@ import { confirmar, mensaje, cerrarConfirmar } from "../confirmar.js";
 import { musculosHTML } from "./musculos-ui.js";
 import { clavesHTML } from "./claves-ui.js";
 import {
-  tipoDe, leerNumero, limpiarSeries, seriesValidas, serieCompleta, idRegistro, vezPasada, fechaCorta, textoSeries
+  tipoDe, camposDe, leerNumero, limpiarSeries, seriesValidas, serieCompleta, idRegistro, vezPasada, fechaCorta, textoSeries
 } from "../registro.js";
 import { registroHTML, sesionHTML, estadoSync } from "./registro-ui.js";
 import { crearMigracion } from "./migracion-ui.js";
 import { leerV1, hayRegistrosV1 } from "../migracion.js";
+import {
+  faseDeSesion, esDescarga, idsDescarga, casillasObjetivo, rpeDe, segundosDescanso, kgTrabajo, aproximacion,
+  fechaPropuesta, fechaValida
+} from "../programa.js";
+import {
+  barraProgramaHTML, avisoDescargaHTML, avisoInicioHTML, calentamientoHTML, serieLigeraHTML, ajustesProgramaHTML
+} from "./programa-ui.js";
+import * as descanso from "../descanso.js";
 
 const CLAVE_PESTANA = "gymbrosio-pestana";
 const CLAVE_PROGRESO = "gymbrosio-progreso"; // "yo", "grupo" o "ajustes"
 const CLAVE_AVISO_V1 = "gymbrosio-aviso-v1";  // true = se cerró el aviso de la v1.2 (H6)
+const CLAVE_AUTO = "gymbrosio-descanso-auto"; // H8: iniciar el descanso al completar una serie (sí por defecto)
+const CLAVE_PANTALLA = "gymbrosio-pantalla";  // H8: mantener la pantalla encendida (no por defecto)
 
 // Pestañas fijas después de los días. Los ids empiezan con ":" para que nunca
 // choquen con el id de un día (los ids de la rutina son slugs).
@@ -125,6 +136,14 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   let borradorNombre = null;  // lo tecleado en Ajustes sin guardar (null = nada)
   let equipoNo = new Set();   // usuarios/{uid}.equipoNoDisponible (F-22)
   let pintado = false;        // ya se pintó la rutina por primera vez
+
+  // Programa (H8): semana, fase, descarga, calentamiento y descanso.
+  let fechaInicio = null;     // usuarios/{uid}.fechaInicio (null = sin confirmar: se usa la propuesta)
+  const extras = new Map();   // id del registro → casillas agregadas con "+ serie" (descarga)
+  let barraAbierta = false;   // barra "Semana N · fase" desplegada
+  const calentAbierto = new Set(); // días con el calentamiento desplegado
+  let autoDescanso = almacen.leer(CLAVE_AUTO, true) !== false;
+  let pantalla = almacen.leer(CLAVE_PANTALLA, false) === true;
 
   // Migración de la v1.2 (H6). Las claves rutina-* solo se leen.
   const hayV1 = hayRegistrosV1(leerV1().log); // este teléfono tiene registros de la v1.2
@@ -250,6 +269,26 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
 
   /** Registro de esta sesión para el bloque: lo tecleado sin guardar o lo guardado. */
   const registroDe = (b) => borradores.get(idDe(b))?.datos || registros.get(idDe(b)) || null;
+
+  // ---------- Programa (H8) ----------
+  const programa = () => contenido?.programa || null;
+  /** Ids de las fases de descarga (salen del programa, no están escritos aquí). */
+  const descargaIds = () => idsDescarga(programa());
+  /** Fecha de inicio propuesta: la del primer registro con series, si no hoy. */
+  const propuesta = () => fechaPropuesta(registros.values(), hoyStr(), (r) => tipoDe(contenido.ejercicios.get(r.ejercicioId)));
+  /** {n, fase} de una fecha, con la fecha de inicio guardada o la propuesta. */
+  const faseEn = (f) => (programa() ? faseDeSesion(programa(), fechaInicio || propuesta(), f) : { n: null, fase: null });
+  const faseSesion = () => faseEn(fecha());
+
+  /** Casillas del bloque en la sesión: menos en descarga, más las agregadas con "+ serie". */
+  function objetivoDe(b, fase = faseSesion().fase) {
+    const base = casillasObjetivo(b, fase);
+    if (!esDescarga(fase)) return base;
+    return Math.min(Math.max(b.series || 1, base), base + (extras.get(idDe(b)) || 0));
+  }
+
+  /** "La vez pasada" para la sugerencia y el calentamiento: salta las sesiones de descarga. */
+  const previoDe = (e, tipo) => vezPasada(registros.values(), e.id, fecha(), tipo, { descarga: descargaIds() });
 
   /**
    * Ejercicio que se hace en la sesión: el del registro (si ya hay), si no el
@@ -429,6 +468,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
 
   function tarjetaHTML(b, i) {
     const { hab, e, rec, ultimo, favs, resto } = seccionesDe(b);
+    const tipo = e ? tipoDe(e) : null;
+    const previo = e ? previoDe(e, tipo) : null;
+    const { fase } = faseSesion();
     const idc = `tc-${esc(b.id)}`;
     const total = rec.length + (ultimo ? 1 : 0) + favs.length + resto.length;
     const cambiable = !!e && total > 1;
@@ -469,8 +511,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
           ${marcaHoy}
           <span class="meta">
             <span><span class="lbl">Series</span> <b>${esc(formatoSeries(b))}</b></span>
-            ${b.descanso ? `<span><span class="lbl">Descanso</span> <b>${esc(b.descanso)}</b></span>` : ""}
+            ${b.descanso ? (e && segundosDescanso(b.descanso)
+              ? `<button class="desc-btn" type="button" data-accion="iniciar-descanso" data-bloque-id="${esc(b.id)}" aria-label="Iniciar descanso de ${esc(b.descanso)}"><span class="lbl">Descanso</span> <b>${esc(b.descanso)}</b><span class="play" aria-hidden="true">▶</span></button>`
+              : `<span><span class="lbl">Descanso</span> <b>${esc(b.descanso)}</b></span>`) : ""}
           </span>
+          ${i === 1 ? serieLigeraHTML(serieLigeraDe(b, e, previo)) : ""}
           ${b.nota ? `<span class="note">${esc(b.nota)}</span>` : ""}
           ${info}
         </div>
@@ -492,15 +537,17 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
 
     let registro = "";
     if (e) {
-      const tipo = tipoDe(e);
       const r = registroDe(b);
-      const previo = vezPasada(registros.values(), e.id, fecha(), tipo);
       const bAntes = previo ? bloques.get(previo.bloqueId)?.b : null;
+      const desc = esDescarga(fase);
+      const objetivo = objetivoDe(b, fase);
       registro = registroHTML({
         b, e, tipo,
         series: r?.series || [],
         previo,
-        rangoAntes: bAntes ? { lo: bAntes.repsMin, hi: bAntes.repsMax } : null
+        rangoAntes: bAntes ? { lo: bAntes.repsMin, hi: bAntes.repsMax } : null,
+        objetivo, rpe: rpeDe(fase), descarga: desc,
+        masSerie: desc && objetivo < (b.series || 1)
       });
     }
 
@@ -520,20 +567,59 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     el.className = `sync ${s.cls}`;
   }
 
+  /**
+   * Serie ligera del SEGUNDO bloque si trabaja otro grupo muscular que el
+   * primero (solo tipoRegistro peso). Devuelve los pasos o null.
+   */
+  function serieLigeraDe(b, e, previo) {
+    const pasos = programa()?.calentamiento?.aproximacion?.musculoDistinto;
+    if (!e || tipoDe(e) !== "peso" || !Array.isArray(pasos) || !pasos.length) return null;
+    const dia = contenido.rutina.dias.find((d) => d.id === bloques.get(b.id)?.diaId);
+    const primero = dia?.bloques?.[0];
+    if (!primero || primero.id === b.id || !primero.grupo || !b.grupo || primero.grupo === b.grupo) return null;
+    return aproximacion(pasos, previo ? kgTrabajo(previo.series) : 0, e.incrementoKg);
+  }
+
+  /** Calentamiento del día: general, movilidad y aproximación del primer bloque. */
+  function calentamientoDia(dia) {
+    const cal = programa()?.calentamiento;
+    if (!cal) return "";
+    const b0 = (dia.bloques || [])[0];
+    const e0 = b0 ? usadoDe(b0) : null;
+    let aprox = null;
+    const pasos = cal.aproximacion?.primerEjercicio;
+    if (e0 && tipoDe(e0) === "peso" && Array.isArray(pasos) && pasos.length) {
+      const prev = previoDe(e0, "peso");
+      const kg = prev ? kgTrabajo(prev.series) : 0;
+      aprox = { nombre: e0.nombre, pasos: aproximacion(pasos, kg, e0.incrementoKg), sinHistorial: !(kg > 0) };
+    }
+    return calentamientoHTML({ cal, tipoDia: dia.calentamiento, aprox, abierto: calentAbierto.has(dia.id), diaId: dia.id });
+  }
+
+  /** Aviso discreto (H8): confirmar una vez la fecha de inicio del programa. */
+  function avisoInicio() {
+    return programa() && !fechaInicio ? avisoInicioHTML(propuesta(), hoyStr()) : "";
+  }
+
   function diaHTML() {
     const { rutina } = contenido;
     const dia = rutina.dias.find((d) => d.id === pestana) || rutina.dias[0];
     const esHoy = diaDeHoy(rutina) === dia.id;
     const lista = dia.bloques || [];
+    const { n, fase } = faseSesion();
     return `
+      ${barraProgramaHTML({ n, fase, abierta: barraAbierta })}
       <section class="dayhead">
         <div class="eyebrow">${esc(rutina.nombre || "")}${esHoy ? ` · <span class="hoy">Hoy</span>` : ""}</div>
         <h2>${esc(dia.nombre)}</h2>
         ${dia.desc ? `<p>${esc(dia.desc)}</p>` : ""}
         ${dia.tiempo ? `<p class="small">≈ ${esc(dia.tiempo)}</p>` : ""}
       </section>
+      ${avisoInicio()}
       ${avisoV1HTML()}
       ${sesionHTML({ fecha: fecha(), hoy: hoyStr(), sync: syncActual() })}
+      ${avisoDescargaHTML(fase)}
+      ${calentamientoDia(dia)}
       <div class="slots">${lista.length ? lista.map(tarjetaHTML).join("") : `<p class="small">Este día no tiene ejercicios.</p>`}</div>
       ${dia.cardio ? `<div class="cardio"><b>Cardio:</b> ${esc(dia.cardio)}</div>` : ""}`;
   }
@@ -551,7 +637,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   // ---------- Pestañas fijas: Progreso, Por músculo y Claves ----------
   /** Datos de Progreso → Yo (se calculan al pintar: son pocos registros). */
   const progreso = () => progresoDe({
-    registros: registros.values(), ejercicios: contenido.ejercicios, rutina: contenido.rutina, hoy: hoyStr()
+    registros: registros.values(), ejercicios: contenido.ejercicios, rutina: contenido.rutina, hoy: hoyStr(),
+    descarga: descargaIds()
   });
 
   /** ¿Se muestra la opción Grupo? (con grupo, o mientras se lee el del perfil) */
@@ -584,11 +671,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const { ejercicios, rutina } = contenido;
     const resumenes = new Map();
     for (const m of ms) {
-      if (m.esYo || datosGrupoListos) resumenes.set(m.uid, resumenMiembro({ registros: porUid.get(m.uid) || [], ejercicios, rutina, hoy }));
+      if (m.esYo || datosGrupoListos) resumenes.set(m.uid, resumenMiembro({ registros: porUid.get(m.uid) || [], ejercicios, rutina, hoy, descarga: descargaIds() }));
     }
     const opciones = ejerciciosDelGrupo(porUid, ejercicios);
     const cid = opciones.some((o) => o.id === compararId) ? compararId : null;
-    const comparacion = cid ? compararEjercicio({ ejercicioId: cid, miembros: ms, registrosPorUid: porUid, ejercicios, hoy }) : null;
+    const comparacion = cid ? compararEjercicio({ ejercicioId: cid, miembros: ms, registrosPorUid: porUid, ejercicios, hoy, descarga: descargaIds() }) : null;
     return grupoHTML({
       grupo, miembros: ms, resumenes, cargando: !datosGrupoListos, rutina, hoy, semana: semanaDe(hoy),
       opciones, compararId: cid, comparacion
@@ -612,7 +699,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     } else if (v === "ajustes") {
       cuerpo = ajustesHTML({
         nombreCampo: borradorNombre ?? nombreVisible ?? "", nombreGoogle, nombre: nombre(), equipoNo,
-        usuario, esAdmin, version: VERSION, avatar: avatarHTML(), grupo: grupoAjustes(), migrado: migracionV1 === true
+        usuario, esAdmin, version: VERSION, avatar: avatarHTML(), grupo: grupoAjustes(), migrado: migracionV1 === true,
+        programa: ajustesProgramaHTML({
+          programa: programa(), fechaInicio, propuesta: propuesta(), hoyFase: faseEn(hoyStr()), hoy: hoyStr(),
+          auto: autoDescanso, pantalla, hayWakeLock: descanso.hayWakeLock()
+        })
       });
     } else if (v === "grupo") {
       cuerpo = grupoVistaHTML();
@@ -630,7 +721,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (pestana === P_MUSCULOS) {
       return fija(musculosHTML({ rutina: contenido.rutina, grupos: contenido.grupos || [], musculos: contenido.musculos, habitualDe }));
     }
-    if (pestana === P_CLAVES) return fija(clavesHTML(contenido.claves));
+    if (pestana === P_CLAVES) return fija(clavesHTML(contenido.claves, programa()));
     return diaHTML();
   }
 
@@ -702,7 +793,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     return {
       uid: usuario.uid, grupoId: grupoEfectivo(), fecha: fecha(), rutinaId: contenido.rutinaId,
       diaId: bloques.get(b.id)?.diaId ?? null, bloqueId: b.id,
-      ejercicioId: e?.id ?? null, soloHoy: !!(e && hab && e.id !== hab.id), series: []
+      ejercicioId: e?.id ?? null, soloHoy: !!(e && hab && e.id !== hab.id), fase: faseSesion().fase?.id ?? null, series: []
     };
   }
 
@@ -716,7 +807,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       return;
     }
     // Siempre con el grupo actual (H5.1), también al editar un registro viejo.
-    const final = { ...limpio, grupoId: grupoEfectivo(), series };
+    // H8: y con la fase del programa de esa fecha (id o null).
+    const final = { ...limpio, grupoId: grupoEfectivo(), fase: faseEn(datos.fecha).fase?.id ?? null, series };
     guardarRegistro(id, final);
     // Copia local inmediata (la confirmación de Firestore llega enseguida).
     registros.set(id, { ...final, id, _ms: Date.now() });
@@ -753,7 +845,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     input.closest(".set")?.classList.toggle("done", serieCompleta(datos.series[j], tipo));
     const cnt = vista.querySelector(`[data-cnt="${CSS.escape(b.id)}"]`);
     if (cnt) {
-      const n = seriesValidas(datos.series, tipo).length, total = b.series || 1;
+      const n = seriesValidas(datos.series, tipo).length, total = objetivoDe(b);
       cnt.textContent = `${n}/${total}`;
       cnt.classList.toggle("full", n >= total);
     }
@@ -977,13 +1069,21 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   }
 
   // ---------- Detalle de un ejercicio en Progreso (F-16) ----------
+  /** Nombre de la fase de descarga de una sesión (de config/programa). */
+  function nombreFase(s) {
+    const ids = descargaIds();
+    const id = s.registros.find((r) => ids.has(r.fase))?.fase;
+    const f = (programa()?.fases || []).find((x) => x.id === id);
+    return f?.nombre || id || "";
+  }
+
   /** Repinta el detalle abierto (p. ej. si llegó un registro nuevo). */
   function pintarDetalle() {
     if (!detalle || !dialogoDet || !contenido?.rutina) return;
     const t = progreso().tarjetas.find((x) => x.id === detalle);
     if (!t) return cerrarDetalle();
     const enCerrar = document.activeElement?.hasAttribute?.("data-cerrar") && dialogoDet.contains(document.activeElement);
-    dialogoDet.innerHTML = detalleHTML({ t, rutina: contenido.rutina, hoy: hoyStr() });
+    dialogoDet.innerHTML = detalleHTML({ t, rutina: contenido.rutina, hoy: hoyStr(), nombreFase });
     if (enCerrar) dialogoDet.querySelector("[data-cerrar]")?.focus({ preventScroll: true });
   }
 
@@ -1336,6 +1436,92 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     }
   }
 
+  // ---------- Programa y descanso (H8) ----------
+  /** Guarda la fecha de inicio del programa (perfil). */
+  function fijarInicio(f) {
+    if (!fechaValida(f) || f > hoyStr()) return aviso("Elige una fecha de hoy o anterior.");
+    fechaInicio = f;
+    guardarFechaInicio(usuario.uid, f);
+    repintarPanel();
+    const { n, fase } = faseEn(hoyStr());
+    aviso(`Inicio del programa: ${fechaCorta(f)}${fase ? ` · hoy es la semana ${n}` : ""}`);
+  }
+
+  async function reiniciarPrograma() {
+    const hoy = hoyStr();
+    const ok = await confirmar({
+      titulo: "¿Reiniciar el programa?",
+      texto: `Vuelves a la semana 1 desde esta semana (inicio: ${fechaCorta(hoy)}). Tus registros no se borran.`,
+      si: "Reiniciar", no: "Cancelar", peligro: true
+    });
+    if (ok && activo) fijarInicio(hoy);
+  }
+
+  /** "Cambiar" en el aviso de la fecha de inicio: Progreso → Ajustes, en el campo de la fecha. */
+  function irAInicio() {
+    vistaProgreso = "ajustes";
+    almacen.guardar(CLAVE_PROGRESO, "ajustes");
+    migrando = false;
+    if (pestana !== P_PROGRESO) elegirPestana(P_PROGRESO);
+    else repintarPanel();
+    const campo = vista.querySelector("#fecha-inicio");
+    campo?.scrollIntoView({ block: "center" });
+    campo?.focus({ preventScroll: true });
+  }
+
+  /** Barra "Semana N · fase": abre o cierra el texto de la fase (sin repintar). */
+  function alternarBarra(t) {
+    barraAbierta = !barraAbierta;
+    t.setAttribute("aria-expanded", String(barraAbierta));
+    const det = vista.querySelector("#prog-det");
+    if (det) det.hidden = !barraAbierta;
+  }
+
+  /** "Ver el programa en Claves": pestaña Claves, en la sección Programa. */
+  function verPrograma() {
+    elegirPestana(P_CLAVES);
+    const sec = vista.querySelector("#clave-programa");
+    sec?.scrollIntoView({ block: "start" });
+    sec?.focus({ preventScroll: true });
+  }
+
+  /** "+ serie" (descarga): una casilla más en el bloque. */
+  function masSerie(bloqueId) {
+    const b = bloques.get(bloqueId)?.b;
+    if (!b) return;
+    const id = idDe(b);
+    extras.set(id, (extras.get(id) || 0) + 1);
+    repintarPanel();
+    const j = objetivoDe(b) - 1;
+    vista.querySelector(`input[data-reg="${CSS.escape(b.id)}"][data-j="${j}"]`)?.focus({ preventScroll: true });
+  }
+
+  /** Empieza el descanso del bloque (el número menor del rango). */
+  function iniciarDescanso(b) {
+    const seg = segundosDescanso(b.descanso);
+    if (!seg) return;
+    descanso.iniciar({ segundos: seg, ejercicio: usadoDe(b)?.nombre || b.nombre, rango: b.descanso });
+  }
+
+  /**
+   * Descanso automático: al salir de la casilla que completa la serie (reps,
+   * o segundos en `tiempo`) con un valor nuevo. Solo en la sesión de hoy.
+   */
+  function descansoAuto(input, b) {
+    if (!autoDescanso || fecha() !== hoyStr()) return;
+    const r = registroDe(b);
+    const tipo = tipoDe(contenido.ejercicios.get(r?.ejercicioId));
+    const campos = camposDe(tipo);
+    if (input.dataset.campo !== campos[campos.length - 1]) return;
+    if (!serieCompleta(r?.series?.[+input.dataset.j], tipo)) return;
+    iniciarDescanso(b);
+  }
+
+  /** Pantalla encendida: si el ajuste está activo y se está en un día de la rutina. */
+  function actualizarPantalla() {
+    descanso.pantallaEncendida(activo && pantalla && !!pestana && !esFija(pestana));
+  }
+
   // ---------- Acciones de pantalla ----------
   function elegirPestana(id) {
     if (id === pestana) return;
@@ -1345,6 +1531,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     vista.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.pestana === id)));
     centrarPestana();
     repintarPanel();
+    actualizarPantalla();
     const nav = vista.querySelector("nav.tabs");
     if (nav && nav.getBoundingClientRect().top <= 1) window.scrollTo({ top: vista.querySelector(".rutina").offsetTop });
   }
@@ -1455,6 +1642,13 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (d.accion === "abrir-migracion") abrirMigracion();
     else if (d.accion === "ir-migracion") abrirMigracion(hayV1 ? "telefono" : null);
     else if (d.accion === "cerrar-aviso-v1") cerrarAvisoV1();
+    else if (d.accion === "barra-programa") alternarBarra(t);
+    else if (d.accion === "ver-programa") verPrograma();
+    else if (d.accion === "confirmar-inicio") fijarInicio(propuesta());
+    else if (d.accion === "cambiar-inicio") irAInicio();
+    else if (d.accion === "reiniciar-programa") reiniciarPrograma();
+    else if (d.accion === "mas-serie") masSerie(d.bloqueId);
+    else if (d.accion === "iniciar-descanso") { const b = bloques.get(d.bloqueId)?.b; if (b) iniciarDescanso(b); }
     else if (d.accion?.startsWith("mig-")) mig.clic(t);
   }
   vista.addEventListener("click", alClic, senal);
@@ -1474,11 +1668,22 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (t.id === "comparar") { compararId = t.value || null; repintarPanel(); }
     else if (t.dataset?.equipo) fijarEquipo(t.dataset.equipo, t.checked);
     else if (t.id === "mig-archivo" || t.name === "mig-nombre") mig.cambio(t);
+    else if (t.id === "fecha-inicio") { if (t.value) fijarInicio(t.value); }
+    else if (t.id === "aj-auto") { autoDescanso = t.checked; almacen.guardar(CLAVE_AUTO, autoDescanso); }
+    else if (t.id === "aj-pantalla") { pantalla = t.checked; almacen.guardar(CLAVE_PANTALLA, pantalla); actualizarPantalla(); }
     else if (t.dataset?.campo) {
       const b = bloques.get(t.dataset.reg)?.b;
-      if (b) guardarYa(idDe(b));
+      if (b) { guardarYa(idDe(b)); descansoAuto(t, b); }
     }
   }, senal);
+
+  // Calentamiento (<details>): se recuerda si está abierto para que un repintado no lo cierre.
+  // "toggle" no burbujea: se escucha en la fase de captura.
+  vista.addEventListener("toggle", (ev) => {
+    const id = ev.target?.dataset?.calent;
+    if (id == null) return;
+    ev.target.open ? calentAbierto.add(id) : calentAbierto.delete(id);
+  }, { capture: true, signal: control.signal });
 
   vista.addEventListener("keydown", (ev) => {
     // Enter en el nombre (Ajustes): guarda.
@@ -1608,11 +1813,13 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
           const mismo = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
           pararPerfil = escucharPerfil(usuario.uid, (pf) => {
             const igual = mismo(pf.favoritos, favoritos) && mismo(pf.equipoNoDisponible, equipoNo) &&
-              pf.nombreVisible === nombreVisible && pf.grupoId === grupoId && pf.migracionV1 === migracionV1;
+              pf.nombreVisible === nombreVisible && pf.grupoId === grupoId && pf.migracionV1 === migracionV1 &&
+              pf.fechaInicio === fechaInicio;
             favoritos = pf.favoritos;
             equipoNo = pf.equipoNoDisponible;
             nombreVisible = pf.nombreVisible;
             migracionV1 = pf.migracionV1;
+            fechaInicio = pf.fechaInicio;
             // El grupo pudo cambiar en otro teléfono (H5.1).
             if (pf.grupoId !== grupoId) { grupoId = pf.grupoId; escucharMiGrupo(grupoId); }
             perfilConfirmado = pf.confirmado;
@@ -1659,17 +1866,21 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       if (!activo) return;
       pintarRutina();
       pintado = true;
+      actualizarPantalla();
       revisarInvitacion();
     } catch (e) {
       if (activo) pintarError(e);
     }
   }
 
+  descanso.iniciarDescansos(); // retoma un descanso en curso si la página se recargó
   cargar();
 
   return function desmontar() {
     guardarTodo();
     activo = false;
+    actualizarPantalla();
+    descanso.parar();
     control.abort();
     pararElecciones?.();
     pararRegistros?.();

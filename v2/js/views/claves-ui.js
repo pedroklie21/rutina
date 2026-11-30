@@ -1,7 +1,9 @@
 // Pestaña Claves: muestra config/claves (semilla en v2/data/claves.json).
 // Todo el texto sale de Firestore: aquí no hay contenido escrito a mano.
 // Cada sección tiene `tipo`: "tabla" (columnas + filas), "lista" o "pasos" (items).
+// Desde H8, la primera sección es "Programa" (de config/programa).
 import { esc } from "../util.js";
+import { clavesProgramaHTML } from "./programa-ui.js";
 
 const SIN_DATOS = "El administrador aún no cargó este contenido.";
 
@@ -35,9 +37,13 @@ function seccionHTML(s) {
     </section>`;
 }
 
-/** @param {object|null} claves documento config/claves */
-export function clavesHTML(claves) {
-  const secciones = Array.isArray(claves?.secciones) ? claves.secciones.map(seccionHTML).filter(Boolean) : [];
+/**
+ * @param {object|null} claves   documento config/claves
+ * @param {object|null} programa documento config/programa (H8)
+ */
+export function clavesHTML(claves, programa = null) {
+  const secciones = [clavesProgramaHTML(programa),
+    ...(Array.isArray(claves?.secciones) ? claves.secciones.map(seccionHTML) : [])].filter(Boolean);
   return `<section class="dayhead"><h2>Claves</h2></section>
     ${secciones.length
       ? `<div class="claves">${secciones.join("")}</div>`

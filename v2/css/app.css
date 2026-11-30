@@ -483,3 +483,79 @@ body.con-aviso .wrap{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))
 /* Preguntas (confirmar) */
 dialog.confirmar .conf-x{margin:0;color:var(--muted);max-width:60ch}
 dialog.confirmar h3{font-size:24px}
+
+/* ---------- H8: programa, calentamiento y descanso ---------- */
+/* Barra "Semana N · fase · esfuerzo" (arriba de la vista de día) */
+.prog-barra{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--plate-m);border-radius:10px;overflow:hidden}
+.prog-barra.descarga{border-left-color:var(--plate-d)}
+.prog-b{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;cursor:pointer}
+.prog-t{flex:1 1 auto;min-width:0;color:var(--muted);font-size:13px;line-height:1.35}
+.prog-b:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.prog-n{font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.prog-f{font-family:var(--f-display);font-size:19px;font-weight:700;text-transform:uppercase;line-height:1.1;color:var(--ink)}
+.prog-b::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}
+.prog-b[aria-expanded="true"]::after{transform:rotate(-135deg)}
+.prog-det{padding:0 12px 10px;font-size:14px}
+.prog-det p{margin:0 0 2px}
+/* Aviso de descarga (visible) */
+.aviso-desc{display:grid;gap:2px;margin:0 0 10px;padding:10px 12px;border:2px solid var(--plate-d);border-radius:10px;background:var(--surface);font-size:14px}
+.aviso-desc b{font-family:var(--f-display);font-size:19px;text-transform:uppercase;color:var(--plate-d);line-height:1.1}
+.aviso-desc span{color:var(--muted);font-size:13.5px}
+.aviso-desc .d-esf{color:var(--ink);font-size:14px;font-weight:500}
+.aviso-ini .btn.quiet{padding-inline:8px}
+/* Calentamiento desplegable */
+.calent{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:0 0 10px}
+.calent summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;padding:8px 12px;font-family:var(--f-display);font-size:19px;
+  font-weight:700;text-transform:uppercase;list-style:none}
+.calent summary::-webkit-details-marker{display:none}
+.calent summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);flex:none;margin-right:2px}
+.calent[open] summary::before{transform:rotate(45deg)}
+.calent summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:10px}
+.calent-c{padding:0 12px 12px;font-size:14px}
+.calent-c .sec:first-child{margin-top:0}
+.calent-c ul,.calent-c ol{margin:2px 0 0;padding-left:20px;display:grid;gap:4px}
+.calent-c .aprox b{font-family:var(--f-mono);font-weight:600;font-variant-numeric:tabular-nums}
+.calent-c p.small{margin-top:6px}
+/* Tarjeta: serie ligera, descanso (botón), RPE */
+.ligera{margin:2px 0 0;font-size:13px}
+.ligera b{font-family:var(--f-mono);font-weight:600}
+.desc-btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 8px;margin:-4px 0 -4px -8px;border-radius:6px}
+.desc-btn .play{font-size:10px;color:var(--plate-a)}
+.desc-btn:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+@media (hover:hover){.desc-btn:hover{background:var(--sunk)}}
+.log-d{display:inline-flex;gap:8px;align-items:baseline;flex:none}
+.rpe{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 7px;white-space:nowrap}
+.set.ult{border-style:dashed}
+.rpe-ult{margin:0;align-self:center;font-family:var(--f-mono);font-size:11px;line-height:1.25;color:var(--muted)}
+.mas-serie{margin-top:6px}
+.mas-serie .btn{padding-inline:8px;color:var(--ink)}
+.tag.desc{color:var(--plate-d);border-color:currentColor}
+/* Claves → Programa */
+.clave:focus{outline:none}
+.clave .sec{margin-top:14px}
+.glosario{margin:0;display:grid;gap:6px;max-width:68ch}
+.glosario dt{font-weight:600}
+.glosario dd{margin:0 0 4px;color:var(--muted)}
+/* Ajustes → Programa */
+.fecha-ini{margin-top:8px}
+.ajuste .eq + .small{margin:4px 0 10px}
+
+/* Barra del descanso: fija abajo (no tapa el contenido: margen extra abajo) */
+.descanso{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:19;
+  width:min(528px,calc(100% - 20px));display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:12px;
+  background:var(--ink);color:var(--bg);box-shadow:0 6px 20px rgba(0,0,0,.28)}
+.descanso .d-txt{display:grid;min-width:0;flex:1 1 auto}
+.descanso .d-t{font-family:var(--f-mono);font-size:28px;font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums}
+.descanso .d-ej{font-size:12.5px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.descanso .d-btns{display:flex;gap:6px;flex:none}
+.d-btn{font-family:var(--f-mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;font-weight:600;background:transparent;color:var(--bg);
+  border:1px solid currentColor;border-radius:8px;padding:6px 10px;min-height:48px;min-width:56px;cursor:pointer}
+.d-btn:focus-visible{outline:2px solid var(--bg);outline-offset:2px}
+.descanso.fin{background:var(--plate-a);color:var(--surface)}
+.descanso.fin .d-btn{color:var(--surface)}
+.descanso.fin .d-t{font-family:var(--f-display);font-size:24px;text-transform:uppercase}
+body.con-descanso .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+body.con-descanso .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+/* Casillas de Ajustes → Durante el entrenamiento: desmarcada no se tacha */
+.eq.toggle:has(input:not(:checked)){color:var(--ink);background:var(--surface);text-decoration:none}
+.eq.toggle:has(input:disabled){color:var(--muted);cursor:default}

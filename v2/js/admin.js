@@ -29,10 +29,11 @@ async function leerJSON(nombre) {
 }
 
 async function leerSemilla() {
-  const [ejercicios, rutina, musculos, claves] = await Promise.all([
-    leerJSON("ejercicios.json"), leerJSON("rutina.json"), leerJSON("musculos.json"), leerJSON("claves.json")
+  const [ejercicios, rutina, musculos, claves, programa] = await Promise.all([
+    leerJSON("ejercicios.json"), leerJSON("rutina.json"), leerJSON("musculos.json"), leerJSON("claves.json"),
+    leerJSON("programa.json")
   ]);
-  return { ejercicios, rutina, musculos, claves };
+  return { ejercicios, rutina, musculos, claves, programa };
 }
 
 const TIPOS_CLAVES = ["tabla", "lista", "pasos"];
@@ -47,8 +48,45 @@ function clavesParaFirestore(claves) {
   };
 }
 
+// Revisa programa.json (H8): fases, ciclo y calentamiento.
+function revisarPrograma(programa, rutina) {
+  const problemas = [];
+  const fases = Array.isArray(programa?.fases) ? programa.fases : [];
+  if (!fases.length) problemas.push("programa.json no tiene fases[]");
+  const ids = new Set();
+  for (const [i, f] of fases.entries()) {
+    const nombre = f?.id || `#${i + 1}`;
+    if (!f?.id || !f.nombre) problemas.push(`Programa: la fase ${nombre} necesita id y nombre`);
+    if (ids.has(f?.id)) problemas.push(`Programa: fase repetida ${f.id}`);
+    ids.add(f?.id);
+    const s = f?.semanas;
+    if (!Array.isArray(s) || s.length !== 2 || !s.every(Number.isInteger) || s[0] < 1 || s[1] < s[0])
+      problemas.push(`Programa: la fase ${nombre} necesita semanas [desde, hasta]`);
+    if (!(typeof f?.factorSeries === "number" && f.factorSeries > 0 && f.factorSeries <= 1))
+      problemas.push(`Programa: la fase ${nombre} necesita factorSeries entre 0 y 1`);
+  }
+  const c = programa?.ciclo;
+  if (c) {
+    const lista = Array.isArray(c.fasesPorSemanaDelCiclo) ? c.fasesPorSemanaDelCiclo : [];
+    if (!Number.isInteger(c.desdeSemana) || c.desdeSemana < 1) problemas.push("Programa: ciclo.desdeSemana debe ser un número de semana");
+    if (!lista.length || c.longitud !== lista.length) problemas.push("Programa: ciclo.longitud debe ser el largo de fasesPorSemanaDelCiclo");
+    for (const id of lista) if (!ids.has(id)) problemas.push(`Programa: el ciclo usa la fase "${id}", que no existe`);
+  }
+  const cal = programa?.calentamiento;
+  if (!cal) problemas.push("programa.json no tiene calentamiento");
+  else {
+    if (!Array.isArray(cal.aproximacion?.primerEjercicio) || !cal.aproximacion.primerEjercicio.every((p) => typeof p?.porcentaje === "number"))
+      problemas.push("Programa: calentamiento.aproximacion.primerEjercicio necesita {porcentaje, reps}");
+    const mov = cal.movilidad || {};
+    for (const d of rutina.dias || [])
+      if (d.calentamiento && !Array.isArray(mov[d.calentamiento]))
+        problemas.push(`El día ${d.id} usa el calentamiento "${d.calentamiento}", que no está en programa.json`);
+  }
+  return problemas;
+}
+
 // Revisa la semilla antes de subirla. Devuelve una lista de problemas (vacía = todo bien).
-function revisarSemilla({ ejercicios, rutina, musculos, claves }) {
+function revisarSemilla({ ejercicios, rutina, musculos, claves, programa }) {
   const problemas = [];
   const lista = ejercicios.ejercicios || [];
   const ids = new Set();
@@ -71,41 +109,56 @@ function revisarSemilla({ ejercicios, rutina, musculos, claves }) {
       problemas.push(`Claves: la tabla ${nombre} necesita columnas[] y filas[[...]]`);
     else if (x.tipo !== "tabla" && (!Array.isArray(x.items) || !x.items.length)) problemas.push(`Claves: la sección ${nombre} necesita items[]`);
   }
+  problemas.push(...revisarPrograma(programa, rutina));
   return problemas;
 }
 
 const textoClaves = (c) => `${(c.secciones || []).length} secciones · v${c.version}`;
 
-function resumenSemilla({ ejercicios, rutina, musculos, claves }) {
-  const bloques = (rutina.dias || []).reduce((n, d) => n + (d.bloques || []).length, 0);
+// Rutina: días, bloques, versión y (H8) en cuántos días hay calentamiento.
+function textoRutina(r) {
+  const dias = r.dias || [];
+  const bloques = dias.reduce((n, d) => n + (d.bloques || []).length, 0);
+  const cal = dias.filter((d) => d.calentamiento).length;
+  return `${dias.length} días · ${bloques} bloques · v${r.version} · calentamiento en ${cal}/${dias.length} días`;
+}
+
+// Programa (H8): fases, desde qué semana se repite el ciclo y versión.
+const textoPrograma = (p) =>
+  `${(p.fases || []).length} fases${p.ciclo?.desdeSemana ? ` · ciclo desde la semana ${p.ciclo.desdeSemana}` : ""} · v${p.version}`;
+
+function resumenSemilla({ ejercicios, rutina, musculos, claves, programa }) {
   return {
     ejercicios: (ejercicios.ejercicios || []).length,
-    rutina: `${(rutina.dias || []).length} días · ${bloques} bloques · v${rutina.version}`,
+    rutina: textoRutina(rutina),
     musculos: `${(musculos.musculos || []).length} músculos · ${(musculos.grupos || []).length} grupos`,
-    claves: textoClaves(claves)
+    claves: textoClaves(claves),
+    programa: textoPrograma(programa)
   };
 }
 
 // ---------- Firestore ----------
 
 async function leerEstadoFirestore(rutinaId) {
-  const [cuenta, rutina, musculos, claves, semilla] = await Promise.all([
+  const [cuenta, rutina, musculos, claves, programa, semilla] = await Promise.all([
     getCountFromServer(collection(db, "ejercicios")),
     getDocFromServer(doc(db, "rutinas", rutinaId)),
     getDocFromServer(doc(db, "config", "musculos")),
     getDocFromServer(doc(db, "config", "claves")),
+    getDocFromServer(doc(db, "config", "programa")),
     getDocFromServer(doc(db, "config", "semilla"))
   ]);
   const r = rutina.exists() ? rutina.data() : null;
   const m = musculos.exists() ? musculos.data() : null;
   const c = claves.exists() ? claves.data() : null;
+  const p = programa.exists() ? programa.data() : null;
   const s = semilla.exists() ? semilla.data() : null;
-  const bloques = r ? (r.dias || []).reduce((n, d) => n + (d.bloques || []).length, 0) : 0;
   return {
     ejercicios: cuenta.data().count,
-    rutina: r ? `${(r.dias || []).length} días · ${bloques} bloques · v${r.version}` : "—",
+    rutina: r ? textoRutina(r) : "—",
     musculos: m ? `${(m.musculos || []).length} músculos · ${(m.grupos || []).length} grupos` : "—",
     claves: c ? textoClaves(c) : "—",
+    programa: p ? textoPrograma(p) : "—",
     cargadoEn: s && s.cargadoEn ? s.cargadoEn.toDate().toLocaleString("es") : null,
     cargadoPor: s ? s.cargadoPor : null
   };
@@ -113,18 +166,21 @@ async function leerEstadoFirestore(rutinaId) {
 
 // Sube todo en una sola operación (todo o nada). Sobrescribe lo que haya
 // con el mismo id; no borra ejercicios que ya no estén en la semilla.
-async function cargarEnFirestore({ ejercicios, rutina, musculos, claves }, email) {
+async function cargarEnFirestore({ ejercicios, rutina, musculos, claves, programa }, email) {
   const lote = writeBatch(db);
   for (const e of ejercicios.ejercicios) lote.set(doc(db, "ejercicios", e.id), e);
   lote.set(doc(db, "rutinas", rutina.id), rutina);
   lote.set(doc(db, "config", "musculos"), musculos);
   lote.set(doc(db, "config", "claves"), clavesParaFirestore(claves));
+  // Programa (H8). No tiene listas dentro de listas (semanas va dentro de cada fase).
+  lote.set(doc(db, "config", "programa"), programa);
   lote.set(doc(db, "config", "semilla"), {
     ejerciciosVersion: ejercicios.version,
     ejerciciosTotal: ejercicios.ejercicios.length,
     rutinaId: rutina.id,
     rutinaVersion: rutina.version,
     clavesVersion: claves.version ?? null,
+    programaVersion: programa.version ?? null,
     cargadoEn: serverTimestamp(),
     cargadoPor: email
   });
@@ -206,7 +262,7 @@ async function vistaAdmin(usuario) {
     </section>
     <section class="panel">
       <h3>Cargar en Firestore</h3>
-      <p class="small">Sube la librería, la rutina, los músculos y las claves en una sola operación (todo o nada). Sobrescribe lo que haya con el mismo nombre y no borra nada más. Se puede repetir sin duplicar.</p>
+      <p class="small">Sube la librería, la rutina, los músculos, las claves y el programa en una sola operación (todo o nada). Sobrescribe lo que haya con el mismo nombre y no borra nada más. Se puede repetir sin duplicar.</p>
       ${problemas.length ? `<ul class="error">${problemas.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
       <div class="btns col">
         <button class="btn primary grande" id="cargar" type="button" ${problemas.length ? "disabled" : ""}>Cargar en Firestore</button>
@@ -229,7 +285,8 @@ async function vistaAdmin(usuario) {
         fila("Ejercicios", resumen.ejercicios, fs.ejercicios) +
         fila("Rutina", resumen.rutina, fs.rutina) +
         fila("Músculos", resumen.musculos, fs.musculos) +
-        fila("Claves", resumen.claves, fs.claves);
+        fila("Claves", resumen.claves, fs.claves) +
+        fila("Programa", resumen.programa, fs.programa);
       ultima.textContent = fs.cargadoEn ? `Última carga: ${fs.cargadoEn}${fs.cargadoPor ? ` · ${fs.cargadoPor}` : ""}` : "Todavía no se ha cargado nada.";
     } catch (e) {
       tabla.innerHTML = `<tr><td colspan="3" class="error">${esc(mensajeError(e))}</td></tr>`;
@@ -240,7 +297,7 @@ async function vistaAdmin(usuario) {
   const boton = document.getElementById("cargar");
   const estado = document.getElementById("estado");
   boton.onclick = async () => {
-    if (!confirm(`¿Cargar ${resumen.ejercicios} ejercicios, la rutina, los músculos y las claves en Firestore?`)) return;
+    if (!confirm(`¿Cargar ${resumen.ejercicios} ejercicios, la rutina, los músculos, las claves y el programa en Firestore?`)) return;
     boton.disabled = true;
     estado.className = "small";
     estado.textContent = "Guardando…";

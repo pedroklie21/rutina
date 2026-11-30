@@ -164,15 +164,30 @@ export function sugerencia({ series, tipo, rango, rangoAntes, inc }) {
 }
 
 /**
+ * Sugerencia en una semana de descarga (H8): un poco menos que la vez pasada.
+ */
+export function sugerenciaDescarga(tipo) {
+  if (tipo === "asistido") return "Descarga: usa un poco más de ayuda que la vez pasada";
+  if (tipo === "lastrado") return "Descarga: usa un poco menos de lastre que la vez pasada";
+  if (tipo === "peso_corporal") return "Descarga: haz algunas reps menos que la vez pasada, lejos del fallo";
+  if (tipo === "tiempo") return "Descarga: aguanta unos segundos menos que la vez pasada";
+  return "Descarga: usa un peso un poco más bajo que la vez pasada";
+}
+
+/**
  * Último registro del mismo ejercicio antes de `fecha`, en cualquier día y
  * bloque, con al menos una serie hecha.
+ * `descarga` (H8, opcional): Set de ids de fases de descarga. Si se pasa, se
+ * salta las sesiones de descarga (si solo hay de descarga, usa la última).
  */
-export function vezPasada(registros, ejercicioId, fecha, tipo) {
-  let mejor = null;
+export function vezPasada(registros, ejercicioId, fecha, tipo, { descarga = null } = {}) {
+  let mejor = null, mejorNormal = null;
+  const masNuevo = (r, m) => !m || r.fecha > m.fecha || (r.fecha === m.fecha && (r._ms || 0) > (m._ms || 0));
   for (const r of registros) {
     if (r.ejercicioId !== ejercicioId || !(r.fecha < fecha)) continue;
     if (!seriesValidas(r.series, tipo).length) continue;
-    if (!mejor || r.fecha > mejor.fecha || (r.fecha === mejor.fecha && (r._ms || 0) > (mejor._ms || 0))) mejor = r;
+    if (masNuevo(r, mejor)) mejor = r;
+    if (descarga?.size && !descarga.has(r.fase) && masNuevo(r, mejorNormal)) mejorNormal = r;
   }
-  return mejor;
+  return mejorNormal || mejor;
 }
