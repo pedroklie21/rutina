@@ -3,14 +3,16 @@
 // Firestore: aquí no hay texto de la rutina escrito a mano.
 import {
   guardarPerfil, cargarContenido, escucharElecciones, guardarEleccion, guardarSoloHoy,
-  escucharRegistros, guardarRegistro, borrarRegistro
+  escucharRegistros, guardarRegistro, borrarRegistro, escucharFavoritos, marcarFavorito
 } from "../db.js";
 import { mapaCorporal } from "../mapa.js";
 import { aviso, ocultar } from "../aviso.js";
 import {
   esc, formatoSeries, discoDe, etiquetaEquipo, yt, img, ICON_PLAY, ICON_IMG, hoyStr, almacen
 } from "../util.js";
-import { tipoDe, leerNumero, limpiarSeries, seriesValidas, serieCompleta, idRegistro, vezPasada } from "../registro.js";
+import {
+  tipoDe, leerNumero, limpiarSeries, seriesValidas, serieCompleta, idRegistro, vezPasada, fechaCorta, textoSeries
+} from "../registro.js";
 import { registroHTML, sesionHTML, estadoSync } from "./registro-ui.js";
 
 const CLAVE_PESTANA = "gymbrosio-pestana";
@@ -23,6 +25,20 @@ const ICON_MINI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 8v8
 
 const NIVEL = { principiante: "Principiante", intermedio: "Intermedio", avanzado: "Avanzado" };
 const ORDEN_NIVEL = { principiante: 0, intermedio: 1, avanzado: 2 };
+/** Orden de las listas: primero el nivel más fácil, después por nombre. */
+const porNivel = (a, c) => (ORDEN_NIVEL[a.nivel] ?? 9) - (ORDEN_NIVEL[c.nivel] ?? 9) || a.nombre.localeCompare(c.nombre, "es");
+
+// Filtro por equipo de "Ver más" (campo `equipo` de la librería).
+const FILTROS = [
+  { id: "todos", txt: "Todos" },
+  { id: "maquina", txt: "Máquina", equipos: ["maquina_selector", "maquina_discos", "smith"] },
+  { id: "mancuernas", txt: "Mancuernas", equipos: ["mancuernas"] },
+  { id: "barra", txt: "Barra", equipos: ["barra", "barra_z"] },
+  { id: "polea", txt: "Polea", equipos: ["polea"] },
+  { id: "peso_corporal", txt: "Peso corporal", equipos: ["peso_corporal"] },
+  { id: "otros", txt: "Otros" } // kettlebell, banda, fitball, otro y cualquier valor desconocido
+];
+const categoriaDe = (equipo) => FILTROS.find((f) => f.equipos?.includes(equipo))?.id || "otros";
 
 function iniciales(nombre) {
   return (nombre || "?").trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
@@ -52,7 +68,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   const control = new AbortController();
   const senal = { signal: control.signal };
   let activo = true;
-  let pararElecciones = null, pararRegistros = null;
+  let pararElecciones = null, pararRegistros = null, pararFavoritos = null;
   let contenido = null;      // { rutinaId, rutina, ejercicios, musculos }
   let bloques = new Map();   // bloqueId → { b, diaId }
   let grupoId = null;
@@ -67,7 +83,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   const abiertas = new Set(); // bloques con la tarjeta abierta
   const consejosAbiertos = new Set(); // bloques con el consejo completo a la vista
   const verMas = new Set();   // bloques con "Ver más" desplegado
-  let preguntando = null;     // { bloqueId, ejId }: "¿Siempre o solo hoy?"
+  const filtroEquipo = new Map(); // bloqueId → categoría del filtro de "Ver más"
+  let favoritos = new Set();  // ejercicioId marcados con la estrella (perfil)
+  let ficha = null;           // { bloqueId, ejId }: vista previa abierta
+  let dialogo = null;         // <dialog> de la vista previa
+  let fichaSinFoco = false;   // al cerrar la ficha, no devolver el foco (otro control lo toma)
 
   const nombre = usuario.displayName || usuario.email || "Sin nombre";
   const fecha = () => fechaElegida || hoyStr();
@@ -160,7 +180,45 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       if (e.activo === false || mostrados.has(e.id) || !claves.has(`${e.patron}|${e.musculoPrincipal}`)) continue;
       lista.push(e);
     }
-    return lista.sort((a, c) => (ORDEN_NIVEL[a.nivel] ?? 9) - (ORDEN_NIVEL[c.nivel] ?? 9) || a.nombre.localeCompare(c.nombre, "es"));
+    return lista.sort(porNivel);
+  }
+
+  /** Último registro de ESTE bloque en una fecha anterior a la sesión (o null). */
+  function ultimoDe(b) {
+    let mejor = null;
+    for (const r of registros.values()) {
+      if (r.bloqueId !== b.id || !(r.fecha < fecha())) continue;
+      if (r.rutinaId && r.rutinaId !== contenido.rutinaId) continue;
+      if (!mejor || r.fecha > mejor.fecha || (r.fecha === mejor.fecha && (r._ms || 0) > (mejor._ms || 0))) mejor = r;
+    }
+    return mejor;
+  }
+
+  /**
+   * Opciones de la tarjeta abierta, en secciones y sin repetir ejercicios:
+   *  rec    = Recomendados (bloque.opciones)
+   *  ultimo = Último hecho: {e, fecha} si el último registro del bloque no es un recomendado
+   *  favs   = Favoritos que sirven para el bloque (mismo criterio que "Ver más"),
+   *           más la elección habitual y la de la sesión si no salieron arriba:
+   *           así la elección nunca queda escondida en "Ver más".
+   *  resto  = Ver más
+   */
+  function seccionesDe(b) {
+    const hab = habitualDe(b);
+    const e = hab ? usadoDe(b) : null;
+    const rec = opcionesDe(b);
+    const vistos = new Set(rec.map((o) => o.id));
+    const u = ultimoDe(b);
+    const ue = u && !vistos.has(u.ejercicioId) ? ejercicio(u.ejercicioId) : null;
+    const ultimo = ue ? { e: ue, fecha: u.fecha } : null;
+    if (ue) vistos.add(ue.id);
+    const pool = alternativasDe(b, vistos);
+    const favs = pool.filter((x) => favoritos.has(x.id));
+    for (const x of [hab, e]) if (x && !vistos.has(x.id) && !favs.some((f) => f.id === x.id)) favs.push(x);
+    favs.sort(porNivel);
+    favs.forEach((x) => vistos.add(x.id));
+    const resto = pool.filter((x) => !vistos.has(x.id));
+    return { hab, e, rec, ultimo, favs, resto };
   }
 
   // Si falta config/musculos, se muestra el id legible ("hombro_frontal" → "Hombro frontal").
@@ -200,7 +258,20 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
 
   const etiquetaHoy = () => (fecha() === hoyStr() ? "Solo hoy" : "Solo esta sesión");
 
-  /** Fila de opción: el círculo (elección habitual) y la acción "Solo hoy". */
+  /** Estrella de favorito (no elige el ejercicio). */
+  function estrellaHTML(b, x, conTexto = false) {
+    const on = favoritos.has(x.id);
+    return `<button class="fav${on ? " on" : ""}${conTexto ? " btn" : ""}" type="button" data-fav="${esc(b.id)}" data-ej="${esc(x.id)}"
+        aria-pressed="${on}" aria-label="Marcar como favorito: ${esc(x.nombre)}"><span class="estrella" aria-hidden="true">${on ? "★" : "☆"}</span>${conTexto ? "Favorito" : ""}</button>`;
+  }
+
+  /** Etiquetas pequeñas: nivel y "Unilateral" (y otras que se pasen antes). */
+  function etiquetasHTML(x, ...antes) {
+    return [...antes, NIVEL[x.nivel], x.lateralidad === "unilateral" ? "Unilateral" : null].filter(Boolean)
+      .map((t) => `<span class="tag">${esc(t)}</span>`).join("");
+  }
+
+  /** Recomendados: toda la fila es el círculo (elige directo), más "Solo hoy" y la estrella. */
   function opcionHTML(b, o, hab, usado) {
     const ko = discoDe(o.equipo), marcada = o.id === hab.id;
     const hoyActivo = o.id === usado.id && usado.id !== hab.id;
@@ -213,48 +284,61 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
             <span class="type k-${ko}">${esc(etiquetaEquipo(o.equipo))}</span>
           </span>
         </button>
-        ${marcada ? "" : `<button class="hoy-btn${hoyActivo ? " on" : ""}" type="button" data-solohoy="${esc(b.id)}" data-ej="${esc(o.id)}"
+        ${marcada ? "<span></span>" : `<button class="hoy-btn${hoyActivo ? " on" : ""}" type="button" data-solohoy="${esc(b.id)}" data-ej="${esc(o.id)}"
           aria-pressed="${hoyActivo}" aria-label="${esc(etiquetaHoy())}: ${esc(o.nombre)}">${esc(etiquetaHoy())}</button>`}
+        ${estrellaHTML(b, o)}
       </li>`;
   }
 
-  /** Fila de "Ver más": al tocarla pregunta "¿Siempre o solo hoy?". */
-  function alternativaHTML(b, a) {
-    const ka = discoDe(a.equipo);
-    const etiquetas = [NIVEL[a.nivel], a.lateralidad === "unilateral" ? "Unilateral" : null].filter(Boolean)
-      .map((t) => `<span class="tag">${esc(t)}</span>`).join("");
-    const cuerpo = `<i class="plate k-${ka}"></i>
-        <span class="body">
-          <span class="name">${esc(a.nombre)}</span>
-          <span class="alt-meta"><span class="type k-${ka}">${esc(etiquetaEquipo(a.equipo))}</span>${etiquetas}</span>
-        </span>`;
-    if (preguntando?.bloqueId === b.id && preguntando.ejId === a.id) {
-      return `<li class="alt preg">
-          <div class="alt-row">${cuerpo}</div>
-          <div class="preg-q" role="group" aria-label="¿Siempre o ${esc(etiquetaHoy().toLowerCase())}?">
-            <span class="preg-t">¿Siempre o ${esc(etiquetaHoy().toLowerCase())}?</span>
-            <span class="preg-b">
-              <button class="btn" type="button" data-siempre="${esc(b.id)}" data-ej="${esc(a.id)}">Siempre</button>
-              <button class="btn" type="button" data-solohoy="${esc(b.id)}" data-ej="${esc(a.id)}">${esc(etiquetaHoy())}</button>
-              <button class="btn quiet" type="button" data-cancelar="${esc(b.id)}">Cancelar</button>
-            </span>
-          </div>
-        </li>`;
+  /**
+   * Último hecho, Favoritos y Ver más: el círculo elige directo, el nombre
+   * abre la vista previa (sin elegir) y la estrella marca el favorito.
+   */
+  function filaHTML(b, x, hab, usado, fechaTag = null) {
+    const k = discoDe(x.equipo), marcada = x.id === hab.id;
+    const hoyActivo = x.id === usado.id && usado.id !== hab.id;
+    return `<li class="fila-x">
+        <button class="opt-radio" type="button" role="radio" aria-checked="${marcada}" tabindex="${marcada ? 0 : -1}"
+          aria-label="${esc(x.nombre)}" data-usar="${esc(b.id)}" data-ej="${esc(x.id)}"><span class="radio k-${k}">${ICON_CHECK}</span></button>
+        <button class="opt-nombre" type="button" data-ficha="${esc(b.id)}" data-ej="${esc(x.id)}" aria-haspopup="dialog">
+          <span class="name">${esc(x.nombre)}</span>
+          <span class="alt-meta"><span class="type k-${k}">${esc(etiquetaEquipo(x.equipo))}</span>${hoyActivo ? `<span class="tag hoy">${esc(etiquetaHoy())}</span>` : ""}${etiquetasHTML(x, fechaTag)}</span>
+        </button>
+        ${estrellaHTML(b, x)}
+      </li>`;
+  }
+
+  /** "Ver más": chips de equipo, lista filtrada y el número que se ve. */
+  function verMasHTML(b, resto, hab, usado) {
+    if (!resto.length) return "";
+    const cuenta = {};
+    resto.forEach((x) => { const c = categoriaDe(x.equipo); cuenta[c] = (cuenta[c] || 0) + 1; });
+    const pedido = filtroEquipo.get(b.id) || "todos";
+    const filtro = cuenta[pedido] ? pedido : "todos"; // si el filtro quedó vacío, vuelve a Todos
+    const visibles = filtro === "todos" ? resto : resto.filter((x) => categoriaDe(x.equipo) === filtro);
+    if (!verMas.has(b.id)) {
+      return `<button class="btn vermas" type="button" data-vermas="${esc(b.id)}" aria-expanded="false">Ver más (${visibles.length})</button>`;
     }
-    return `<li class="alt"><button class="alt-row" type="button" data-alt="${esc(b.id)}" data-ej="${esc(a.id)}">${cuerpo}</button></li>`;
+    const usados = FILTROS.filter((f) => f.id === "todos" || cuenta[f.id]);
+    const chips = usados.length > 2
+      ? `<div class="chips" role="group" aria-label="Filtrar por equipo">${usados.map((f) => {
+          const n = f.id === "todos" ? resto.length : cuenta[f.id];
+          return `<button class="chip-f" type="button" data-filtro="${esc(b.id)}" data-valor="${f.id}" aria-pressed="${f.id === filtro}">${esc(f.txt)} <span class="n">${n}</span></button>`;
+        }).join("")}</div>`
+      : "";
+    return `<div class="vm">
+        <h4 class="sec">Más alternativas (${visibles.length})</h4>
+        ${chips}
+        <ul class="opts">${visibles.map((x) => filaHTML(b, x, hab, usado)).join("")}</ul>
+        <button class="btn quiet vermas" type="button" data-vermas="${esc(b.id)}" aria-expanded="true">Ver menos</button>
+      </div>`;
   }
 
   function tarjetaHTML(b, i) {
-    const hab = habitualDe(b);
-    const e = hab ? usadoDe(b) : null;
+    const { hab, e, rec, ultimo, favs, resto } = seccionesDe(b);
     const idc = `tc-${esc(b.id)}`;
-
-    // Lista: opciones del bloque + la habitual o la de hoy si vienen de la librería.
-    const lista = opcionesDe(b);
-    for (const x of [hab, e]) if (x && !lista.some((o) => o.id === x.id)) lista.push(x);
-    const mostrados = new Set(lista.map((o) => o.id));
-    const alternativas = e ? alternativasDe(b, mostrados) : [];
-    const cambiable = !!e && (lista.length > 1 || alternativas.length > 0);
+    const total = rec.length + (ultimo ? 1 : 0) + favs.length + resto.length;
+    const cambiable = !!e && total > 1;
     const abierta = cambiable && abiertas.has(b.id);
     const k = e ? discoDe(e.equipo) : "a";
 
@@ -302,12 +386,15 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const opciones = cambiable ? `
       <div class="slot-c" id="${idc}" ${abierta ? "" : "hidden"}>
         ${detallesHTML(e)}
-        <h4 class="sec" id="${idc}-t">Cambiar ejercicio</h4>
-        <ul class="opts" role="radiogroup" aria-labelledby="${idc}-t">${lista.map((o) => opcionHTML(b, o, hab, e)).join("")}</ul>
-        ${alternativas.length ? (verMas.has(b.id)
-          ? `<h4 class="sec">Más alternativas</h4><ul class="alts">${alternativas.map((a) => alternativaHTML(b, a)).join("")}</ul>
-             <button class="btn quiet vermas" type="button" data-vermas="${esc(b.id)}" aria-expanded="true">Ver menos</button>`
-          : `<button class="btn vermas" type="button" data-vermas="${esc(b.id)}" aria-expanded="false">Ver más (${alternativas.length})</button>`) : ""}
+        <div class="secciones" role="radiogroup" aria-label="Ejercicio de ${esc(b.nombre)}">
+          ${rec.length ? `<h4 class="sec">Recomendados</h4>
+          <ul class="opts">${rec.map((o) => opcionHTML(b, o, hab, e)).join("")}</ul>` : ""}
+          ${ultimo ? `<h4 class="sec">Último hecho</h4>
+          <ul class="opts">${filaHTML(b, ultimo.e, hab, e, fechaCorta(ultimo.fecha))}</ul>` : ""}
+          ${favs.length ? `<h4 class="sec">Favoritos</h4>
+          <ul class="opts">${favs.map((x) => filaHTML(b, x, hab, e)).join("")}</ul>` : ""}
+          ${verMasHTML(b, resto, hab, e)}
+        </div>
       </div>` : "";
 
     let registro = "";
@@ -384,7 +471,13 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const foco = a?.dataset?.campo && caja.contains(a)
       ? { reg: a.dataset.reg, j: a.dataset.j, campo: a.dataset.campo, ini: a.selectionStart, fin: a.selectionEnd }
       : null;
+    // Un botón con el foco (estrella, chip, círculo…) se vuelve a encontrar por sus data-*.
+    const botonFoco = !foco && a?.tagName === "BUTTON" && caja.contains(a) && Object.keys(a.dataset).length
+      ? "button" + Object.entries(a.dataset).map(([k, v]) =>
+        `[data-${k.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase())}="${CSS.escape(v)}"]`).join("")
+      : null;
     caja.innerHTML = diaHTML();
+    pintarFicha();
     if (foco && !enfocar) {
       const el = caja.querySelector(`input[data-reg="${CSS.escape(foco.reg)}"][data-j="${foco.j}"][data-campo="${foco.campo}"]`);
       if (el) {
@@ -393,6 +486,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       }
       return;
     }
+    if (botonFoco && !enfocar) return caja.querySelector(botonFoco)?.focus({ preventScroll: true });
     if (!enfocar) return;
     const art = vista.querySelector(`[data-bloque="${CSS.escape(enfocar)}"]`);
     const destino = abiertas.has(enfocar) ? art?.querySelector('[role="radio"][aria-checked="true"]') : null;
@@ -502,10 +596,24 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     guardarSoloHoy(usuario.uid, contenido.rutinaId, soloHoy);
   }
 
-  /** Foto del estado de un bloque, para "Deshacer". */
-  function estadoDe(b) {
+  /** Marca o desmarca un favorito (copia local inmediata; Firestore sin esperar). */
+  function fijarFavorito(ejId, si) {
+    if (favoritos.has(ejId) === si) return;
+    favoritos = new Set(favoritos);
+    si ? favoritos.add(ejId) : favoritos.delete(ejId);
+    marcarFavorito(usuario.uid, ejId, si);
+  }
+
+  /**
+   * Foto del estado de un bloque, para "Deshacer". `favEj` = ejercicio que el
+   * cambio puede agregar a favoritos (para quitarlo si se deshace).
+   */
+  function estadoDe(b, favEj = null) {
     const r = registroDe(b);
-    return { hab: elecciones[b.id] ?? null, solo: soloHoyId(b.id), reg: r ? { ej: r.ejercicioId, solo: !!r.soloHoy } : null };
+    return {
+      hab: elecciones[b.id] ?? null, solo: soloHoyId(b.id), reg: r ? { ej: r.ejercicioId, solo: !!r.soloHoy } : null,
+      favNuevo: favEj && !favoritos.has(favEj) ? favEj : null
+    };
   }
 
   function restaurar(b, st) {
@@ -513,19 +621,23 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     fijarHabitual(b.id, st.hab);
     fijarSoloHoy(b.id, st.solo);
     if (st.reg) moverRegistro(b, st.reg.ej, st.reg.solo);
+    if (st.favNuevo) fijarFavorito(st.favNuevo, false);
     repintarDia(b.id);
   }
 
-  function cambio(b, texto, hacer) {
-    const antes = estadoDe(b);
+  function cambio(b, texto, hacer, favEj = null) {
+    const antes = estadoDe(b, favEj);
     consejosAbiertos.delete(b.id); // ejercicio nuevo: el consejo vuelve a 2 líneas
-    preguntando = null;
     hacer();
     repintarDia(b.id);
     aviso(texto, { accion: "Deshacer", alTocar: () => restaurar(b, antes) });
   }
 
-  /** Círculo: nueva elección habitual (y se quita el "solo hoy" del bloque). */
+  /**
+   * Círculo o "Siempre": nueva elección habitual (y se quita el "solo hoy" del
+   * bloque). La elegida pasa a favoritos, para que no se pierda si después se
+   * cambia a otra.
+   */
   function elegirHabitual(bloqueId, ejId) {
     const b = bloques.get(bloqueId)?.b, e = ejercicio(ejId);
     if (!b || !e) return;
@@ -534,15 +646,16 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       fijarHabitual(bloqueId, ejId);
       fijarSoloHoy(bloqueId, null);
       moverRegistro(b, ejId, false);
-    });
+      fijarFavorito(ejId, true);
+    }, ejId);
   }
 
-  /** "Solo hoy": cambia el ejercicio de esta sesión sin tocar la habitual. */
+  /** "Solo hoy": cambia el ejercicio de esta sesión sin tocar la habitual ni los favoritos. */
   function usarSoloHoy(bloqueId, ejId) {
     const b = bloques.get(bloqueId)?.b, e = ejercicio(ejId);
     if (!b || !e) return;
     const hab = habitualDe(b);
-    if (hab?.id === ejId) return volver(bloqueId);
+    if (hab?.id === ejId) return usadoDe(b)?.id === ejId ? undefined : volver(bloqueId);
     if (usadoDe(b)?.id === ejId) return;
     cambio(b, `${etiquetaHoy()}: ${e.nombre}`, () => {
       fijarSoloHoy(bloqueId, ejId);
@@ -560,12 +673,120 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     });
   }
 
+  /** Estrella: solo cambia el favorito. El foco vuelve a la misma estrella. */
+  function alternarFavorito(bloqueId, ejId, enFicha) {
+    const e = contenido.ejercicios.get(ejId);
+    if (!e) return;
+    const si = !favoritos.has(ejId);
+    const enfocarEstrella = () => {
+      if (enFicha) return;
+      const art = vista.querySelector(`[data-bloque="${CSS.escape(bloqueId)}"]`);
+      (art?.querySelector(`[data-fav][data-ej="${CSS.escape(ejId)}"]`) || art?.querySelector(".vermas") ||
+        art?.querySelector("button.slot-abrir"))?.focus({ preventScroll: true });
+    };
+    fijarFavorito(ejId, si);
+    repintarDia();
+    enfocarEstrella();
+    if (!enFicha) {
+      aviso(si ? `Agregaste ${e.nombre} a favoritos` : `Quitaste ${e.nombre} de favoritos`, {
+        accion: "Deshacer",
+        alTocar: () => { fijarFavorito(ejId, !si); repintarDia(); enfocarEstrella(); }
+      });
+    }
+  }
+
+  // ---------- Vista previa (ficha) ----------
+  function fichaHTML(b, x) {
+    const hab = habitualDe(b), usado = usadoDe(b);
+    const k = discoDe(x.equipo);
+    const esHab = hab?.id === x.id, hoyActivo = usado?.id === x.id && !esHab;
+    const mapa = mapaDe(x);
+    const mini = x.media?.miniatura;
+    const sec = (x.musculosSecundarios || []).map((id) => nombreMusculo(id).toLocaleLowerCase("es")).join(", ");
+    const tipo = tipoDe(x);
+    const prev = vezPasada(registros.values(), x.id, fecha(), tipo);
+    return `<div class="ficha-c">
+        <div class="eyebrow">${esc(b.nombre)}</div>
+        <h3 id="ficha-t" tabindex="-1">${esc(x.nombre)}</h3>
+        <div class="alt-meta"><span class="type k-${k}"><i class="plate"></i>${esc(etiquetaEquipo(x.equipo))}</span>${etiquetasHTML(x)}</div>
+        ${mini || mapa ? `<div class="ficha-vis">
+          ${mini ? `<div class="mini"><img src="${esc(mini)}" alt="" loading="lazy"></div>` : ""}
+          ${mapa || ""}
+        </div>` : ""}
+        <p class="musc"><span class="lbl">Principal:</span> ${esc(nombreMusculo(x.musculoPrincipal))}</p>
+        ${sec ? `<p class="musc"><span class="lbl">Secundarios:</span> ${esc(sec)}</p>` : ""}
+        ${x.consejo ? `<p class="ficha-tip">${esc(x.consejo)}</p>` : ""}
+        <div class="links">
+          <a href="${yt(x.nombre)}" target="_blank" rel="noopener">${ICON_PLAY}Video</a>
+          <a href="${img(x.nombre)}" target="_blank" rel="noopener">${ICON_IMG}Imágenes</a>
+        </div>
+        ${prev ? `<p class="prev">La vez pasada (${esc(fechaCorta(prev.fecha))}): <b>${esc(textoSeries(prev.series, tipo))}</b></p>` : ""}
+        <div class="ficha-b">
+          ${esHab
+            ? `<span class="chip ok">Es tu elección habitual</span>`
+            : `<button class="btn primary" type="button" data-siempre="${esc(b.id)}" data-ej="${esc(x.id)}">Siempre</button>
+               <button class="btn${hoyActivo ? " on" : ""}" type="button" data-solohoy="${esc(b.id)}" data-ej="${esc(x.id)}" aria-pressed="${hoyActivo}">${esc(etiquetaHoy())}</button>`}
+          ${estrellaHTML(b, x, true)}
+          <button class="btn quiet" type="button" data-cerrar>Cerrar</button>
+        </div>
+      </div>`;
+  }
+
+  /** Repinta la ficha abierta (si cambió algo) sin perder el foco. */
+  function pintarFicha() {
+    if (!ficha || !dialogo) return;
+    const b = bloques.get(ficha.bloqueId)?.b, x = contenido?.ejercicios.get(ficha.ejId);
+    if (!b || !x) return cerrarFicha();
+    const a = document.activeElement;
+    const clave = dialogo.contains(a)
+      ? (a.dataset.fav ? "[data-fav]" : a.dataset.siempre ? "[data-siempre]" : a.dataset.solohoy ? "[data-solohoy]" : a.hasAttribute("data-cerrar") ? "[data-cerrar]" : null)
+      : null;
+    dialogo.innerHTML = fichaHTML(b, x);
+    if (clave) (dialogo.querySelector(clave) || dialogo.querySelector("#ficha-t"))?.focus({ preventScroll: true });
+  }
+
+  function abrirFicha(bloqueId, ejId) {
+    if (!bloques.has(bloqueId) || !contenido.ejercicios.get(ejId)) return;
+    if (!dialogo) {
+      dialogo = document.createElement("dialog");
+      dialogo.className = "ficha";
+      dialogo.setAttribute("aria-labelledby", "ficha-t");
+      document.body.appendChild(dialogo);
+      dialogo.addEventListener("click", (ev) => {
+        if (ev.target === dialogo) return cerrarFicha(); // toque fuera de la hoja
+        alClic(ev);
+      }, senal);
+      dialogo.addEventListener("close", alCerrarFicha, senal);
+    }
+    ficha = { bloqueId, ejId };
+    pintarFicha();
+    if (!dialogo.open) dialogo.showModal();
+    dialogo.querySelector("#ficha-t")?.focus({ preventScroll: true });
+  }
+
+  /** Cierra la ficha. sinFoco = otro control toma el foco (p. ej. tras "Siempre"). */
+  function cerrarFicha(sinFoco = false) {
+    fichaSinFoco = sinFoco;
+    if (dialogo?.open) dialogo.close();
+    else alCerrarFicha();
+  }
+
+  /** Al cerrar (botón, Esc o toque fuera): el foco vuelve al nombre que la abrió. */
+  function alCerrarFicha() {
+    const f = ficha;
+    ficha = null;
+    if (dialogo) dialogo.innerHTML = "";
+    if (fichaSinFoco || !f) { fichaSinFoco = false; return; }
+    const art = vista.querySelector(`[data-bloque="${CSS.escape(f.bloqueId)}"]`);
+    (art?.querySelector(`[data-ficha][data-ej="${CSS.escape(f.ejId)}"]`) || art?.querySelector(".vermas") ||
+      art?.querySelector("button.slot-abrir"))?.focus({ preventScroll: true });
+  }
+
   // ---------- Acciones de pantalla ----------
   function elegirDia(id) {
     if (id === diaId) return;
     guardarTodo();
     diaId = id;
-    preguntando = null;
     almacen.guardar(CLAVE_PESTANA, { rutinaId: contenido.rutina.id, diaId, fecha: hoyStr() });
     vista.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.dia === id)));
     centrarPestana();
@@ -579,7 +800,6 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const hoy = hoyStr();
     const ok = /^\d{4}-\d{2}-\d{2}$/.test(valor) && valor <= hoy;
     fechaElegida = ok && valor !== hoy ? valor : null;
-    preguntando = null;
     repintarDia();
     if (valor && !ok) aviso("La fecha no puede ser futura. Se usa hoy.");
   }
@@ -602,39 +822,44 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     t.setAttribute("aria-expanded", String(abrir));
   }
 
+  /** Pone el foco en un control de la tarjeta. Devuelve false si no lo encontró. */
   function enfocarEn(bloqueId, selector) {
-    vista.querySelector(`[data-bloque="${CSS.escape(bloqueId)}"] ${selector}`)?.focus({ preventScroll: true });
+    const el = vista.querySelector(`[data-bloque="${CSS.escape(bloqueId)}"] ${selector}`);
+    el?.focus({ preventScroll: true });
+    return !!el;
   }
 
-  vista.addEventListener("click", (ev) => {
-    const t = ev.target.closest("[data-dia],[data-abrir],[data-usar],[data-solohoy],[data-volver],[data-vermas],[data-alt],[data-siempre],[data-cancelar],[data-consejo],[data-accion]");
-    if (!t || !vista.contains(t)) return;
+  /** Clics en la vista y en la ficha. */
+  function alClic(ev) {
+    const raiz = ev.currentTarget;
+    const t = ev.target.closest("[data-dia],[data-abrir],[data-usar],[data-solohoy],[data-volver],[data-vermas],[data-ficha],[data-siempre],[data-fav],[data-filtro],[data-cerrar],[data-consejo],[data-accion]");
+    if (!t || !raiz.contains(t)) return;
     const d = t.dataset;
+    const enFicha = raiz === dialogo;
     if (d.dia) elegirDia(d.dia);
     else if (d.abrir) alternar(d.abrir);
     else if (d.consejo) alternarConsejo(t);
+    else if (d.fav) alternarFavorito(d.fav, d.ej, enFicha);
     else if (d.usar) elegirHabitual(d.usar, d.ej);
-    else if (d.siempre) elegirHabitual(d.siempre, d.ej);
-    else if (d.solohoy) usarSoloHoy(d.solohoy, d.ej);
+    else if (d.siempre) { cerrarFicha(true); elegirHabitual(d.siempre, d.ej); }
+    else if (d.solohoy) { if (enFicha) cerrarFicha(true); usarSoloHoy(d.solohoy, d.ej); }
     else if (d.volver) volver(d.volver);
+    else if (d.ficha) abrirFicha(d.ficha, d.ej);
+    else if (t.hasAttribute("data-cerrar")) cerrarFicha();
     else if (d.vermas) {
       verMas.has(d.vermas) ? verMas.delete(d.vermas) : verMas.add(d.vermas);
-      preguntando = null;
       repintarDia();
-      enfocarEn(d.vermas, verMas.has(d.vermas) ? ".alt-row" : ".vermas");
-    } else if (d.alt) {
-      preguntando = { bloqueId: d.alt, ejId: d.ej };
+      if (!verMas.has(d.vermas)) enfocarEn(d.vermas, ".vermas");
+      else if (!enfocarEn(d.vermas, ".vm .chip-f")) enfocarEn(d.vermas, ".vm .opt-nombre");
+    } else if (d.filtro) {
+      filtroEquipo.set(d.filtro, d.valor);
       repintarDia();
-      enfocarEn(d.alt, "[data-siempre]");
-    } else if (d.cancelar) {
-      const ej = preguntando?.ejId;
-      preguntando = null;
-      repintarDia();
-      if (ej) enfocarEn(d.cancelar, `[data-alt][data-ej="${CSS.escape(ej)}"]`);
+      enfocarEn(d.filtro, `[data-filtro][data-valor="${CSS.escape(d.valor)}"]`);
     }
     else if (d.accion === "salir") { guardarTodo(); alCerrarSesion(); }
     else if (d.accion === "reintentar") cargar();
-  }, senal);
+  }
+  vista.addEventListener("click", alClic, senal);
 
   // Casillas del registro: se guarda mientras se teclea.
   vista.addEventListener("input", (ev) => {
@@ -760,14 +985,27 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       // un ejercicio y cambiarlo enseguida.
       pararElecciones?.();
       pararRegistros?.();
+      pararFavoritos?.();
       await Promise.all([
         primeraLectura((listo) => {
           let primera = true;
+          pararFavoritos = escucharFavoritos(usuario.uid, (set) => {
+            const igual = set.size === favoritos.size && [...set].every((id) => favoritos.has(id));
+            favoritos = set;
+            if (primera) { primera = false; listo(); }
+            else if (!igual && activo && contenido?.rutina) repintarDia();
+          }, () => {
+            if (primera) { primera = false; listo(); }
+          });
+        }),
+        primeraLectura((listo) => {
+          let primera = true;
           pararElecciones = escucharElecciones(usuario.uid, rutinaId, (x) => {
+            const igual = JSON.stringify([elecciones, soloHoy]) === JSON.stringify([x.mapa, x.soloHoy]);
             elecciones = x.mapa;
             soloHoy = x.soloHoy;
             if (primera) { primera = false; listo(); }
-            else if (activo && contenido?.rutina) repintarDia();
+            else if (!igual && activo && contenido?.rutina) repintarDia();
           }, () => {
             if (primera) { primera = false; listo(); }
             aviso("No se pudieron leer tus elecciones. Se muestran las opciones por defecto.");
@@ -803,6 +1041,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     control.abort();
     pararElecciones?.();
     pararRegistros?.();
+    pararFavoritos?.();
+    if (dialogo?.open) dialogo.close();
+    dialogo?.remove();
     ocultar();
   };
 }
