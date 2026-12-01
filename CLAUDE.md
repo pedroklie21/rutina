@@ -3,6 +3,7 @@
 ## Quién y qué
 - El dueño es **Pedro**. No es programador de profesión: tiene conocimientos básicos y está haciendo un curso de desarrollo web. Háblale **en español**, paso a paso, y explica los términos técnicos la primera vez que aparezcan.
 - La app se llama **Gymbrosio** (nombre tentativo). Es una app de entrenamiento que usan 4 personas en el teléfono, en el gimnasio. Hoy tiene una sola rutina (5 días: Torso / Pierna 1 / Empuje / Tirón / Pierna 2), pero más adelante debe admitir rutinas con distintos splits: no escribas en la interfaz textos fijos de un split concreto.
+- **Meta final:** una **app nativa** (Android y después iOS) publicada en las tiendas, más su **versión web**, las dos con el mismo código de `v2/`. La app nativa se hará empaquetando `v2/` con Capacitor (`docs/plan_v2.md`, sección 10). Todo lo que escribas debe poder empaquetarse así sin rehacerlo.
 - El plan completo está en **`docs/plan_v2.md`**. Léelo antes de cada tarea.
 
 ## Estructura del repo
@@ -21,6 +22,12 @@
 - No subas al repo claves privadas, cuentas de servicio ni tokens. La config web de Firebase (`v2/js/firebase-config.js`) es pública y puede ir al repo: la seguridad la dan las reglas.
 - Textos en español neutro, directos y cortos. Unidades en kg y min. Series en formato "3 × 8–10".
 - Versión visible en el pie (`v2.0.0-alfa.N` durante el desarrollo).
+
+## Preparada para la app nativa (Capacitor)
+- **Rutas relativas.** Nada puede depender de la dirección `/rutina/v2/`.
+- **Todo lo que cambia entre web y app nativa pasa por `v2/js/plataforma.js`**: login, compartir, instalar, vibrar, notificaciones. Si ese módulo todavía no existe, créalo la primera vez que toques una de esas funciones y mueve ahí lo que ya exista. El resto del código no pregunta en qué plataforma está.
+- En la web: `signInWithPopup`, `navigator.share`, service worker y aviso de versión nueva. En la app nativa, esas piezas se cambiarán por plugins de Capacitor; deja el punto de cambio claro en `plataforma.js`, pero no instales Capacitor ni añadas npm hasta que un hito lo pida.
+- No uses funciones que solo existen en un navegador de escritorio, ni ventanas emergentes (`alert`, `confirm`, `window.open`) para el flujo principal: usa la interfaz de la app.
 
 ## Cómo trabajar
 - **Quién lleva el control:** el chat del proyecto "App de entrenamiento" en claude.ai planifica y revisa; tú implementas el hito que te pidan. Solo trabajas en lo que diga el mensaje de Pedro (empieza con "PARA CLAUDE CODE"). No empieces otro hito ni cambies `v2/data/`, `tools/` o `docs/` salvo que el mensaje lo pida.
@@ -49,4 +56,3 @@ Cómo se probó: (navegador, 400 px, claro/oscuro, emulador…)
 Problemas o dudas pendientes: (o "ninguno")
 Versión: v2.0.0-alfa.N
 ```
-

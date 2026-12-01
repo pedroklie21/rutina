@@ -5,8 +5,9 @@
 ## 1. Decisiones tomadas
 | Tema | Decisión |
 |---|---|
+| **Meta final** | **Una app nativa completa (Android y, después, iOS) publicada en las tiendas, más su versión web.** Las dos salen del mismo código de `v2/`, empaquetado con Capacitor para el teléfono (sección 10). La PWA instalable es un paso intermedio, no el destino |
 | Base de datos | **Firebase Firestore**, plan Spark (gratis, sin tarjeta) |
-| Login | **Google** (Firebase Authentication) |
+| Login | **Google** (Firebase Authentication). En la web, con `signInWithPopup`; en la app nativa, con el login nativo de Google (sección 10) |
 | Archivos (imágenes, videos) | En el repositorio de GitHub. Firestore solo guarda la ruta. Firebase Storage exige el plan Blaze, así que no se usa |
 | Videos propios | No. Más adelante, quizá videos generados con IA (prioridad baja). Se mantienen los botones de Google y YouTube |
 | Librería | Ejercicios actuales (~90) + ampliación curada a **150–250**, con todas las categorías de la sección 5 |
@@ -31,6 +32,7 @@
 - Firestore con **caché local persistente**: funciona sin señal y sincroniza al volver la conexión.
 - Login con `signInWithPopup` y Google. Los navegadores internos de WhatsApp o Instagram bloquean el login de Google: la app los detecta y pide abrirla en Chrome o Safari.
 - Mobile-first (400 px), tema claro y oscuro con tokens CSS, textos en español neutro.
+- **Preparada para la app nativa:** el código sigue las reglas de la sección 10.2, para que empaquetarlo con Capacitor no obligue a rehacer nada.
 - **Aviso de versión nueva (H3.1):** al abrir la app y al volver a ella se descarga `v2/js/version.js` sin caché y se compara con la versión cargada. Si la publicada es más nueva, aparece "Hay una versión nueva · Actualizar". Al tocar, se vuelven a descargar de la red los archivos de la app (reemplazan la copia vieja del navegador) y se recarga la página. No se borran datos del sitio, ni la caché de Firestore, ni `localStorage` (las claves `rutina-*` de la v1.2 quedan intactas). Para publicar una versión basta con subir el número en `version.js`. GitHub Pages puede tardar unos 10 minutos en servir la nueva.
 - **Service worker mínimo (H4, `v2/sw.js`):** guarda los archivos de la app en el teléfono para que abra en modo avión aunque el navegador haya cerrado la pestaña. Funciona "red primero": con señal siempre usa la versión de la red (y guarda una copia); sin señal, o si la red tarda más de 4 s, usa la copia. Solo guarda archivos de `v2/`, el SDK de Firebase de gstatic y las fuentes de Google; nunca toca las peticiones a Firestore ni al login (de los datos sin señal se encarga la caché de Firestore). No hay lista fija de archivos: la app le pasa los que ya cargó. No borra datos del sitio ni `localStorage`; solo limpia versiones viejas de su propia caché (`gymbrosio-app-N`). Es compatible con el aviso de versión nueva. Adelanta la parte "sin señal" de T-01; la app instalable sigue en T-01.
 
@@ -211,7 +213,7 @@ Los botones de YouTube y Google se generan con el nombre, como hoy. No se guarda
 | **H8** | "En el gimnasio": semana del programa con fase y RPE (C-02, C-03), descarga con menos series y "+ serie", `usuarios.fechaInicio` (confirmar, cambiar, reiniciar), `registros.fase` y descarga fuera de "mejoró" y la tendencia, calentamiento con series de aproximación (C-01), temporizador de descanso y pantalla encendida (F-03), Claves → Programa y `config/programa` cargado desde `admin.html`. Sin cambios en las reglas. Hecho en v2.0.0-alfa.11 | La barra muestra la semana y la fase, y el descanso arranca solo al completar una serie |
 | **H7** | Prueba de los 4, migración final, v2 a la raíz y v1.2 a `v1/` | Una semana de uso sin errores graves |
 
-Después de la v2.0: librería ampliada (C-06), miniaturas (F-08), gráfico de araña (F-17), PWA instalable (T-01). (Temporizador F-03, semana del programa y RPE C-02 y C-03 y calentamiento C-01: hechos en H8.)
+Después de la v2.0: librería ampliada (C-06), miniaturas (F-08), gráfico de araña (F-17), PWA instalable (T-01) y **app nativa** (sección 10). (Temporizador F-03, semana del programa y RPE C-02 y C-03 y calentamiento C-01: hechos en H8.)
 
 ## 9. Pasos manuales que hace Pedro (Claude Code no puede)
 1. Crear el release `v1.2` en GitHub.
@@ -220,3 +222,32 @@ Después de la v2.0: librería ampliada (C-06), miniaturas (F-08), gráfico de a
 3. Pegar las reglas de `firestore.rules` en la consola (pestaña Reglas → Publicar) cada vez que cambien.
 4. Revisar y fusionar cada PR en GitHub.
 5. Probar en el teléfono después de cada hito.
+
+## 10. Camino a la app nativa
+### 10.1 Cómo se hace
+- **Capacitor** (gratis, de código abierto) mete la misma web de `v2/` dentro de una app real de Android y de iOS, que se publica en las tiendas. No se reescribe la app en otro lenguaje: la web y la app comparten el código.
+- Desde la app nativa se usan funciones del teléfono mediante *plugins* (piezas que conectan el JavaScript con el sistema): login nativo de Google, compartir, vibración, notificaciones del temporizador con la pantalla apagada y la cámara.
+- La **versión web** sigue en GitHub Pages para quien no instale la app, y como respaldo.
+
+### 10.2 Reglas desde ahora (para no rehacer nada después)
+1. **Rutas relativas.** Nada depende de la dirección `/rutina/v2/`; dentro de la app la dirección es otra.
+2. **Un solo módulo de plataforma** (`js/plataforma.js`): todo lo que cambia entre web y app nativa pasa por ahí (login, compartir, instalar, vibrar, notificaciones). El resto del código no pregunta en qué plataforma está.
+3. **Login:** en la web, `signInWithPopup`; en la app nativa no funciona, así que ahí se usa el plugin `@capacitor-firebase/authentication` (login nativo de Google) y luego `signInWithCredential` con el mismo Firebase. El resto de la app no cambia.
+4. **Service worker y aviso de versión nueva: solo en la web.** En la app nativa las actualizaciones llegan por la tienda.
+5. **Compartir:** usar `navigator.share` a través de `plataforma.js`, para que en la app nativa se cambie por el plugin de compartir.
+6. **SDK de Firebase:** en la web sigue desde la CDN con la versión fija. En la app nativa se copia dentro del paquete (para que abra sin señal desde el primer uso).
+7. **Datos solo en Firestore o en el paquete**, nunca en archivos del servidor que la app no tenga.
+
+### 10.3 Etapas
+| Etapa | Qué | Costo |
+|---|---|---|
+| H11 · PWA instalable | Manifest, ícono y botón "Instalar". Sirve ya y reutiliza el ícono en la app nativa | Gratis |
+| N1 · Prueba Android | Proyecto Capacitor, login nativo, sin señal, ícono. Se instala un APK de prueba en los 4 teléfonos, sin publicar | Gratis |
+| N2 · Google Play | Cuenta de desarrollador, ficha de la tienda, política de privacidad, pruebas cerradas | 25 USD, un solo pago |
+| N3 · iOS | Proyecto iOS y App Store | 99 USD al año + una Mac (propia, prestada o un servicio de compilación en la nube) |
+
+### 10.4 Límites a tener en cuenta
+- **Claude Code en la nube no puede generar la app firmada ni probarla en el teléfono.** Para Android, Pedro necesita Android Studio en su PC con Windows (gratis); Claude Code prepara el proyecto y las instrucciones. Más adelante se puede automatizar la compilación con GitHub Actions.
+- **iOS exige una Mac** para compilar y publicar.
+- **Google Play:** para cuentas personales nuevas pide verificar identidad y una prueba cerrada con testers antes de publicar. No acepta tarjetas prepagadas.
+- Firebase necesita registrar la app de Android y la de iOS en la consola (gratis), con la huella SHA-1 de la firma para el login de Google en Android.
