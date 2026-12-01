@@ -1,4 +1,4 @@
-// Pantalla "Traer mis datos de la v1.2" (H6), dentro de Progreso → Ajustes.
+// Pantalla "Traer mis datos de la v1.2" (H6), dentro de Ajustes → Datos.
 // Tiene su propio estado; rutina.js le pasa los clics y los cambios que
 // empiezan con "mig-" y la repinta con `repintar()`.
 //

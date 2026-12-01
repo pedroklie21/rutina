@@ -7,18 +7,33 @@ import {
   escucharRegistros, guardarRegistro, borrarRegistro, escucharPerfil, marcarFavorito,
   guardarNombreVisible, marcarEquipo, escucharGrupo, leerGrupo, crearGrupo, entrarAGrupo, quitarmeDeGrupo,
   ponerGrupoEnPerfil, renombrarGrupo, ponerGrupoEnRegistros, escucharPerfilesGrupo, escucharRegistrosGrupo,
-  guardarFechaInicio, leerRutina, cambiarRutina
+  guardarFechaInicio, leerRutina, cambiarRutina,
+  escucharPrivado, guardarPrivado, escucharEquipo, guardarEquipo, leerEquipoDe, escucharNotas, guardarNota,
+  escucharMedidas, escucharMedidasGrupo, guardarMedida, borrarMedida, ponerCompartidoEnMedidas, restaurarRegistros
 } from "../db.js";
 import { mapaCorporal } from "../mapa.js";
 import { aviso, ocultar } from "../aviso.js";
 import {
-  esc, formatoSeries, discoDe, etiquetaEquipo, yt, img, ICON_PLAY, ICON_IMG, hoyStr, almacen, equipoDisponible
+  esc, formatoSeries, discoDe, etiquetaEquipo, yt, img, ICON_PLAY, ICON_IMG, hoyStr, almacen, equipoDisponible,
+  ARTICULACIONES, nombreArticulacion, cargasMolestas, porUnidad
 } from "../util.js";
 import { VERSION } from "../version.js";
 import { progresoDe, semanaDe } from "../progreso.js";
-import { progresoCabeza, yoHTML, detalleHTML, ajustesHTML } from "./progreso-ui.js";
+import { progresoCabeza, yoHTML, detalleHTML } from "./progreso-ui.js";
 import { miembrosDe, resumenMiembro, ejerciciosDelGrupo, compararEjercicio } from "../grupo.js";
 import { grupoHTML, grupoAjustesHTML } from "./grupo-ui.js";
+import { ajustesPantallaHTML, perfilHTML, miEquipoSeccionHTML, compartirCuerpoHTML, cuentaHTML as cuentaAjustesHTML, datosHTML } from "./ajustes-ui.js";
+import { historialDe, idsDeFecha } from "../historial.js";
+import { historialHTML, fechaConDia } from "./historial-ui.js";
+import { resumenSesion, textoCorto, textoDetallado } from "../resumen.js";
+import { resumenHTML } from "./resumen-ui.js";
+import { resumenCuerpo, cambioCorporal, leerMedida, f1 } from "../cuerpo.js";
+import { cuerpoHTML } from "./cuerpo-ui.js";
+import {
+  usaPesoBase, tipoBase, cargaTotal, conCargaTotal, pesoBaseActual, etiquetaBase, pesoBaseValido, hayQuePreguntarAnteriores
+} from "../carga.js";
+import { hojaEquipoHTML } from "./equipo-ui.js";
+import { compartirTexto, compartirLink } from "../plataforma.js";
 import * as invitacion from "../invitacion.js";
 import { confirmar, mensaje, cerrarConfirmar } from "../confirmar.js";
 import { musculosHTML } from "./musculos-ui.js";
@@ -38,16 +53,19 @@ import {
 } from "../rutinas.js";
 import { tarjetaRutinaNuevaHTML, finBloqueHTML, vistaPreviaHTML, empezarHTML, miRutinaHTML, nombreRutina } from "./rutinas-ui.js";
 import {
-  barraProgramaHTML, avisoDescargaHTML, avisoInicioHTML, calentamientoHTML, serieLigeraHTML, ajustesProgramaHTML
+  barraProgramaHTML, avisoDescargaHTML, avisoInicioHTML, calentamientoHTML, serieLigeraHTML, ajustesProgramaHTML, ajustesDescansoHTML
 } from "./programa-ui.js";
 import * as descanso from "../descanso.js";
 
 const CLAVE_PESTANA = "gymbrosio-pestana";
-const CLAVE_PROGRESO = "gymbrosio-progreso"; // "yo", "grupo" o "ajustes"
+const CLAVE_PROGRESO = "gymbrosio-progreso"; // "yo", "historial" o "grupo" (H9: Ajustes es una pantalla propia)
 const CLAVE_AVISO_V1 = "gymbrosio-aviso-v1";  // true = se cerró el aviso de la v1.2 (H6)
 const CLAVE_AUTO = "gymbrosio-descanso-auto"; // H8: iniciar el descanso al completar una serie (sí por defecto)
 const CLAVE_PANTALLA = "gymbrosio-pantalla";  // H8: mantener la pantalla encendida (no por defecto)
 const CLAVE_AHORA_NO = "gymbrosio-rutina-ahora-no"; // H8.1: {rutinaId, hasta}: "Ahora no" oculta la rutina nueva 3 días
+const CLAVE_MANCUERNAS = "gymbrosio-aviso-mancuernas"; // H9: true = ya se aclaró "Anota el peso de una mancuerna"
+const HIST_PASO = 20; // H9: sesiones del historial que se muestran de a poco
+const MS_DESHACER = 8000; // H9: "Deshacer" de los borrados
 
 // Pestañas fijas después de los días. Los ids empiezan con ":" para que nunca
 // choquen con el id de un día (los ids de la rutina son slugs).
@@ -123,10 +141,15 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   let registros = new Map(); // id → registro (todos los de la persona)
   let firmas = new Map();    // id → firma
   let syncPendiente = false; // Firestore tiene escrituras sin subir
+  // H9: lo último que este teléfono escribió en cada registro (null = borrado)
+  // mientras haya escrituras pendientes. Firestore puede entregar una foto de
+  // una escritura anterior después de una más nueva (al anotar rápido): sin
+  // esto, la copia local volvería atrás y la casilla siguiente perdería datos.
+  const locales = new Map();
   const borradores = new Map(); // id → { datos, timer }: lo tecleado aún sin guardar
   let fechaElegida = null;   // null = hoy (cambia sola a medianoche)
   let pestana = null;        // id del día o una pestaña fija (P_*)
-  let vistaProgreso = ["ajustes", "grupo"].includes(almacen.leer(CLAVE_PROGRESO)) ? almacen.leer(CLAVE_PROGRESO) : "yo";
+  let vistaProgreso = ["historial", "grupo"].includes(almacen.leer(CLAVE_PROGRESO)) ? almacen.leer(CLAVE_PROGRESO) : "yo";
   const abiertas = new Set(); // bloques con la tarjeta abierta
   const consejosAbiertos = new Set(); // bloques con el consejo completo a la vista
   const verMas = new Set();   // bloques con "Ver más" desplegado
@@ -160,6 +183,26 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   let repintarRutinas = null; // repintado agrupado cuando llegan rutinas
   let pantalla = almacen.leer(CLAVE_PANTALLA, false) === true;
 
+  // Seguimiento y perfil (H9).
+  let enAjustes = false;      // la pantalla de Ajustes está abierta (F-38)
+  let privado = { anioNacimiento: null, sexo: null, estaturaCm: null, molestias: new Set(), compartirCuerpo: false, existe: false };
+  let borradorPerfil = {};    // {anio, sexo, estatura} tecleado en Mi perfil sin guardar
+  let equipoBase = new Map(); // ejercicioId → {pesoBaseKg, aplicarAAnteriores} (F-29)
+  let notas = new Map();      // ejercicioId → texto (F-06)
+  let notaEditando = null;    // bloqueId con la nota en edición
+  let notaBorrador = null;    // lo tecleado en la nota (para que un repintado no lo borre)
+  let medidas = [];           // medidas propias (F-05)
+  let medidasGrupo = [];      // medidas compartidas del grupo
+  let borradorMedida = { fecha: null, peso: "", cintura: "" };
+  const molestiasAbiertas = new Set(); // bloques con "Me molesta…" desplegado (F-23)
+  let histLimite = HIST_PASO; // sesiones visibles en Historial
+  let pararPrivado = null, pararEquipo = null, pararNotas = null, pararMedidas = null;
+  let dialogoRes = null, resumenTexto = null; // hoja "Terminar sesión" (F-13) y texto a copiar a mano
+  let dialogoEq = null, eqDlg = null;         // hoja del peso de la barra o la máquina
+  const preguntadosBase = new Set();          // ejercicios por los que ya se preguntó en esta sesión de la app
+  let avisoMancuernas = almacen.leer(CLAVE_MANCUERNAS) === true;
+  const botonAjustes = document.getElementById("ajustes-btn");
+
   // Migración de la v1.2 (H6). Las claves rutina-* solo se leen.
   const hayV1 = hayRegistrosV1(leerV1().log); // este teléfono tiene registros de la v1.2
   let migracionV1 = null;     // usuarios/{uid}.migracionV1 existe (null = aún no se sabe)
@@ -169,7 +212,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     usuario,
     contenido: () => contenido,
     grupoEfectivo: () => grupoEfectivo(),
-    repintar: () => { if (pintado && activo && pestana === P_PROGRESO && migrando) repintarPanel(); },
+    repintar: () => { if (pintado && activo && enAjustes && migrando) repintarPanel(); },
     alCerrar: () => {
       migrando = false;
       repintarPanel();
@@ -305,6 +348,31 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   /** "La vez pasada" para la sugerencia y el calentamiento: salta las sesiones de descarga. */
   const previoDe = (e, tipo) => vezPasada(registros.values(), e.id, fecha(), tipo, { descarga: descargaIds() });
 
+  // ---------- Peso de la barra o la máquina (H9, F-29) ----------
+  const equipoDe = (ejId) => equipoBase.get(ejId);
+  /** Registro con la carga total (discos + peso base) si el ejercicio lo lleva; si no, el mismo. */
+  const conTotal = (r) => (usaPesoBase(contenido.ejercicios.get(r?.ejercicioId)) ? cargaTotal(r, equipoDe(r.ejercicioId)) : r);
+  /** Todos los registros propios con la carga total (para 1RM, "mejoró", tendencia y gráficas). */
+  const registrosTotales = () => conCargaTotal(registros.values(), contenido.ejercicios, equipoDe);
+  /** Peso base de hoy del ejercicio y su nombre ("la barra" / "la máquina"). */
+  const baseDe = (e) => ({ base: pesoBaseActual(equipoDe(e.id)), nombreBase: tipoBase(e) === "maquina" ? "la máquina" : "la barra" });
+
+  /**
+   * Series de aproximación sobre la carga TOTAL de la vez pasada; si el
+   * ejercicio lleva peso base, se muestran los discos a cargar (o "solo la barra").
+   */
+  function aproxConBase(pasos, e, previo) {
+    if (!usaPesoBase(e)) return aproximacion(pasos, previo ? kgTrabajo(previo.series) : 0, e.incrementoKg);
+    const { base, nombreBase } = baseDe(e);
+    const lista = aproximacion(pasos, previo ? kgTrabajo(conTotal(previo).series) : 0, e.incrementoKg);
+    if (!base) return lista;
+    return lista.map((p) => {
+      if (p.kg == null) return p;
+      const d = Math.round((p.kg - base) * 100) / 100;
+      return d > 0 ? { ...p, kg: d, enDiscos: true } : { ...p, kg: null, soloBase: `solo ${nombreBase}` };
+    });
+  }
+
   /**
    * Ejercicio que se hace en la sesión: el del registro (si ya hay), si no el
    * "solo hoy", si no la elección habitual.
@@ -362,9 +430,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const e = hab ? usadoDe(b) : null;
     const rec = opcionesDe(b);
     const vistos = new Set(rec.map((o) => o.id));
-    // Equipo de mi gimnasio (F-22): fuera de Recomendados se ocultan los
-    // ejercicios con equipo no disponible, salvo la habitual y el de la sesión.
-    const visible = (x) => x.id === hab?.id || x.id === e?.id || equipoDisponible(x, equipoNo);
+    // Equipo de mi gimnasio (F-22) y filtro de molestias (H9, F-23): fuera de
+    // Recomendados se ocultan los ejercicios con equipo no disponible o con
+    // carga en una articulación que molesta, salvo la habitual y el de la sesión.
+    const visible = (x) => x.id === hab?.id || x.id === e?.id ||
+      (equipoDisponible(x, equipoNo) && !cargasMolestas(x, privado.molestias).length);
     const u = ultimoDe(b);
     const ue = u && !vistos.has(u.ejercicioId) ? ejercicio(u.ejercicioId) : null;
     const ultimo = ue && visible(ue) ? { e: ue, fecha: u.fecha } : null;
@@ -433,7 +503,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const ko = discoDe(o.equipo), marcada = o.id === hab.id;
     const hoyActivo = o.id === usado.id && usado.id !== hab.id;
     const noDisp = !equipoDisponible(o, equipoNo); // se ve atenuada, pero no se oculta
-    return `<li class="opt-fila${noDisp ? " no-disp" : ""}">
+    const molesta = cargasMolestas(o, privado.molestias); // H9: también atenuada, con "Carga hombro"
+    return `<li class="opt-fila${noDisp || molesta.length ? " no-disp" : ""}">
         <button class="opt" type="button" role="radio" aria-checked="${marcada}" tabindex="${marcada ? 0 : -1}"
           data-usar="${esc(b.id)}" data-ej="${esc(o.id)}">
           <span class="radio k-${ko}">${ICON_CHECK}</span>
@@ -441,6 +512,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
             <span class="name">${esc(o.nombre)}</span>
             <span class="type k-${ko}">${esc(etiquetaEquipo(o.equipo))}</span>
             ${noDisp ? `<span class="tag nd">No disponible en tu gimnasio</span>` : ""}
+            ${molesta.length ? `<span class="tag nd">Carga ${esc(molesta.map((c) => nombreArticulacion(c).toLocaleLowerCase("es")).join(", "))}</span>` : ""}
           </span>
         </button>
         ${marcada ? "<span></span>" : `<button class="hoy-btn${hoyActivo ? " on" : ""}" type="button" data-solohoy="${esc(b.id)}" data-ej="${esc(o.id)}"
@@ -493,6 +565,37 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       </div>`;
   }
 
+  /** "Me molesta…" (H9, F-23): chips de articulaciones, guardados en el perfil privado. */
+  function molestiasHTML(b) {
+    const abierta = molestiasAbiertas.has(b.id);
+    const n = privado.molestias.size;
+    const btn = `<button class="btn molestia-btn${n ? " on" : ""}" type="button" data-accion="molestias" data-bloque-id="${esc(b.id)}"
+        aria-expanded="${abierta}" aria-controls="mol-${esc(b.id)}">Me molesta…${n ? ` (${n})` : ""}</button>`;
+    if (!abierta) return `<div class="mol">${btn}</div>`;
+    return `<div class="mol">${btn}
+        <div class="mol-c" id="mol-${esc(b.id)}">
+          <div class="chips" role="group" aria-label="Articulaciones que te molestan">${ARTICULACIONES.map((a) =>
+            `<button class="chip-f" type="button" data-accion="molestia" data-art="${a.id}" data-bloque-id="${esc(b.id)}" aria-pressed="${privado.molestias.has(a.id)}">${esc(a.txt)}</button>`).join("")}</div>
+          <p class="small">Se ocultan las alternativas que cargan esa articulación y en Recomendados se ven atenuadas. Si el dolor sigue, consulta a un profesional.</p>
+        </div>
+      </div>`;
+  }
+
+  /** Nota del ejercicio (H9, F-06): una línea pequeña; al tocarla se edita. */
+  function notaHTML(b, e) {
+    const t = notas.get(e.id) || "";
+    if (notaEditando === b.id) {
+      const v = notaBorrador ?? t;
+      return `<div class="nota-ed">
+          <input class="field nota-campo" id="nota-${esc(b.id)}" type="text" maxlength="200" autocomplete="off" enterkeyhint="done"
+            data-nota="${esc(b.id)}" data-ej="${esc(e.id)}" value="${esc(v)}" placeholder="Ej.: asiento en 4, agarre ancho" aria-label="Nota de ${esc(e.nombre)}">
+          <span class="small mono nota-n" data-nota-n="${esc(b.id)}">${v.length}/200</span>
+        </div>`;
+    }
+    return `<button class="nota${t ? "" : " vacia"}" type="button" data-accion="editar-nota" data-bloque-id="${esc(b.id)}"
+        aria-label="${t ? `Nota: ${esc(t)}. Editar` : `Agregar una nota a ${esc(e.nombre)}`}">${t ? esc(t) : "+ Nota"}</button>`;
+  }
+
   function tarjetaHTML(b, i) {
     const { hab, e, rec, ultimo, favs, resto } = seccionesDe(b);
     const tipo = e ? tipoDe(e) : null;
@@ -524,6 +627,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const info = e ? `
         ${e.consejo ? `<button class="tip${consejoAbierto ? " abierto" : ""}" type="button" data-consejo="${esc(b.id)}" aria-expanded="${consejoAbierto}">${esc(e.consejo)}</button>` : ""}
         <p class="musc">${esc(musculosTexto(e))}</p>
+        ${notaHTML(b, e)}
         <div class="links">
           <a href="${yt(e.nombre)}" target="_blank" rel="noopener">${ICON_PLAY}Video</a>
           <a href="${img(e.nombre)}" target="_blank" rel="noopener">${ICON_IMG}Imágenes</a>
@@ -551,6 +655,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const opciones = cambiable ? `
       <div class="slot-c" id="${idc}" ${abierta ? "" : "hidden"}>
         ${detallesHTML(e)}
+        ${molestiasHTML(b)}
         <div class="secciones" role="radiogroup" aria-label="Ejercicio de ${esc(b.nombre)}">
           ${rec.length ? `<h4 class="sec">Recomendados</h4>
           <ul class="opts">${rec.map((o) => opcionHTML(b, o, hab, e)).join("")}</ul>` : ""}
@@ -574,7 +679,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         previo,
         rangoAntes: bAntes ? { lo: bAntes.repsMin, hi: bAntes.repsMax } : null,
         objetivo, rpe: rpeDe(fase), descarga: desc,
-        masSerie: desc && objetivo < (b.series || 1)
+        masSerie: desc && objetivo < (b.series || 1),
+        // H9: peso de la barra o la máquina (la sugerencia usa la carga total) y "kg c/u".
+        carga: usaPesoBase(e) ? { ...baseDe(e), etiqueta: etiquetaBase(e, equipoDe(e.id)), seriesPrevio: previo ? conTotal(previo).series : null } : null,
+        unidad: porUnidad(e) && tipo === "peso" ? (e.equipo === "kettlebell" ? "kettlebell" : "mancuerna") : "",
+        nota: porUnidad(e) && tipo === "peso" && !avisoMancuernas ? `Anota el peso de una ${e.equipo === "kettlebell" ? "kettlebell" : "mancuerna"}.` : ""
       });
     }
 
@@ -604,7 +713,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const dia = contenido.rutina.dias.find((d) => d.id === bloques.get(b.id)?.diaId);
     const primero = dia?.bloques?.[0];
     if (!primero || primero.id === b.id || !primero.grupo || !b.grupo || primero.grupo === b.grupo) return null;
-    return aproximacion(pasos, previo ? kgTrabajo(previo.series) : 0, e.incrementoKg);
+    return aproxConBase(pasos, e, previo);
   }
 
   /** Calentamiento del día: general, movilidad y aproximación del primer bloque. */
@@ -618,7 +727,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (e0 && tipoDe(e0) === "peso" && Array.isArray(pasos) && pasos.length) {
       const prev = previoDe(e0, "peso");
       const kg = prev ? kgTrabajo(prev.series) : 0;
-      aprox = { nombre: e0.nombre, pasos: aproximacion(pasos, kg, e0.incrementoKg), sinHistorial: !(kg > 0) };
+      aprox = { nombre: e0.nombre, pasos: aproxConBase(pasos, e0, prev), sinHistorial: !(kg > 0) };
     }
     return calentamientoHTML({ cal, tipoDia: dia.calentamiento, aprox, abierto: calentAbierto.has(dia.id), diaId: dia.id });
   }
@@ -645,11 +754,31 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       </section>
       ${avisoInicio()}
       ${avisoV1HTML()}
+      ${avisoMolestiasHTML()}
       ${sesionHTML({ fecha: fecha(), hoy: hoyStr(), sync: syncActual() })}
       ${avisoDescargaHTML(fase)}
       ${calentamientoDia(dia)}
       <div class="slots">${lista.length ? lista.map(tarjetaHTML).join("") : `<p class="small">Este día no tiene ejercicios.</p>`}</div>
-      ${dia.cardio ? `<div class="cardio"><b>Cardio:</b> ${esc(dia.cardio)}</div>` : ""}`;
+      ${dia.cardio ? `<div class="cardio"><b>Cardio:</b> ${esc(dia.cardio)}</div>` : ""}
+      ${hayRegistrosEn(fecha()) ? `<div class="btns col terminar"><button class="btn primary grande" type="button" data-accion="terminar-sesion">Terminar sesión</button></div>` : ""}`;
+  }
+
+  /** ¿Hay registros con series en esa fecha? (para "Terminar sesión") */
+  function hayRegistrosEn(f) {
+    for (const r of registros.values()) {
+      if (r.fecha === f && seriesValidas(r.series, tipoDe(contenido.ejercicios.get(r.ejercicioId))).length) return true;
+    }
+    return false;
+  }
+
+  /** Aviso discreto (H9, F-23): el filtro de molestias está activo. */
+  function avisoMolestiasHTML() {
+    if (!privado.molestias.size) return "";
+    const lista = ARTICULACIONES.filter((a) => privado.molestias.has(a.id)).map((a) => a.txt.toLocaleLowerCase("es")).join(", ");
+    return `<div class="aviso-v1 aviso-mol" role="note">
+        <span>Filtro de molestias activo <span class="small">(${esc(lista)})</span></span>
+        <button class="btn quiet" type="button" data-accion="quitar-molestias">Quitar</button>
+      </div>`;
   }
 
   // ---------- Rutinas por persona (H8.1) ----------
@@ -712,8 +841,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
 
   // ---------- Pestañas fijas: Progreso, Por músculo y Claves ----------
   /** Datos de Progreso → Yo (se calculan al pintar: son pocos registros). */
+  // H9: con la carga total (discos + barra o máquina) para el 1RM, "mejoró", la tendencia y la gráfica.
   const progreso = () => progresoDe({
-    registros: registros.values(), ejercicios: contenido.ejercicios, rutina: contenido.rutina, hoy: hoyStr(),
+    registros: registrosTotales(), ejercicios: contenido.ejercicios, rutina: contenido.rutina, hoy: hoyStr(),
     descarga: descargaIds()
   });
 
@@ -749,14 +879,23 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const rutinaDe = (uid) => (uid === usuario.uid ? contenido.rutina : rutinaDeId(perfilesGrupo.get(uid)?.rutinaId));
     const resumenes = new Map();
     for (const m of ms) {
-      if (m.esYo || datosGrupoListos) resumenes.set(m.uid, resumenMiembro({ registros: porUid.get(m.uid) || [], ejercicios, rutina: rutinaDe(m.uid), hoy, descarga: descargaIds() }));
+      // H9: los registros propios van con la carga total (igual que en Yo).
+      const regs = m.esYo ? registrosTotales() : porUid.get(m.uid) || [];
+      if (m.esYo || datosGrupoListos) resumenes.set(m.uid, resumenMiembro({ registros: regs, ejercicios, rutina: rutinaDe(m.uid), hoy, descarga: descargaIds() }));
+    }
+    // H9: progreso corporal de quien lo comparte: SOLO el cambio, nunca el peso ni la cintura.
+    const cuerpo = new Map();
+    for (const m of ms) {
+      const lista = m.esYo ? (medidasCompartidas() ? medidas : []) : medidasGrupo.filter((x) => x.uid === m.uid);
+      const txt = lista.length ? cambioCorporal(lista, hoy) : null;
+      if (txt) cuerpo.set(m.uid, txt);
     }
     const opciones = ejerciciosDelGrupo(porUid, ejercicios);
     const cid = opciones.some((o) => o.id === compararId) ? compararId : null;
     const comparacion = cid ? compararEjercicio({ ejercicioId: cid, miembros: ms, registrosPorUid: porUid, ejercicios, hoy, descarga: descargaIds() }) : null;
     return grupoHTML({
       grupo, miembros: ms, resumenes, cargando: !datosGrupoListos, rutinaDe, hoy, semana: semanaDe(hoy),
-      opciones, compararId: cid, comparacion
+      opciones, compararId: cid, comparacion, cuerpo
     });
   }
 
@@ -773,32 +912,76 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   function grupoAjustes() {
     return grupoAjustesHTML({
       grupo, sinSenal: !navigator.onLine, miembros: miembros(),
-      campoNuevo: borradorGrupoNuevo ?? "", campoNombre: borradorGrupoNombre ?? grupo?.nombre ?? "", link: linkManual
+      campoNuevo: borradorGrupoNuevo ?? "", campoNombre: borradorGrupoNombre ?? grupo?.nombre ?? "", link: linkManual,
+      extra: compartirCuerpoHTML({ on: privado.compartirCuerpo, conGrupo: !!grupo })
     });
   }
+
+  /** Ejercicios para Ajustes → Mi equipo: los que tienen peso base anotado y los de la rutina actual que lo llevan. */
+  function itemsEquipo() {
+    const ids = new Set(equipoBase.keys());
+    for (const { b } of bloques.values()) { const e = habitualDe(b); if (e && usaPesoBase(e)) ids.add(e.id); }
+    return [...ids].map((id) => contenido.ejercicios.get(id)).filter((e) => e && usaPesoBase(e))
+      .sort((a, c) => a.nombre.localeCompare(c.nombre, "es")).map((e) => ({ e, equipo: equipoDe(e.id) }));
+  }
+
+  /** Pantalla de Ajustes (H9, F-38). */
+  function ajustesHTML() {
+    if (migrando) return ajustesPantallaHTML({ partes: {}, migracion: mig.html() });
+    const hoy = hoyStr();
+    return ajustesPantallaHTML({
+      partes: {
+        "aj-rutina": miRutinaAjustes() + ajustesProgramaHTML({ programa: programa(), fechaInicio, propuesta: propuesta(), hoyFase: faseEn(hoy), hoy }),
+        "aj-perfil": perfilHTML({ privado, campos: borradorPerfil, hoy, pesoSemana: resumenCuerpo(medidas, hoy).esta?.prom ?? null }),
+        "aj-equipo": miEquipoSeccionHTML({ items: itemsEquipo(), equipoNo }),
+        "aj-descanso": ajustesDescansoHTML({ auto: autoDescanso, pantalla, hayWakeLock: descanso.hayWakeLock() }),
+        "aj-grupo": grupoAjustes(),
+        "aj-cuenta": cuentaAjustesHTML({
+          nombreCampo: borradorNombre ?? nombreVisible ?? "", nombreGoogle, nombre: nombre(), usuario, esAdmin, version: VERSION, avatar: avatarHTML()
+        }),
+        "aj-datos": datosHTML(migracionV1 === true)
+      }
+    });
+  }
+
+  /** Sección Cuerpo de Progreso → Yo (H9, F-05). */
+  function cuerpoSeccion() {
+    const hoy = hoyStr();
+    const recientes = [...medidas].sort((a, c) => (a.fecha < c.fecha ? 1 : -1)).slice(0, 8);
+    return cuerpoHTML({
+      r: resumenCuerpo(medidas, hoy), recientes, hoy, compartido: medidasCompartidas(),
+      campos: { fecha: borradorMedida.fecha || hoy, peso: borradorMedida.peso, cintura: borradorMedida.cintura }
+    });
+  }
+
+  /** "Incluye la barra (20 kg)" para las tarjetas de Yo (H9): ahí los kg son la carga total. */
+  function notaBaseCorta(ejId) {
+    const e = contenido.ejercicios.get(ejId);
+    const base = e && usaPesoBase(e) ? pesoBaseActual(equipoDe(ejId)) : 0;
+    return base ? `Incluye ${tipoBase(e) === "maquina" ? "la máquina" : "la barra"} (${f1(base)} kg)` : "";
+  }
+
+  /** Nombre de una fase por su id (de config/programa). */
+  const nombreFaseId = (id) => {
+    const f = (programa()?.fases || []).find((x) => x.id === id);
+    return f?.nombre || "";
+  };
 
   function progresoHTML() {
     const { rutina } = contenido;
     const vg = conGrupo();
     const v = vistaProgreso === "grupo" && !vg ? "yo" : vistaProgreso;
     let cuerpo;
-    if (v === "ajustes" && migrando) {
-      cuerpo = mig.html();
-    } else if (v === "ajustes") {
-      cuerpo = ajustesHTML({
-        nombreCampo: borradorNombre ?? nombreVisible ?? "", nombreGoogle, nombre: nombre(), equipoNo,
-        usuario, esAdmin, version: VERSION, avatar: avatarHTML(), grupo: grupoAjustes(), migrado: migracionV1 === true,
-        miRutina: miRutinaAjustes(),
-        programa: ajustesProgramaHTML({
-          programa: programa(), fechaInicio, propuesta: propuesta(), hoyFase: faseEn(hoyStr()), hoy: hoyStr(),
-          auto: autoDescanso, pantalla, hayWakeLock: descanso.hayWakeLock()
-        })
+    if (v === "historial") {
+      cuerpo = historialHTML({
+        sesiones: historialDe({ registros: registros.values(), ejercicios: contenido.ejercicios, actual: rutina, rutinaDe: rutinaDeId }),
+        hoy: hoyStr(), limite: histLimite, nombreFase: nombreFaseId, esDescarga: (id) => descargaIds().has(id)
       });
     } else if (v === "grupo") {
       cuerpo = grupoVistaHTML();
     } else {
       const d = rutina.dias.find((x) => x.id === (diaDeHoy(rutina) || rutina.dias[0].id));
-      cuerpo = yoHTML({ p: progreso(), rutina, hoy: hoyStr(), irA: d ? { id: d.id, txt: d.corto || d.nombre } : null });
+      cuerpo = yoHTML({ p: progreso(), rutina, hoy: hoyStr(), irA: d ? { id: d.id, txt: d.corto || d.nombre } : null, notaBase: notaBaseCorta }) + cuerpoSeccion();
     }
     return progresoCabeza(v, vg) + cuerpo;
   }
@@ -806,6 +989,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   /** Lo que va debajo de las pestañas. */
   function panelHTML() {
     const fija = (html) => `<div class="pfija">${html}</div>`;
+    if (enAjustes) return ajustesHTML();
     if (pestana === P_PROGRESO) return fija(progresoHTML());
     if (pestana === P_MUSCULOS) {
       return fija(musculosHTML({ rutina: contenido.rutina, grupos: contenido.grupos || [], musculos: contenido.musculos, habitualDe }));
@@ -823,8 +1007,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
 
   function pintarRutina() {
     pintar(`<div class="rutina">
-        <nav class="tabs" aria-label="Secciones"><div class="tabrow" role="tablist">${pestanasHTML()}</div></nav>
-        <div id="panel" role="tabpanel">${panelHTML()}</div>
+        <nav class="tabs" aria-label="Secciones"${enAjustes ? " hidden" : ""}><div class="tabrow" role="tablist">${pestanasHTML()}</div></nav>
+        <div id="panel" ${enAjustes ? `role="region" aria-labelledby="aj-t"` : `role="tabpanel"`}>${panelHTML()}</div>
       </div>`);
     centrarPestana();
   }
@@ -842,7 +1026,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (!caja) return pintarRutina();
     const a = document.activeElement;
     let selector = null, cursor = null;
-    if (a && caja.contains(a) && (a.tagName === "BUTTON" || a.tagName === "INPUT" || a.tagName === "SELECT")) {
+    if (a && caja.contains(a) && (a.tagName === "BUTTON" || a.tagName === "INPUT" || a.tagName === "SELECT" || a.tagName === "TEXTAREA")) {
       if (a.id) selector = "#" + CSS.escape(a.id);
       else if (Object.keys(a.dataset).length) {
         selector = a.tagName.toLowerCase() + Object.entries(a.dataset).map(([k, v]) =>
@@ -851,9 +1035,15 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       if (a.tagName === "INPUT" && a.type === "text") cursor = [a.selectionStart, a.selectionEnd];
     }
     caja.innerHTML = panelHTML();
+    const nav = vista.querySelector("nav.tabs");
+    if (nav) nav.hidden = enAjustes;
+    caja.setAttribute("role", enAjustes ? "region" : "tabpanel");
+    if (enAjustes) caja.setAttribute("aria-labelledby", "aj-t"); else caja.removeAttribute("aria-labelledby");
     arreglarAvatar();
     pintarFicha();
     pintarDetalle();
+    pintarResumen();
+    pintarHojaEquipo();
     if (selector && !enfocar) {
       const el = caja.querySelector(selector);
       el?.focus({ preventScroll: true });
@@ -892,16 +1082,28 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const series = limpiarSeries(datos.series, tipoDe(e));
     const { _ms, id: _id, actualizado, origen, ...limpio } = datos;
     if (!series.length) {
-      if (registros.has(id)) { borrarRegistro(id); registros.delete(id); firmas.delete(id); }
+      if (registros.has(id)) { borrarRegistro(id); registros.delete(id); firmas.delete(id); locales.set(id, null); }
       return;
     }
     // Siempre con el grupo actual (H5.1), también al editar un registro viejo.
     // H8: y con la fase del programa de esa fecha (id o null).
     const final = { ...limpio, grupoId: grupoEfectivo(), fase: faseEn(datos.fecha).fase?.id ?? null, series };
+    // H9 (F-29): peso de la barra o la máquina del momento. En la sesión de hoy
+    // (o en un registro nuevo, o si cambió el ejercicio) va el peso base actual,
+    // si ya está anotado. Un registro de otro día conserva el que tenía; si no
+    // tiene, sigue sin él (vale la regla de "aplicar a los anteriores").
+    const antes = registros.get(id);
+    const mismoEj = antes?.ejercicioId === final.ejercicioId;
+    const anotado = equipoBase.has(final.ejercicioId);
+    if (!usaPesoBase(e)) delete final.pesoBaseKg;
+    else if (anotado && (final.fecha === hoyStr() || !antes || !mismoEj)) final.pesoBaseKg = equipoDe(final.ejercicioId).pesoBaseKg;
+    else if (mismoEj && Object.prototype.hasOwnProperty.call(antes, "pesoBaseKg")) final.pesoBaseKg = antes.pesoBaseKg;
+    else delete final.pesoBaseKg;
     guardarRegistro(id, final);
     // Copia local inmediata (la confirmación de Firestore llega enseguida).
     registros.set(id, { ...final, id, _ms: Date.now() });
     firmas.set(id, firma(final));
+    locales.set(id, registros.get(id));
     syncPendiente = true;
   }
 
@@ -1172,7 +1374,10 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const t = progreso().tarjetas.find((x) => x.id === detalle);
     if (!t) return cerrarDetalle();
     const enCerrar = document.activeElement?.hasAttribute?.("data-cerrar") && dialogoDet.contains(document.activeElement);
-    dialogoDet.innerHTML = detalleHTML({ t, rutina: contenido.rutina, rutinas, hoy: hoyStr(), nombreFase });
+    const e = contenido.ejercicios.get(t.id);
+    const base = e && usaPesoBase(e) ? pesoBaseActual(equipoDe(e.id)) : 0;
+    const notaBase = base ? `Las series y el 1RM incluyen ${tipoBase(e) === "maquina" ? "la máquina" : "la barra"} (${f1(base)} kg) además de los discos.` : "";
+    dialogoDet.innerHTML = detalleHTML({ t, rutina: contenido.rutina, rutinas, hoy: hoyStr(), nombreFase, notaBase });
     if (enCerrar) dialogoDet.querySelector("[data-cerrar]")?.focus({ preventScroll: true });
   }
 
@@ -1238,9 +1443,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
    */
   const grupoEfectivo = () => (grupo ? grupo.id : null);
 
-  /** Repinta si se está viendo Progreso (ahí están Grupo y Ajustes). */
+  /** Repinta si se está viendo Progreso (Grupo) o Ajustes. */
   function repintarGrupo() {
-    if (!(pintado && activo && contenido?.rutina && pestana === P_PROGRESO)) return;
+    if (!(pintado && activo && contenido?.rutina && (pestana === P_PROGRESO || enAjustes))) return;
     repintarPanel();
     // Tras crear un grupo, el foco pasa a "Compartir link" en cuanto aparece.
     if (enfocarCompartir && grupo) {
@@ -1261,6 +1466,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     pararDatos();
     perfilesGrupo = new Map();
     registrosGrupo = [];
+    medidasGrupo = [];
     datosGrupoListos = false;
     linkManual = null;
     borradorGrupoNombre = null;
@@ -1283,7 +1489,10 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     };
     const p1 = escucharPerfilesGrupo(id, (m) => { perfilesGrupo = m; asegurarRutinas(); repintarGrupo(); }, alFallar);
     const p2 = escucharRegistrosGrupo(id, (lista) => { registrosGrupo = lista; datosGrupoListos = true; repintarGrupo(); }, alFallar);
-    pararDatosGrupo = () => { vivo = false; p1(); p2(); };
+    // H9: medidas que los miembros comparten (solo se muestra el cambio). Si
+    // falla, no corta lo demás: el grupo sigue sin la línea "Cuerpo".
+    const p3 = escucharMedidasGrupo(id, (lista) => { medidasGrupo = lista; repintarGrupo(); }, () => { medidasGrupo = []; });
+    pararDatosGrupo = () => { vivo = false; p1(); p2(); p3(); };
   }
 
   /**
@@ -1306,7 +1515,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       grupoPendiente = meta.pendientes;
       if (!grupo) pararDatos();
       else arrancarDatosGrupo();
-      if (grupo !== undefined && perfilConfirmado) alinearRegistros();
+      if (grupo !== undefined && perfilConfirmado) { alinearRegistros(); alinearMedidas(); }
       fin();
       repintarGrupo();
     }, () => { fin(); });
@@ -1332,7 +1541,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     }
     if (!ids.length) return;
     ponerGrupoEnRegistros(ids, objetivo);
-    ids.forEach((id) => { const r = registros.get(id); if (r) registros.set(id, { ...r, grupoId: objetivo }); });
+    ids.forEach((id) => {
+      const r = registros.get(id);
+      if (r) registros.set(id, { ...r, grupoId: objetivo });
+      if (locales.get(id)) locales.set(id, registros.get(id));
+    });
   }
 
   const limpiarNombre = (v) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
@@ -1367,6 +1580,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     ponerGrupoEnPerfil(usuario.uid, id);
     grupoId = id;
     alinearRegistros(id);
+    alinearMedidas({ destino: id, forzar: true });
     escucharMiGrupo(id);
     enfocarCompartir = true;
     repintarPanel();
@@ -1390,22 +1604,13 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     aviso(`Nombre del grupo: ${v}`);
   }
 
-  /** navigator.share si existe; si no, copiar; si tampoco, mostrar el link para copiarlo a mano. */
-  async function compartirLink() {
+  /** Menú de compartir si existe; si no, copiar; si tampoco, mostrar el link para copiarlo a mano (plataforma.js). */
+  async function compartirLinkGrupo() {
     if (!grupo) return;
     const url = invitacion.linkDe(grupo.id);
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "Gymbrosio", text: `Únete a mi grupo "${grupo.nombre}" en Gymbrosio`, url });
-        return;
-      } catch (e) {
-        if (e?.name === "AbortError") return; // la persona cerró el menú de compartir
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      aviso("Link copiado. Pégalo en un mensaje para invitar.");
-    } catch {
+    const modo = await compartirLink({ titulo: "Gymbrosio", texto: `Únete a mi grupo "${grupo.nombre}" en Gymbrosio`, url });
+    if (modo === "copiado") aviso("Link copiado. Pégalo en un mensaje para invitar.");
+    else if (modo === "manual") {
       linkManual = url;
       repintarPanel();
       const campo = vista.querySelector("#link-grupo");
@@ -1426,6 +1631,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     escucharMiGrupo(null); // primero se cortan las escuchas: después ya no hay permiso
     // Orden: registros y perfil a null; al final, quitarse de miembros.
     alinearRegistros(null);
+    alinearMedidas({ destino: null, forzar: true });
     ponerGrupoEnPerfil(usuario.uid, null);
     grupoId = null;
     quitarmeDeGrupo(usuario.uid, g.id);
@@ -1464,6 +1670,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     ponerGrupoEnPerfil(usuario.uid, g.id);
     grupoId = g.id;
     alinearRegistros(g.id);
+    alinearMedidas({ destino: g.id, forzar: true });
     if (anterior) quitarmeDeGrupo(usuario.uid, anterior);
     escucharMiGrupo(g.id);
     repintarPanel();
@@ -1548,16 +1755,10 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (ok && activo) fijarInicio(hoy);
   }
 
-  /** "Cambiar" en el aviso de la fecha de inicio: Progreso → Ajustes, en el campo de la fecha. */
+  /** "Cambiar" en el aviso de la fecha de inicio: Ajustes → Mi rutina, en el campo de la fecha. */
   function irAInicio() {
-    vistaProgreso = "ajustes";
-    almacen.guardar(CLAVE_PROGRESO, "ajustes");
     migrando = false;
-    if (pestana !== P_PROGRESO) elegirPestana(P_PROGRESO);
-    else repintarPanel();
-    const campo = vista.querySelector("#fecha-inicio");
-    campo?.scrollIntoView({ block: "center" });
-    campo?.focus({ preventScroll: true });
+    abrirAjustes("#fecha-inicio");
   }
 
   /** Barra "Semana N · fase": abre o cierra el texto de la fase (sin repintar). */
@@ -1696,7 +1897,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     almacen.guardar(CLAVE_AHORA_NO, ahoraNo(id, hoyStr()));
     repintarPanel();
     vista.querySelector('.tab[aria-selected="true"]')?.focus({ preventScroll: true });
-    aviso("Listo. La rutina nueva sigue en Progreso → Ajustes → Mi rutina.");
+    aviso("Listo. La rutina nueva sigue en Ajustes → Mi rutina.");
   }
 
   /** "+ serie" (descarga): una casilla más en el bloque. */
@@ -1736,6 +1937,421 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     descanso.pantallaEncendida(activo && pantalla && !!pestana && !esFija(pestana));
   }
 
+  // ---------- Hojas inferiores (H9) ----------
+  /** Crea un <dialog> de hoja inferior con los clics de la vista. */
+  function crearHoja(clase, titulo, alCerrarHoja) {
+    const d = document.createElement("dialog");
+    d.className = `ficha ${clase}`;
+    d.setAttribute("aria-labelledby", titulo);
+    document.body.appendChild(d);
+    d.addEventListener("click", (ev) => {
+      if (ev.target === d) return d.close(); // toque fuera de la hoja
+      alClic(ev);
+    }, senal);
+    d.addEventListener("close", alCerrarHoja, senal);
+    // Enter en el campo libre del peso de la barra: guarda.
+    d.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && ev.target.id === "eq-kg") { ev.preventDefault(); d.querySelector('[data-accion="eq-guardar"]')?.click(); }
+    }, senal);
+    return d;
+  }
+
+  // ---------- Ajustes como pantalla propia (H9, F-38) ----------
+  let ajustesEnHistorial = false; // se agregó una entrada al historial del navegador (botón Atrás)
+
+  function pintarBotonAjustes() {
+    if (!botonAjustes) return;
+    botonAjustes.hidden = !(activo && pintado);
+    botonAjustes.setAttribute("aria-expanded", String(enAjustes));
+  }
+
+  /** Abre Ajustes. `enfocar` = selector del control que recibe el foco (si no, el título). */
+  function abrirAjustes(enfocar = null) {
+    if (!contenido?.rutina) return;
+    guardarTodo();
+    if (!enAjustes) {
+      enAjustes = true;
+      try { history.pushState({ gymbrosio: "ajustes" }, ""); ajustesEnHistorial = true; } catch { ajustesEnHistorial = false; }
+      actualizarPantalla();
+    }
+    repintarPanel();
+    pintarBotonAjustes();
+    window.scrollTo({ top: 0 });
+    const el = (enfocar && vista.querySelector(enfocar)) || vista.querySelector("#aj-t");
+    if (enfocar && el) el.scrollIntoView({ block: "center" });
+    el?.focus({ preventScroll: true });
+  }
+
+  /** Vuelve a la pestaña donde estaba. `desdeHistorial` = ya se usó el botón Atrás. */
+  function cerrarAjustes(desdeHistorial = false) {
+    if (!enAjustes) return;
+    if (mig.ocupado()) {
+      if (desdeHistorial) try { history.pushState({ gymbrosio: "ajustes" }, ""); } catch { /* sin historial */ }
+      return aviso("Espera a que termine de traer tus datos.");
+    }
+    enAjustes = false;
+    migrando = false;
+    if (ajustesEnHistorial && !desdeHistorial) { ajustesEnHistorial = false; history.back(); }
+    ajustesEnHistorial = false;
+    repintarPanel();
+    pintarBotonAjustes();
+    actualizarPantalla();
+    botonAjustes?.focus({ preventScroll: true });
+  }
+
+  function irASeccion(id) {
+    const el = vista.querySelector(`#${CSS.escape(id)}`);
+    el?.scrollIntoView({ block: "start" });
+    el?.focus({ preventScroll: true });
+  }
+
+  // ---------- Historial (H9, F-15) ----------
+  /** Abre la vista de ese día con esa fecha, para corregir. */
+  function abrirSesionHist(f, diaId) {
+    if (!contenido.rutina.dias.some((d) => d.id === diaId)) return;
+    guardarTodo();
+    fechaElegida = f < hoyStr() ? f : null;
+    elegirPestana(diaId);
+    if (pestana === diaId) repintarPanel();
+    vista.querySelector("#fecha-sesion")?.scrollIntoView({ block: "center" });
+    vista.querySelector('.tab[aria-selected="true"]')?.focus({ preventScroll: true });
+    aviso(`Sesión del ${fechaCorta(f)}: los cambios se guardan en esa fecha.`);
+  }
+
+  /** Borra registros (con confirmación dentro de la app) y ofrece "Deshacer". */
+  async function borrarRegistrosHist(ids, { titulo, texto, hecho }) {
+    guardarTodo();
+    const lista = ids.map((id) => registros.get(id)).filter(Boolean).map((r) => ({ ...r, series: (r.series || []).map((x) => ({ ...x })) }));
+    if (!lista.length) return;
+    const ok = await confirmar({ titulo, texto, si: "Borrar", no: "Cancelar", peligro: true });
+    if (!ok || !activo) return;
+    for (const r of lista) {
+      borrarRegistro(r.id);
+      registros.delete(r.id);
+      firmas.delete(r.id);
+      extras.delete(r.id);
+      locales.set(r.id, null);
+    }
+    syncPendiente = true;
+    repintarPanel();
+    aviso(hecho, {
+      accion: "Deshacer", ms: MS_DESHACER,
+      alTocar: () => {
+        const g = grupoEfectivo();
+        restaurarRegistros(lista, g);
+        for (const r of lista) { registros.set(r.id, { ...r, grupoId: g }); firmas.set(r.id, firma(r)); locales.set(r.id, registros.get(r.id)); }
+        repintarPanel();
+        aviso("Listo, se recuperó.");
+      }
+    });
+  }
+
+  function borrarUnoHist(id) {
+    const r = registros.get(id);
+    if (!r) return;
+    const n = contenido.ejercicios.get(r.ejercicioId)?.nombre || r.ejercicioId;
+    borrarRegistrosHist([id], {
+      titulo: `¿Borrar ${n} del ${fechaCorta(r.fecha)}?`,
+      texto: "Se borran sus series de esa fecha.",
+      hecho: `Borraste ${n} del ${fechaCorta(r.fecha)}.`
+    });
+  }
+
+  function borrarFechaHist(f) {
+    const ids = idsDeFecha(registros.values(), f);
+    borrarRegistrosHist(ids, {
+      titulo: `¿Borrar la sesión del ${fechaCorta(f)}?`,
+      texto: `Se borran todos los registros de esa fecha (${ids.length} ${ids.length === 1 ? "ejercicio" : "ejercicios"}).`,
+      hecho: `Borraste la sesión del ${fechaCorta(f)}.`
+    });
+  }
+
+  // ---------- Terminar sesión (H9, F-13) ----------
+  /** Datos del resumen de la fecha de la sesión. */
+  function datosResumen() {
+    const f = fecha();
+    const res = resumenSesion({ registros: registros.values(), ejercicios: contenido.ejercicios, fecha: f, descarga: descargaIds(), total: conTotal });
+    const dias = res.dias.map((x) => {
+      const r = !x.rutinaId || x.rutinaId === contenido.rutinaId ? contenido.rutina : rutinaDeId(x.rutinaId);
+      return r?.dias?.find((d) => d.id === x.diaId) || null;
+    }).filter(Boolean);
+    const titulo = dias.length ? dias.map((d) => d.corto || d.nombre).join(" + ") : "Entrenamiento";
+    const { n, fase } = faseEn(f);
+    return { res, titulo, semana: fase ? n : null, programa: fase ? `Semana ${n} · ${fase.nombre || fase.id}` : "", fechaTxt: fechaConDia(f, hoyStr()) };
+  }
+
+  function pintarResumen() {
+    if (!dialogoRes?.open || !contenido?.rutina) return;
+    const d = datosResumen();
+    if (!d.res.nEjercicios) return dialogoRes.close();
+    const enFoco = dialogoRes.contains(document.activeElement) ? document.activeElement.dataset?.modo : null;
+    dialogoRes.innerHTML = resumenHTML({ ...d, corto: textoCorto(d.res, d), manual: resumenTexto });
+    if (enFoco) dialogoRes.querySelector(`[data-modo="${CSS.escape(enFoco)}"]`)?.focus({ preventScroll: true });
+  }
+
+  function abrirResumen() {
+    guardarTodo();
+    if (!hayRegistrosEn(fecha())) return;
+    if (!dialogoRes) dialogoRes = crearHoja("resumen", "res-t", () => {
+      if (dialogoRes) dialogoRes.innerHTML = "";
+      resumenTexto = null;
+      vista.querySelector('[data-accion="terminar-sesion"]')?.focus({ preventScroll: true });
+    });
+    resumenTexto = null;
+    if (!dialogoRes.open) dialogoRes.showModal();
+    pintarResumen();
+    dialogoRes.scrollTop = 0;
+    dialogoRes.querySelector("#res-t")?.focus({ preventScroll: true });
+  }
+
+  async function compartirResumen(modo) {
+    const d = datosResumen();
+    const texto = modo === "detallado" ? textoDetallado(d.res, d) : textoCorto(d.res, d);
+    const r = await compartirTexto(texto);
+    if (r === "copiado") aviso("Resumen copiado. Pégalo en el chat del grupo.");
+    else if (r === "manual") {
+      resumenTexto = texto;
+      pintarResumen();
+      dialogoRes?.querySelector("#res-manual")?.select();
+    }
+  }
+
+  // ---------- Cuerpo (H9, F-05) ----------
+  /** ¿Las medidas propias se comparten con el grupo ahora? */
+  const medidasCompartidas = () => privado.compartirCuerpo && !!grupoEfectivo();
+  let privadoConfirmado = false; // el perfil privado llegó del servidor (no solo de la caché)
+  const intentadosMed = new Set();
+
+  /**
+   * Deja `compartido` y `grupoId` de las medidas propias según el ajuste y el
+   * grupo confirmado (mismo orden de escrituras que los registros). `forzar` =
+   * la persona acaba de cambiar el ajuste en este teléfono.
+   */
+  function alinearMedidas({ destino, forzar = false } = {}) {
+    if (!forzar && (!privadoConfirmado || (destino === undefined && grupo === undefined))) return;
+    const g = destino === undefined ? grupoEfectivo() : destino;
+    const objetivo = privado.compartirCuerpo && g ? g : null;
+    const ids = [];
+    for (const m of medidas) {
+      if ((m.compartido && m.grupoId ? m.grupoId : null) === objetivo) continue;
+      const k = `${m.id}|${objetivo}`;
+      if (!forzar && intentadosMed.has(k)) continue;
+      intentadosMed.add(k);
+      ids.push(m.id);
+    }
+    if (!ids.length) return;
+    ponerCompartidoEnMedidas(ids, objetivo);
+    const set = new Set(ids);
+    medidas = medidas.map((m) => (set.has(m.id) ? { ...m, compartido: !!objetivo, grupoId: objetivo } : m));
+  }
+
+  function guardarMedidaUI() {
+    const hoy = hoyStr();
+    const f = vista.querySelector("#cu-fecha")?.value || borradorMedida.fecha || hoy;
+    const tp = vista.querySelector("#cu-peso")?.value ?? borradorMedida.peso;
+    const tc = vista.querySelector("#cu-cintura")?.value ?? borradorMedida.cintura;
+    if (!fechaValida(f) || f > hoy) return aviso("Elige una fecha de hoy o anterior.");
+    const peso = leerMedida(tp, "pesoKg"), cint = leerMedida(tc, "cinturaCm");
+    if (Number.isNaN(peso)) { vista.querySelector("#cu-peso")?.focus(); return aviso("El peso debe estar entre 20 y 400 kg."); }
+    if (Number.isNaN(cint)) { vista.querySelector("#cu-cintura")?.focus(); return aviso("La cintura debe estar entre 30 y 250 cm."); }
+    if (peso == null && cint == null) { vista.querySelector("#cu-peso")?.focus(); return aviso("Escribe tu peso, tu cintura o los dos."); }
+    // Un campo vacío no borra el dato que ya había en esa fecha.
+    const id = `${usuario.uid}_${f}`;
+    const prev = medidas.find((m) => m.id === id);
+    const datos = { fecha: f, pesoKg: peso ?? prev?.pesoKg ?? null, cinturaCm: cint ?? prev?.cinturaCm ?? null };
+    const g = medidasCompartidas() ? grupoEfectivo() : null;
+    guardarMedida(usuario.uid, datos, g);
+    medidas = [...medidas.filter((m) => m.id !== id), { id, uid: usuario.uid, ...datos, compartido: !!g, grupoId: g }];
+    borradorMedida = { fecha: null, peso: "", cintura: "" };
+    repintarPanel();
+    vista.querySelector('[data-accion="guardar-medida"]')?.focus({ preventScroll: true });
+    aviso(`Guardado (${fechaCorta(f)}): ${[datos.pesoKg != null ? `${f1(datos.pesoKg)} kg` : null, datos.cinturaCm != null ? `${f1(datos.cinturaCm)} cm` : null].filter(Boolean).join(" · ")}`);
+  }
+
+  async function borrarMedidaUI(id) {
+    const m = medidas.find((x) => x.id === id);
+    if (!m) return;
+    const ok = await confirmar({ titulo: `¿Borrar la medida del ${fechaCorta(m.fecha)}?`, si: "Borrar", no: "Cancelar", peligro: true });
+    if (!ok || !activo) return;
+    borrarMedida(id);
+    medidas = medidas.filter((x) => x.id !== id);
+    repintarPanel();
+    aviso(`Borraste la medida del ${fechaCorta(m.fecha)}.`, {
+      accion: "Deshacer", ms: MS_DESHACER,
+      alTocar: () => {
+        const g = medidasCompartidas() ? grupoEfectivo() : null;
+        guardarMedida(usuario.uid, { fecha: m.fecha, pesoKg: m.pesoKg, cinturaCm: m.cinturaCm }, g);
+        medidas = [...medidas.filter((x) => x.id !== id), { ...m, compartido: !!g, grupoId: g }];
+        repintarPanel();
+      }
+    });
+  }
+
+  /** "Compartir mi progreso corporal con el grupo" (apagado por defecto). */
+  function fijarCompartirCuerpo(on) {
+    if (privado.compartirCuerpo === on) return;
+    privado = { ...privado, compartirCuerpo: on };
+    guardarPrivado(usuario.uid, { compartirCuerpo: on });
+    alinearMedidas({ forzar: true });
+    aviso(on ? "Tu grupo verá solo el cambio de tu peso y tu cintura." : "Tu progreso corporal ya no se comparte.");
+  }
+
+  // ---------- Mi perfil (H9, F-30) ----------
+  function guardarPerfilUI() {
+    const tA = vista.querySelector("#pf-anio")?.value ?? "";
+    const tE = vista.querySelector("#pf-estatura")?.value ?? "";
+    const sx = vista.querySelector("#pf-sexo")?.value ?? "";
+    const y = Number(hoyStr().slice(0, 4));
+    const anio = String(tA).trim() ? Number(String(tA).trim()) : null;
+    if (anio != null && !(Number.isInteger(anio) && anio >= 1900 && anio <= y - 5)) {
+      vista.querySelector("#pf-anio")?.focus();
+      return aviso(`Escribe un año de nacimiento entre 1900 y ${y - 5}.`);
+    }
+    const est = String(tE).trim() ? Number(String(tE).trim().replace(",", ".")) : null;
+    if (est != null && !(Number.isFinite(est) && est >= 100 && est <= 250)) {
+      vista.querySelector("#pf-estatura")?.focus();
+      return aviso("La estatura debe estar entre 100 y 250 cm.");
+    }
+    const campos = { anioNacimiento: anio, sexo: ["hombre", "mujer", "nd"].includes(sx) ? sx : null, estaturaCm: est != null ? Math.round(est * 10) / 10 : null };
+    privado = { ...privado, ...campos };
+    guardarPrivado(usuario.uid, campos);
+    borradorPerfil = {};
+    repintarPanel();
+    aviso("Perfil guardado. Solo tú lo ves.");
+  }
+
+  // ---------- Filtro de molestias (H9, F-23) ----------
+  function fijarMolestias(set) {
+    privado = { ...privado, molestias: set };
+    guardarPrivado(usuario.uid, { molestias: ARTICULACIONES.map((a) => a.id).filter((id) => set.has(id)) });
+  }
+
+  function alternarMolestia(art, bloqueId) {
+    const set = new Set(privado.molestias);
+    set.has(art) ? set.delete(art) : set.add(art);
+    fijarMolestias(set);
+    repintarPanel();
+    if (bloqueId) enfocarEn(bloqueId, `[data-accion="molestia"][data-art="${CSS.escape(art)}"]`);
+  }
+
+  function quitarMolestias() {
+    const antes = new Set(privado.molestias);
+    fijarMolestias(new Set());
+    repintarPanel();
+    vista.querySelector('.tab[aria-selected="true"]')?.focus({ preventScroll: true });
+    aviso("Quitaste el filtro de molestias.", { accion: "Deshacer", alTocar: () => { fijarMolestias(antes); repintarPanel(); } });
+  }
+
+  // ---------- Notas por ejercicio (H9, F-06) ----------
+  function editarNota(bloqueId) {
+    notaEditando = bloqueId;
+    notaBorrador = null;
+    repintarPanel();
+    const campo = vista.querySelector(`#nota-${CSS.escape(bloqueId)}`);
+    if (campo) { campo.focus({ preventScroll: true }); campo.setSelectionRange(campo.value.length, campo.value.length); }
+  }
+
+  /**
+   * Guarda la nota (Enter o al salir del campo). `cancelar` = Esc: no se guarda.
+   * Solo se cambia esa línea (sin repintar la tarjeta): si se salió del campo
+   * tocando otro botón, ese toque no se pierde.
+   */
+  function terminarNota(input, cancelar = false, enfocar = true) {
+    const bloqueId = input.dataset.nota, ejId = input.dataset.ej;
+    if (notaEditando !== bloqueId) return;
+    notaEditando = null;
+    notaBorrador = null;
+    if (!cancelar) {
+      const t = String(input.value || "").trim().replace(/\s+/g, " ").slice(0, 200);
+      if ((notas.get(ejId) || "") !== t) {
+        notas = new Map(notas);
+        t ? notas.set(ejId, t) : notas.delete(ejId);
+        guardarNota(usuario.uid, ejId, t);
+      }
+    }
+    const b = bloques.get(bloqueId)?.b, e = contenido.ejercicios.get(ejId);
+    const caja = input.closest(".nota-ed");
+    if (caja && b && e) caja.outerHTML = notaHTML(b, e);
+    if (enfocar) enfocarEn(bloqueId, '[data-accion="editar-nota"]');
+  }
+
+  // ---------- Peso de la barra o la máquina (H9, F-29) ----------
+  /** Abre la hoja "¿Cuánto pesa la barra sin discos?". `siguiente` = campo que recibe el foco al cerrar. */
+  function abrirHojaEquipo(ejId, { siguiente = null } = {}) {
+    const e = contenido.ejercicios.get(ejId);
+    if (!e || !usaPesoBase(e)) return;
+    preguntadosBase.add(ejId);
+    if (!dialogoEq) dialogoEq = crearHoja("equipo-h", "eq-t", alCerrarHojaEquipo);
+    eqDlg = { ejId, paso: "peso", valor: null, campo: null, sugerencias: [], siguiente, origen: document.activeElement };
+    if (!dialogoEq.open) dialogoEq.showModal();
+    pintarHojaEquipo();
+    dialogoEq.querySelector("#eq-t")?.focus({ preventScroll: true });
+    // Sugerencias del grupo: lo que anotaron los demás miembros (caché primero).
+    const otros = miembros().filter((m) => !m.esYo);
+    Promise.all(otros.map(async (m) => ({ nombre: String(m.nombre || "").trim().split(/\s+/)[0] || "Alguien", kg: await leerEquipoDe(m.uid, ejId) }))).then((lista) => {
+      if (!eqDlg || eqDlg.ejId !== ejId) return;
+      eqDlg.sugerencias = lista.filter((x) => typeof x.kg === "number");
+      if (eqDlg.sugerencias.length && eqDlg.paso === "peso") pintarHojaEquipo();
+    });
+  }
+
+  function pintarHojaEquipo() {
+    if (!eqDlg || !dialogoEq?.open) return;
+    const e = contenido?.ejercicios.get(eqDlg.ejId);
+    if (!e) return dialogoEq.close();
+    const a = document.activeElement;
+    const enCampo = a?.id === "eq-kg" && dialogoEq.contains(a);
+    if (enCampo) eqDlg.campo = a.value;
+    dialogoEq.innerHTML = hojaEquipoHTML({ e, equipo: equipoDe(e.id), paso: eqDlg.paso, sugerencias: eqDlg.sugerencias, valor: eqDlg.valor, campo: eqDlg.campo });
+    if (enCampo) dialogoEq.querySelector("#eq-kg")?.focus({ preventScroll: true });
+  }
+
+  function alCerrarHojaEquipo() {
+    const d = eqDlg;
+    eqDlg = null;
+    if (dialogoEq) dialogoEq.innerHTML = "";
+    if (!d) return;
+    const destino = (d.siguiente && vista.querySelector(d.siguiente)) || (d.origen && document.contains(d.origen) ? d.origen : null);
+    destino?.focus?.({ preventScroll: true });
+  }
+
+  /** Guarda el peso base elegido (número o null = "No sé"); si hace falta, pregunta por los registros anteriores. */
+  function elegirPesoBase(kg) {
+    if (!eqDlg) return;
+    const id = eqDlg.ejId;
+    const equipo = equipoDe(id);
+    if (hayQuePreguntarAnteriores(registros.values(), id, equipo, kg)) {
+      eqDlg.paso = "anteriores";
+      eqDlg.valor = kg;
+      pintarHojaEquipo();
+      dialogoEq.querySelector("#eq-t")?.focus({ preventScroll: true });
+      return;
+    }
+    fijarPesoBase(id, kg, equipo?.aplicarAAnteriores ?? null);
+  }
+
+  function fijarPesoBase(id, kg, aplicar) {
+    const e = contenido.ejercicios.get(id);
+    equipoBase = new Map(equipoBase).set(id, { pesoBaseKg: kg, aplicarAAnteriores: aplicar });
+    guardarEquipo(usuario.uid, id, { pesoBaseKg: kg, aplicarAAnteriores: aplicar });
+    // El registro de hoy de ese ejercicio pasa a llevar el peso base nuevo.
+    for (const r of registros.values()) {
+      if (r.ejercicioId === id && r.fecha === hoyStr() && r.pesoBaseKg !== kg && !borradores.has(r.id)) escribir(r.id, r);
+    }
+    dialogoEq?.close();
+    repintarPanel();
+    aviso(kg == null ? "Listo. Puedes anotarlo cuando lo sepas, tocando “+ ? kg”." : `${e?.nombre || "Ejercicio"}: ${etiquetaBase(e, { pesoBaseKg: kg })}`);
+  }
+
+  /** Al salir de una casilla de kg: la primera vez que se registra el ejercicio, pregunta el peso base. */
+  function preguntarBase(input, b) {
+    if (input.dataset.campo !== "kg" || !String(input.value).trim()) return;
+    const e = contenido.ejercicios.get(registroDe(b)?.ejercicioId);
+    if (!e || !usaPesoBase(e) || equipoBase.has(e.id) || preguntadosBase.has(e.id)) return;
+    const j = +input.dataset.j;
+    abrirHojaEquipo(e.id, { siguiente: `input[data-reg="${CSS.escape(b.id)}"][data-j="${j}"][data-campo="reps"]` });
+  }
+
   // ---------- Acciones de pantalla ----------
   function elegirPestana(id) {
     if (id === pestana) return;
@@ -1752,24 +2368,17 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
 
   function elegirVistaProgreso(v) {
     if (v === vistaProgreso) return;
-    if (mig.ocupado()) return aviso("Espera a que termine de traer tus datos.");
-    migrando = false;
     vistaProgreso = v;
+    histLimite = HIST_PASO;
     almacen.guardar(CLAVE_PROGRESO, v);
     repintarPanel();
   }
 
-  /** Abre "Traer mis datos de la v1.2" en Progreso → Ajustes (desde Ajustes o desde el aviso). */
+  /** Abre "Traer mis datos de la v1.2" en Ajustes → Datos (desde Ajustes o desde el aviso). */
   function abrirMigracion(fuente = null) {
     migrando = true;
-    vistaProgreso = "ajustes";
-    almacen.guardar(CLAVE_PROGRESO, "ajustes");
     mig.abrir(fuente);
-    if (pestana !== P_PROGRESO) elegirPestana(P_PROGRESO);
-    else repintarPanel();
-    const t = vista.querySelector("#mig-t");
-    t?.scrollIntoView({ block: "nearest" });
-    t?.focus({ preventScroll: true });
+    abrirAjustes("#mig-t");
   }
 
   function cerrarAvisoV1() {
@@ -1835,7 +2444,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (d.solohoy) { if (enFicha) cerrarFicha(true); usarSoloHoy(d.solohoy, d.ej); }
     else if (d.volver) volver(d.volver);
     else if (d.ficha) abrirFicha(d.ficha, d.ej);
-    else if (t.hasAttribute("data-cerrar")) raiz === dialogoDet ? cerrarDetalle() : cerrarFicha();
+    else if (t.hasAttribute("data-cerrar")) {
+      if (raiz === dialogoDet) cerrarDetalle();
+      else if (raiz === dialogoRes || raiz === dialogoEq) raiz.close();
+      else cerrarFicha();
+    }
     else if (d.accion === "ver-rutina") verRutina(d.rutina, t);
     else if (d.accion === "empezar-rutina") empezarRutina(d.rutina, t);
     else if (d.accion === "volver-rutina") empezarRutina(d.rutina, t, true);
@@ -1856,7 +2469,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (d.accion === "guardar-nombre") guardarNombre();
     else if (d.accion === "crear-grupo") crearMiGrupo();
     else if (d.accion === "guardar-grupo") guardarNombreGrupo();
-    else if (d.accion === "compartir-grupo") compartirLink();
+    else if (d.accion === "compartir-grupo") compartirLinkGrupo();
     else if (d.accion === "salir-grupo") salirMiGrupo();
     else if (d.accion === "reintentar") cargar();
     else if (d.accion === "abrir-migracion") abrirMigracion();
@@ -1869,13 +2482,67 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (d.accion === "reiniciar-programa") reiniciarPrograma();
     else if (d.accion === "mas-serie") masSerie(d.bloqueId);
     else if (d.accion === "iniciar-descanso") { const b = bloques.get(d.bloqueId)?.b; if (b) iniciarDescanso(b); }
+    else if (d.accion === "abrir-ajustes") abrirAjustes();
+    else if (d.accion === "cerrar-ajustes") cerrarAjustes();
+    else if (d.accion === "ir-seccion") irASeccion(d.sec);
+    else if (d.accion === "hist-abrir") abrirSesionHist(d.fecha, d.dia);
+    else if (d.accion === "hist-borrar") borrarUnoHist(d.id);
+    else if (d.accion === "hist-borrar-fecha") borrarFechaHist(d.fecha);
+    else if (d.accion === "hist-mas") {
+      const antes = histLimite;
+      histLimite += HIST_PASO;
+      repintarPanel();
+      vista.querySelectorAll(".hcard")[antes]?.querySelector("button")?.focus({ preventScroll: true });
+    }
+    else if (d.accion === "terminar-sesion") abrirResumen();
+    else if (d.accion === "compartir-resumen") compartirResumen(d.modo);
+    else if (d.accion === "guardar-medida") guardarMedidaUI();
+    else if (d.accion === "borrar-medida") borrarMedidaUI(d.id);
+    else if (d.accion === "guardar-perfil") guardarPerfilUI();
+    else if (d.accion === "molestias") {
+      molestiasAbiertas.has(d.bloqueId) ? molestiasAbiertas.delete(d.bloqueId) : molestiasAbiertas.add(d.bloqueId);
+      repintarPanel();
+      enfocarEn(d.bloqueId, '[data-accion="molestias"]');
+    }
+    else if (d.accion === "molestia") alternarMolestia(d.art, d.bloqueId);
+    else if (d.accion === "quitar-molestias") quitarMolestias();
+    else if (d.accion === "editar-nota") editarNota(d.bloqueId);
+    else if (d.accion === "peso-base") abrirHojaEquipo(d.ej);
+    else if (d.accion === "eq-valor") elegirPesoBase(Number(d.kg));
+    else if (d.accion === "eq-nose") elegirPesoBase(null);
+    else if (d.accion === "eq-guardar") {
+      const kg = pesoBaseValido(dialogoEq?.querySelector("#eq-kg")?.value);
+      if (kg == null) { dialogoEq?.querySelector("#eq-kg")?.focus(); aviso("Escribe un peso entre 0 y 500 kg, o elige “No sé”."); }
+      else elegirPesoBase(kg);
+    }
+    else if (d.accion === "eq-anteriores" && eqDlg) fijarPesoBase(eqDlg.ejId, eqDlg.valor, d.si === "1");
     else if (d.accion?.startsWith("mig-")) mig.clic(t);
   }
   vista.addEventListener("click", alClic, senal);
+  // Tuerca de la cabecera (H9, F-38): abre o cierra Ajustes.
+  botonAjustes?.addEventListener("click", () => (enAjustes ? cerrarAjustes() : abrirAjustes()), senal);
+  // Botón Atrás del teléfono: cierra Ajustes (y, más adelante, en la app nativa).
+  addEventListener("popstate", () => { if (enAjustes) { ajustesEnHistorial = false; cerrarAjustes(true); } }, senal);
 
   // Casillas del registro: se guarda mientras se teclea.
   vista.addEventListener("input", (ev) => {
-    if (ev.target.dataset?.campo) anotar(ev.target);
+    if (ev.target.dataset?.campo) {
+      anotar(ev.target);
+      // H9: la aclaración "Anota el peso de una mancuerna" se muestra hasta el primer kg.
+      if (!avisoMancuernas && ev.target.dataset.campo === "kg" && ev.target.value.trim()) {
+        const e = usadoDe(bloques.get(ev.target.dataset.reg)?.b || {});
+        if (e && porUnidad(e)) { avisoMancuernas = true; almacen.guardar(CLAVE_MANCUERNAS, true); }
+      }
+    }
+    else if (ev.target.dataset?.nota) {
+      notaBorrador = ev.target.value;
+      const n = vista.querySelector(`[data-nota-n="${CSS.escape(ev.target.dataset.nota)}"]`);
+      if (n) n.textContent = `${ev.target.value.length}/200`;
+    }
+    else if (ev.target.id === "cu-peso") borradorMedida.peso = ev.target.value;
+    else if (ev.target.id === "cu-cintura") borradorMedida.cintura = ev.target.value;
+    else if (ev.target.id === "pf-anio") borradorPerfil.anio = ev.target.value;
+    else if (ev.target.id === "pf-estatura") borradorPerfil.estatura = ev.target.value;
     else if (ev.target.id === "nombre-visible") borradorNombre = ev.target.value;
     else if (ev.target.id === "grupo-nuevo") borradorGrupoNuevo = ev.target.value;
     else if (ev.target.id === "grupo-nombre") borradorGrupoNombre = ev.target.value;
@@ -1891,10 +2558,18 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (t.id === "fecha-inicio") { if (t.value) fijarInicio(t.value); }
     else if (t.id === "aj-auto") { autoDescanso = t.checked; almacen.guardar(CLAVE_AUTO, autoDescanso); }
     else if (t.id === "aj-pantalla") { pantalla = t.checked; almacen.guardar(CLAVE_PANTALLA, pantalla); actualizarPantalla(); }
+    else if (t.id === "cu-fecha") borradorMedida.fecha = t.value || null;
+    else if (t.id === "pf-sexo") borradorPerfil.sexo = t.value;
+    else if (t.id === "aj-cuerpo") fijarCompartirCuerpo(t.checked);
     else if (t.dataset?.campo) {
       const b = bloques.get(t.dataset.reg)?.b;
-      if (b) { guardarYa(idDe(b)); descansoAuto(t, b); }
+      if (b) { guardarYa(idDe(b)); descansoAuto(t, b); preguntarBase(t, b); }
     }
+  }, senal);
+
+  // Nota (H9): se guarda al salir del campo.
+  vista.addEventListener("focusout", (ev) => {
+    if (ev.target.dataset?.nota && notaEditando === ev.target.dataset.nota) terminarNota(ev.target, false, false);
   }, senal);
 
   // Calentamiento (<details>): se recuerda si está abierto para que un repintado no lo cierre.
@@ -1910,6 +2585,19 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (ev.key === "Enter" && ev.target.id === "nombre-visible") {
       ev.preventDefault();
       return guardarNombre();
+    }
+    // Nota (H9): Enter guarda, Esc cancela.
+    if (ev.target.dataset?.nota && (ev.key === "Enter" || ev.key === "Escape")) {
+      ev.preventDefault();
+      return terminarNota(ev.target, ev.key === "Escape");
+    }
+    if (ev.key === "Enter" && (ev.target.id === "cu-peso" || ev.target.id === "cu-cintura")) {
+      ev.preventDefault();
+      return ev.target.id === "cu-peso" ? vista.querySelector("#cu-cintura")?.focus() : guardarMedidaUI();
+    }
+    if (ev.key === "Enter" && (ev.target.id === "pf-anio" || ev.target.id === "pf-estatura")) {
+      ev.preventDefault();
+      return guardarPerfilUI();
     }
     if (ev.key === "Enter" && (ev.target.id === "grupo-nuevo" || ev.target.id === "grupo-nombre")) {
       ev.preventDefault();
@@ -1986,12 +2674,16 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   /** Nuevos registros desde Firestore: repinta solo si cambió algo visible. */
   function alRecibirRegistros(lista, { pendientes }) {
     const nuevo = new Map(), nuevasFirmas = new Map();
-    let cambio = lista.length !== registros.size;
-    for (const r of lista) {
-      nuevo.set(r.id, r);
+    for (const r of lista) nuevo.set(r.id, r);
+    // Con escrituras pendientes, lo escrito en este teléfono manda (la foto puede ser vieja).
+    // Sin pendientes, el servidor ya tiene todo: se acepta tal cual.
+    if (!pendientes) locales.clear();
+    for (const [id, r] of locales) r ? nuevo.set(id, r) : nuevo.delete(id);
+    let cambio = nuevo.size !== registros.size;
+    for (const [id, r] of nuevo) {
       const f = firma(r);
-      nuevasFirmas.set(r.id, f);
-      if (firmas.get(r.id) !== f) cambio = true;
+      nuevasFirmas.set(id, f);
+      if (firmas.get(id) !== f) cambio = true;
     }
     registros = nuevo;
     firmas = nuevasFirmas;
@@ -2065,6 +2757,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       pararElecciones?.();
       pararRegistros?.();
       pararPerfil?.();
+      pararEquipo?.();
       await Promise.all([
         primeraLectura((listo) => escucharMiGrupo(grupoId, listo)),
         primeraLectura((listo) => {
@@ -2094,6 +2787,17 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
           });
         }),
         primeraLectura((listo) => escucharMisElecciones(contenido.rutinaId, listo)),
+        // H9: peso de barra y máquina (afecta la sugerencia: se espera para no cambiarla enseguida).
+        primeraLectura((listo) => {
+          let primera = true;
+          pararEquipo = escucharEquipo(usuario.uid, (m) => {
+            // Solo se repinta si cambió algo (el eco de una escritura propia no repinta).
+            const igual = JSON.stringify([...m]) === JSON.stringify([...equipoBase]);
+            equipoBase = m;
+            if (primera) { primera = false; listo(); }
+            else if (!igual && activo && pintado) repintarPanel();
+          }, () => { if (primera) { primera = false; listo(); } });
+        }),
         primeraLectura((listo) => {
           let primera = true;
           pararRegistros = escucharRegistros(usuario.uid, (lista, meta) => {
@@ -2115,14 +2819,45 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         })
       ]);
       if (!activo) return;
+      escucharSeguimiento();
       pintarRutina();
       pintado = true;
+      pintarBotonAjustes();
       asegurarRutinas();
       actualizarPantalla();
       revisarInvitacion();
     } catch (e) {
       if (activo) pintarError(e);
     }
+  }
+
+  /**
+   * Escuchas del H9 que no hacen falta para la primera pintura: perfil
+   * privado (molestias, compartir), notas y medidas. Repintan al llegar.
+   */
+  function escucharSeguimiento() {
+    pararPrivado?.(); pararNotas?.(); pararMedidas?.();
+    const repintar = () => { if (activo && pintado && contenido?.rutina) repintarPanel(); };
+    pararPrivado = escucharPrivado(usuario.uid, (pv) => {
+      const clave = (x) => JSON.stringify([x.anioNacimiento, x.sexo, x.estaturaCm, [...x.molestias].sort(), x.compartirCuerpo]);
+      const igual = clave(privado) === clave(pv);
+      privado = pv;
+      if (pv.confirmado) { privadoConfirmado = true; alinearMedidas(); }
+      if (!igual) repintar();
+    });
+    // Solo se repinta si cambió algo: el eco de una escritura propia no repinta.
+    pararNotas = escucharNotas(usuario.uid, (m) => {
+      const igual = JSON.stringify([...m]) === JSON.stringify([...notas]);
+      notas = m;
+      if (!igual) repintar();
+    });
+    const claveMedidas = (l) => JSON.stringify([...l].map((m) => [m.id, m.pesoKg, m.cinturaCm, m.compartido, m.grupoId ?? null]).sort());
+    pararMedidas = escucharMedidas(usuario.uid, (l) => {
+      const igual = claveMedidas(l) === claveMedidas(medidas);
+      medidas = l;
+      alinearMedidas();
+      if (!igual) repintar();
+    });
   }
 
   descanso.iniciarDescansos(); // retoma un descanso en curso si la página se recargó
@@ -2137,8 +2872,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     pararElecciones?.();
     pararRegistros?.();
     pararPerfil?.();
+    pararPrivado?.(); pararEquipo?.(); pararNotas?.(); pararMedidas?.();
     pararGrupoTodo();
     cerrarConfirmar();
+    if (botonAjustes) botonAjustes.hidden = true;
+    for (const d of [dialogoRes, dialogoEq]) { if (d?.open) d.close(); d?.remove(); }
     if (dialogo?.open) dialogo.close();
     dialogo?.remove();
     if (dialogoDet?.open) dialogoDet.close();

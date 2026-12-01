@@ -7,6 +7,7 @@
 //   navegador recarga la pestaña, el descanso sigue donde iba.
 // - Un temporizador a la vez: uno nuevo reemplaza al anterior.
 import { esc, almacen } from "./util.js";
+import { vibrar } from "./plataforma.js";
 
 const CLAVE = "gymbrosio-descanso";
 const MS_AVISO_FIN = 15000; // la barra de "terminado" se va sola
@@ -70,7 +71,7 @@ function terminar() {
   // Solo vibra si la app está a la vista (con la pantalla apagada el navegador no deja).
   if (document.visibilityState === "visible") {
     estado.avisado = true;
-    try { navigator.vibrate?.([250, 120, 250]); } catch { /* sin vibración */ }
+    vibrar();
   }
   pintar();
   barra?.setAttribute("aria-live", "assertive"); // el lector de pantalla anuncia el final
@@ -88,7 +89,7 @@ function alVolver() {
   if (estado.terminado && !estado.avisado) {
     // Terminó con la app en segundo plano: se avisa al volver.
     estado.avisado = true;
-    try { navigator.vibrate?.([250, 120, 250]); } catch { /* sin vibración */ }
+    vibrar();
     clearTimeout(quitarFin);
     quitarFin = setTimeout(parar, MS_AVISO_FIN);
   }

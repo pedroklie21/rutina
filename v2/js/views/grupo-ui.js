@@ -1,6 +1,7 @@
 // HTML del grupo (H5.1): la vista Progreso → Grupo y la sección "Grupo" de Ajustes.
 // Funciones puras: reciben los datos y devuelven texto HTML.
-// Solo se muestran entrenamientos: nada de peso corporal ni datos personales.
+// Solo se muestran entrenamientos y, si la persona lo comparte (H9), el CAMBIO
+// de su peso y cintura: nunca el peso ni la cintura exactos ni otros datos personales.
 import { esc } from "../util.js";
 import { fechaTabla } from "../progreso.js";
 
@@ -40,8 +41,9 @@ function rangoSemana(ini, fin, hoy) {
  * @param {Array<{id, nombre}>} op.opciones   ejercicios para comparar
  * @param {string|null} op.compararId
  * @param {object|null} op.comparacion        de compararEjercicio()
+ * @param {Map} [op.cuerpo]   uid → cambio corporal (H9: solo si la persona lo comparte; nunca el peso exacto)
  */
-export function grupoHTML({ grupo, miembros, resumenes, cargando, rutinaDe, hoy, semana, opciones, compararId, comparacion }) {
+export function grupoHTML({ grupo, miembros, resumenes, cargando, rutinaDe, hoy, semana, opciones, compararId, comparacion, cuerpo = new Map() }) {
   const tarjetas = miembros.map((m) => {
     const s = resumenes.get(m.uid);
     const dias = rutinaDe(m.uid)?.dias || [];
@@ -57,16 +59,18 @@ export function grupoHTML({ grupo, miembros, resumenes, cargando, rutinaDe, hoy,
         </div>
         ${chips ? `<div class="chips">${chips}</div>` : ""}`
       : `<p class="small">${cargando ? "Cargando…" : "Sin datos todavía."}</p>`;
+    const cu = cuerpo.get(m.uid);
     return `<li class="gcard${m.esYo ? " yo" : ""}">
         <div class="ghead">${avatarDe(m.nombre, m.foto)}<span class="mname">${esc(m.nombre)}${tu(m)}</span></div>
         ${datos}
+        ${cu ? `<p class="small gcuerpo"><span class="lbl">Cuerpo:</span> ${esc(cu)}</p>` : ""}
       </li>`;
   }).join("");
 
   const solo = miembros.length < 2
     ? `<section class="panel">
         <p class="small">Por ahora estás solo en el grupo. Comparte el link de invitación para que se unan tus compañeros de entrenamiento.</p>
-        <div class="btns"><button class="btn" type="button" data-pv="ajustes">Ir a Ajustes</button></div>
+        <div class="btns"><button class="btn" type="button" data-accion="abrir-ajustes">Ir a Ajustes</button></div>
       </section>`
     : "";
 
@@ -123,11 +127,15 @@ function compararHTML({ opciones, compararId, comparacion, hoy }) {
  * @param {string} op.campoNombre   borrador del nombre del grupo actual
  * @param {string|null} op.link     link a la vista para copiarlo a mano (si no hay share ni portapapeles)
  */
-export function grupoAjustesHTML({ grupo, sinSenal, miembros, campoNuevo, campoNombre, link }) {
+/**
+ * @param {string} [op.extra]  HTML al final de la sección (H9: "Compartir mi progreso corporal")
+ */
+export function grupoAjustesHTML({ grupo, sinSenal, miembros, campoNuevo, campoNombre, link, extra = "" }) {
   if (grupo === undefined) {
     return `<section class="panel ajuste">
         <h3>Grupo</h3>
         <p class="small">${sinSenal ? "Sin señal: no se pudo leer tu grupo. Se verá al volver la conexión." : "Cargando tu grupo…"}</p>
+        ${extra}
       </section>`;
   }
   if (!grupo) {
@@ -140,6 +148,7 @@ export function grupoAjustesHTML({ grupo, sinSenal, miembros, campoNuevo, campoN
           <button class="btn primary" type="button" data-accion="crear-grupo">Crear grupo</button>
         </div>
         <p class="small">¿Te invitaron? Abre el link de invitación que te mandaron y podrás unirte.</p>
+        ${extra}
       </section>`;
   }
   const lista = miembros.map((m) => `<li>${avatarDe(m.nombre, m.foto)}<span class="mname">${esc(m.nombre)}${tu(m)}</span></li>`).join("");
@@ -159,5 +168,6 @@ export function grupoAjustesHTML({ grupo, sinSenal, miembros, campoNuevo, campoN
           <p class="small">Copia este link y mándaselo a quien quieras invitar.</p>` : ""}
         <button class="btn grande peligro" type="button" data-accion="salir-grupo">Salir del grupo</button>
       </div>
+      ${extra}
     </section>`;
 }

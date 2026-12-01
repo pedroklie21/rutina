@@ -84,3 +84,24 @@ export const almacen = {
     try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento: no pasa nada */ }
   }
 };
+
+// Filtro de molestias (H9, F-23): claves de `cargaArticular` de la librería
+// (plan, sección 5) y cómo se llaman en la pantalla.
+export const ARTICULACIONES = [
+  { id: "hombro", txt: "Hombro" },
+  { id: "codo", txt: "Codo" },
+  { id: "muneca", txt: "Muñeca" },
+  { id: "lumbar", txt: "Espalda baja" },
+  { id: "cadera", txt: "Cadera" },
+  { id: "rodilla", txt: "Rodilla" }
+];
+export const nombreArticulacion = (id) => ARTICULACIONES.find((a) => a.id === id)?.txt || id;
+
+/** Articulaciones del ejercicio que están en el filtro de molestias (lista de claves). */
+export function cargasMolestas(e, molestias) {
+  if (!e || !molestias?.size || !Array.isArray(e.cargaArticular)) return [];
+  return e.cargaArticular.filter((c) => molestias.has(c));
+}
+
+/** Equipo que se anota por unidad ("kg c/u"): mancuernas y kettlebell (H9). */
+export const porUnidad = (e) => e?.equipo === "mancuernas" || e?.equipo === "kettlebell";

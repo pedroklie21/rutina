@@ -102,7 +102,7 @@ export function empezarHTML({ rutina, actual, fecha, hoy, volver }) {
       <label class="ses-fecha fecha-ini">Inicio
         <input type="date" id="fecha-rutina" value="${esc(fecha)}" max="${esc(hoy)}">
       </label>
-      <p class="small">Tus registros y tus elecciones de ${esc(nombreRutina(actual))} se guardan. Puedes volver a esa rutina desde Progreso → Ajustes.</p>
+      <p class="small">Tus registros y tus elecciones de ${esc(nombreRutina(actual))} se guardan. Puedes volver a esa rutina desde Ajustes → Mi rutina.</p>
       <div class="btns col">
         <button class="btn grande primary" type="button" data-accion="confirmar-rutina" data-rutina="${esc(rutina.id)}">${verbo}</button>
         <button class="btn grande" type="button" data-accion="cerrar-rutina">Cancelar</button>

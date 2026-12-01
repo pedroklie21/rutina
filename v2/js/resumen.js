@@ -1,0 +1,91 @@
+// Resumen al terminar la sesión (H9, F-13).
+// Solo lógica: sin pantalla y sin Firebase (se puede probar con Node).
+// El texto para compartir NO lleva datos privados: ni peso corporal, ni
+// perfil, ni correo. Solo el entrenamiento.
+import { seriesValidas, textoSeries, tipoDe } from "./registro.js";
+import { sesionesPorEjercicio, comparar } from "./progreso.js";
+
+const nombreEj = (id, ejercicios) =>
+  ejercicios.get(id)?.nombre || String(id || "").replace(/-/g, " ").replace(/^./, (c) => c.toLocaleUpperCase("es"));
+
+/**
+ * @param {object} op
+ * @param {Iterable} op.registros  registros de la persona (tal como se guardan: kg = discos)
+ * @param {Map} op.ejercicios
+ * @param {string} op.fecha        fecha de la sesión
+ * @param {Set} [op.descarga]      ids de fases de descarga: no cuentan para "mejoró"
+ * @param {(r) => object} [op.total]  registro con la carga total (cargaTotal, H9); por defecto el mismo
+ * @returns {{fecha, ejercicios, nEjercicios, nSeries, mejoras, minutos, descarga, dias}}
+ *   ejercicios: [{id, nombre, texto, nSeries, mejoro}] en el orden en que se anotaron
+ *   minutos: duración aproximada (del primer al último registro guardado) o null
+ *   dias: [{rutinaId, diaId}] de los registros de esa fecha
+ */
+export function resumenSesion({ registros, ejercicios, fecha, descarga = null, total = (r) => r }) {
+  const todos = [...registros];
+  const delDia = todos.filter((r) => r?.fecha === fecha && r.ejercicioId &&
+    seriesValidas(r.series, tipoDe(ejercicios.get(r.ejercicioId))).length);
+  // "Mejoró": misma lógica de Progreso, con la carga total y sin la descarga.
+  const sesiones = sesionesPorEjercicio(todos.map(total), ejercicios, descarga);
+
+  const porEj = new Map();
+  const dias = new Map();
+  let ms = [];
+  for (const r of [...delDia].sort((a, b) => (a._ms || 0) - (b._ms || 0))) {
+    const tipo = tipoDe(ejercicios.get(r.ejercicioId));
+    if (!porEj.has(r.ejercicioId)) porEj.set(r.ejercicioId, { tipo, series: [] });
+    porEj.get(r.ejercicioId).series.push(...(r.series || []));
+    if (r.diaId) dias.set(`${r.rutinaId || ""}|${r.diaId}`, { rutinaId: r.rutinaId || null, diaId: r.diaId });
+    if (r._ms > 0) ms.push(r._ms);
+  }
+
+  let nSeries = 0, mejoras = 0, hayDescarga = false;
+  const lista = [...porEj].map(([id, { tipo, series }]) => {
+    const n = seriesValidas(series, tipo).length;
+    nSeries += n;
+    const ss = sesiones.get(id) || [];
+    const hoy = ss.find((s) => s.fecha === fecha);
+    if (hoy?.descarga) hayDescarga = true;
+    let mejoro = false;
+    if (hoy && !hoy.descarga) {
+      const antes = ss.filter((s) => s.fecha < fecha && !s.descarga);
+      const prev = antes[antes.length - 1];
+      mejoro = !!prev && comparar(tipo, hoy.series, prev.series) > 0;
+    }
+    if (mejoro) mejoras++;
+    return { id, nombre: nombreEj(id, ejercicios), texto: textoSeries(series, tipo), nSeries: n, mejoro };
+  });
+
+  let minutos = null;
+  if (ms.length >= 2) {
+    const m = Math.round((Math.max(...ms) - Math.min(...ms)) / 60000);
+    if (m >= 1 && m <= 240) minutos = m;
+  }
+  return { fecha, ejercicios: lista, nEjercicios: lista.length, nSeries, mejoras, minutos, descarga: hayDescarga, dias: [...dias.values()] };
+}
+
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+/**
+ * "Torso ✅ · 7 ejercicios · 19 series · 3 mejoras · 52 min · Semana 4"
+ * @param {object} res      de resumenSesion()
+ * @param {object} op
+ * @param {string} op.titulo  nombre del día (o "Entrenamiento")
+ * @param {number|null} [op.semana]  semana del programa
+ */
+export function textoCorto(res, { titulo, semana = null }) {
+  const partes = [
+    `${titulo || "Entrenamiento"} ✅`,
+    plural(res.nEjercicios, "ejercicio", "ejercicios"),
+    plural(res.nSeries, "serie", "series"),
+    res.mejoras ? plural(res.mejoras, "mejora", "mejoras") : null,
+    res.minutos ? `${res.minutos} min` : null,
+    semana ? `Semana ${semana}` : null
+  ];
+  return partes.filter(Boolean).join(" · ");
+}
+
+/** Lo mismo, más una línea por ejercicio con sus series y ↑ si mejoró. */
+export function textoDetallado(res, op) {
+  const lineas = res.ejercicios.map((e) => `• ${e.nombre}: ${e.texto}${e.mejoro ? " ↑" : ""}`);
+  return [textoCorto(res, op), ...lineas].join("\n");
+}

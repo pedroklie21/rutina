@@ -4,7 +4,7 @@ import { detectarNavegadorInterno } from "./navegador.js";
 import { VERSION } from "./version.js";
 import { ADMIN_EMAIL } from "./firebase-config.js";
 import { esc } from "./util.js";
-import { vigilarVersion } from "./actualizar.js";
+import { iniciarWeb, copiarTexto } from "./plataforma.js";
 import * as invitacion from "./invitacion.js";
 import { aviso } from "./aviso.js";
 
@@ -12,21 +12,10 @@ const vista = document.getElementById("vista");
 const pie = document.getElementById("version");
 pie.textContent = VERSION;
 
-// Avisa si hay una versión publicada más nueva que la cargada (ver actualizar.js).
-vigilarVersion();
+// Solo en la web: aviso de versión nueva y service worker (ver plataforma.js).
+iniciarWeb();
 
-// Service worker (sw.js): guarda la app en el teléfono para abrirla sin señal.
-// Al estar listo, se le pasan los archivos ya cargados para que los guarde.
-if ("serviceWorker" in navigator) {
-  addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then((reg) => {
-      const urls = [location.href.split("#")[0], ...performance.getEntriesByType("resource").map((e) => e.name)];
-      reg.active?.postMessage({ tipo: "guardar", urls });
-    }).catch((e) => console.warn("Service worker:", e));
-  });
-}
-
-// Con sesión iniciada, el enlace a la v1.2 está en Progreso → Ajustes: se
+// Con sesión iniciada, el enlace a la v1.2 está en Ajustes → Cuenta: se
 // quita del pie para no duplicarlo (en la pantalla de entrar sigue).
 const pieV1 = document.getElementById("pie-v1");
 const enlaceV1EnPie = (si) => { if (pieV1) pieV1.hidden = !si; };
@@ -71,8 +60,7 @@ function vistaNavegadorInterno({ app, so }) {
     </section>`);
   document.getElementById("copiar").onclick = async () => {
     const msg = document.getElementById("copiado");
-    try { await navigator.clipboard.writeText(url); msg.textContent = "Enlace copiado. Pégalo en Chrome o Safari."; }
-    catch { msg.textContent = url; }
+    msg.textContent = (await copiarTexto(url)) ? "Enlace copiado. Pégalo en Chrome o Safari." : url;
   };
   document.getElementById("seguir").onclick = () => { invitacion.quitarDeURL(); arrancarFirebase(); };
 }

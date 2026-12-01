@@ -1,11 +1,11 @@
 // Login con Google (Firebase Authentication).
 import {
   GoogleAuthProvider,
-  signInWithPopup,
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 import { auth } from "./firebase.js";
+import { entrarConGoogle as abrirLogin } from "./plataforma.js";
 
 const proveedor = new GoogleAuthProvider();
 // Siempre deja elegir la cuenta (útil si el teléfono tiene varias).
@@ -19,7 +19,7 @@ export function alCambiarSesion(fn) {
 /** Abre la ventana de Google. Devuelve null si salió bien o un mensaje de error. */
 export async function entrarConGoogle() {
   try {
-    await signInWithPopup(auth, proveedor);
+    await abrirLogin(auth, proveedor); // web: ventana de Google; app nativa: login nativo (plataforma.js)
     return null;
   } catch (e) {
     return mensajeDeError(e);

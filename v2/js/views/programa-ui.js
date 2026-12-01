@@ -10,10 +10,14 @@ const lista = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string" &
 const ul = (items) => (items.length ? `<ul>${items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : "");
 const mayus = (t) => String(t || "").replace(/^./, (c) => c.toLocaleUpperCase("es"));
 
-/** "40 % · 25 kg × 10" (sin kg: "40 % × 10"). */
+/**
+ * "40 % · 25 kg × 10" (sin kg: "40 % × 10"). H9: con peso de barra o máquina,
+ * los kg son de discos ("40 % · 5 kg en discos × 10") o `soloBase` ("solo la barra").
+ */
 export function pasoTexto(p) {
   const reps = p.reps != null ? ` × ${p.reps}` : "";
-  return p.kg != null ? `${p.porcentaje} % · ${fkg(p.kg)} kg${reps}` : `${p.porcentaje} %${reps}`;
+  if (p.soloBase) return `${p.porcentaje} % · ${p.soloBase}${reps}`;
+  return p.kg != null ? `${p.porcentaje} % · ${fkg(p.kg)} kg${p.enDiscos ? " en discos" : ""}${reps}` : `${p.porcentaje} %${reps}`;
 }
 
 // ---------- Vista de día ----------
@@ -91,20 +95,17 @@ export function serieLigeraHTML(pasos) {
 // ---------- Ajustes ----------
 
 /**
- * Programa (fecha de inicio y reiniciar) y "Durante el entrenamiento".
+ * Inicio del programa (fecha de inicio y reiniciar). Desde H9 va en Ajustes → Mi rutina.
  * @param {object} op
  * @param {object|null} op.programa
  * @param {string|null} op.fechaInicio  guardada (null = sin confirmar)
  * @param {string} op.propuesta         la que se usa si no hay guardada
  * @param {{n, fase}} op.hoyFase        semana y fase de hoy
  * @param {string} op.hoy
- * @param {boolean} op.auto             iniciar el descanso automáticamente
- * @param {boolean} op.pantalla         mantener la pantalla encendida
- * @param {boolean} op.hayWakeLock      el navegador lo permite
  */
-export function ajustesProgramaHTML({ programa, fechaInicio, propuesta, hoyFase, hoy, auto, pantalla, hayWakeLock }) {
+export function ajustesProgramaHTML({ programa, fechaInicio, propuesta, hoyFase, hoy }) {
   const prog = programa ? `<section class="panel ajuste">
-      <h3>Programa</h3>
+      <h3>Inicio del programa</h3>
       <p class="small">La semana del programa se cuenta desde el lunes de la semana de inicio.${fechaInicio ? "" : " Aún no confirmaste la fecha: se usa la propuesta."}</p>
       <label class="ses-fecha fecha-ini">Inicio
         <input type="date" id="fecha-inicio" value="${esc(fechaInicio || propuesta)}" max="${esc(hoy)}">
@@ -115,9 +116,19 @@ export function ajustesProgramaHTML({ programa, fechaInicio, propuesta, hoyFase,
         <button class="btn grande" type="button" data-accion="reiniciar-programa">Reiniciar programa</button>
       </div>
     </section>` : "";
-  return `${prog}
-    <section class="panel ajuste">
-      <h3>Durante el entrenamiento</h3>
+  return prog;
+}
+
+/**
+ * Ajustes → Descanso (H8; sección propia desde H9).
+ * @param {object} op
+ * @param {boolean} op.auto         iniciar el descanso automáticamente
+ * @param {boolean} op.pantalla     mantener la pantalla encendida
+ * @param {boolean} op.hayWakeLock  el navegador lo permite
+ */
+export function ajustesDescansoHTML({ auto, pantalla, hayWakeLock }) {
+  return `<section class="panel ajuste">
+      <h3>Descanso</h3>
       <label class="eq toggle"><input type="checkbox" id="aj-auto"${auto ? " checked" : ""}><span>Iniciar el descanso automáticamente</span></label>
       <p class="small">Al completar una serie empieza la cuenta del descanso del bloque. También puedes tocar el descanso de cada tarjeta.</p>
       <label class="eq toggle"><input type="checkbox" id="aj-pantalla"${pantalla && hayWakeLock ? " checked" : ""}${hayWakeLock ? "" : " disabled"}><span>Mantener la pantalla encendida mientras entreno</span></label>
