@@ -10,7 +10,7 @@ import {
   guardarFechaInicio, leerRutina, cambiarRutina,
   escucharPrivado, guardarPrivado, escucharEquipo, guardarEquipo, leerEquipoDe, escucharNotas, guardarNota,
   escucharMedidas, guardarMedida, borrarMedida, guardarCuerpoCompartido, borrarCuerpoCompartido, escucharCuerpoGrupo, restaurarRegistros,
-  guardarFuerzaCompartida, borrarFuerzaCompartida, escucharFuerzaGrupo
+  guardarFuerzaCompartida, borrarFuerzaCompartida, escucharFuerzaGrupo, cambiarEjercicioRegistro, confirmarRegistro
 } from "../db.js";
 import { mapaCorporal } from "../mapa.js";
 import { aviso, ocultar } from "../aviso.js";
@@ -22,8 +22,11 @@ import { fuerzaValida, fasesSinFallo, calibrar, sugerenciaParecida, equivalenteV
 import { VERSION } from "../version.js";
 import { progresoDe, semanaDe, previstosDe } from "../progreso.js";
 import {
-  fuerzaPorGrupo, progresoPorGrupo, volumenPorGrupo, puntosPorGrupo, puntosParaCompartir, puntosValidos, pesoCorporal, nivelDe, ventanaDe
+  fuerzaPorGrupo, progresoPorEjercicio, volumenPorGrupo, puntosPorGrupo, puntosParaCompartir, puntosValidos, pesoCorporal, nivelDe, ventanaDe,
+  volumenConfig, regionesDe, porRegion, kgRegion, progresoRegion, volumenRegion, puntosRegion
 } from "../fuerza-grupos.js";
+import { registrosDudosos, sinDudosos, serieDudosa, maximoAnotado, avisoSeguro, opcionesCambio } from "../calidad.js";
+import { cambiarHTML, listaCambioHTML } from "./cambiar-ui.js";
 import { musculosListos, NOMBRE_ESTADO } from "../recuperacion.js";
 import { constanciaDe, rachaGrupo } from "../constancia.js";
 import { fuerzaHTML, modeloArana, vistaEfectiva } from "./arana-ui.js";
@@ -47,7 +50,7 @@ import { confirmar, mensaje, cerrarConfirmar } from "../confirmar.js";
 import { musculosHTML } from "./musculos-ui.js";
 import { clavesHTML } from "./claves-ui.js";
 import {
-  tipoDe, camposDe, leerNumero, limpiarSeries, seriesValidas, serieCompleta, idRegistro, vezPasada, fechaCorta, textoSeries
+  tipoDe, camposDe, leerNumero, limpiarSeries, seriesValidas, serieCompleta, idRegistro, vezPasada, fechaCorta, textoSeries, fkg
 } from "../registro.js";
 import { registroHTML, sesionHTML, estadoSync } from "./registro-ui.js";
 import { crearMigracion } from "./migracion-ui.js";
@@ -67,7 +70,7 @@ import * as descanso from "../descanso.js";
 
 const CLAVE_PESTANA = "gymbrosio-pestana";
 const CLAVE_PROGRESO = "gymbrosio-progreso"; // "yo", "fuerza" (H11), "historial" o "grupo" (H9: Ajustes es una pantalla propia)
-const CLAVE_FUERZA = "gymbrosio-fuerza";     // H11: {vista, kgModo, base, comparar, ocultos[]} del gráfico de araña
+const CLAVE_FUERZA = "gymbrosio-fuerza";     // H11: estado del gráfico de araña; H11.1: {v: 2, vista, nivel, kgModo, progModo, base, comparar, ocultos[], ocultosSimple[]}
 const CLAVE_AVISO_V1 = "gymbrosio-aviso-v1";  // true = se cerró el aviso de la v1.2 (H6)
 const CLAVE_AUTO = "gymbrosio-descanso-auto"; // H8: iniciar el descanso al completar una serie (sí por defecto)
 const CLAVE_PANTALLA = "gymbrosio-pantalla";  // H8: mantener la pantalla encendida (no por defecto)
@@ -131,7 +134,7 @@ function pestanaInicial(rutina) {
 }
 
 /** Firma del contenido de un registro (para saber si cambió algo visible). */
-const firma = (r) => JSON.stringify([r.ejercicioId, r.soloHoy, r.series]);
+const firma = (r) => JSON.stringify([r.ejercicioId, r.soloHoy, r.series, r.confirmado === true]);
 
 /**
  * Monta la vista en `vista`. Devuelve una función para desmontarla
@@ -159,16 +162,26 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   let fechaElegida = null;   // null = hoy (cambia sola a medianoche)
   let pestana = null;        // id del día o una pestaña fija (P_*)
   let vistaProgreso = ["fuerza", "historial", "grupo"].includes(almacen.leer(CLAVE_PROGRESO)) ? almacen.leer(CLAVE_PROGRESO) : "yo";
-  // H11: estado del gráfico de araña (se guarda en el teléfono, salvo el eje tocado).
+  // H11: estado del gráfico de araña (se guarda en el teléfono, salvo el eje tocado
+  // y el desplegable de los chips). H11.1: un estado de la alfa.15 (sin v: 2)
+  // conserva la vista, la base, "Comparar" y los ocultos, y empieza en Simple y
+  // "Peso máximo".
   const arGuardado = almacen.leer(CLAVE_FUERZA, null) || {};
+  const arNuevo = arGuardado.v === 2;
+  const conjunto = (x) => new Set(Array.isArray(x) ? x.filter((y) => typeof y === "string") : []);
   const estadoArana = {
     vista: typeof arGuardado.vista === "string" ? arGuardado.vista : "kg",
-    kgModo: ["estimado", "real", "ambos"].includes(arGuardado.kgModo) ? arGuardado.kgModo : "estimado",
+    nivel: arNuevo && arGuardado.nivel === "detallada" ? "detallada" : "simple",
+    kgModo: arNuevo && ["maximo", "estimado", "ambos"].includes(arGuardado.kgModo) ? arGuardado.kgModo : "maximo",
+    progModo: arNuevo && arGuardado.progModo === "estimado" ? "estimado" : "maximo",
     base: arGuardado.base === "8sem" ? "8sem" : "inicio",
     comparar: arGuardado.comparar === true,
-    ocultos: new Set(Array.isArray(arGuardado.ocultos) ? arGuardado.ocultos.filter((x) => typeof x === "string") : []),
-    eje: null
+    ocultos: conjunto(arGuardado.ocultos),
+    ocultosSimple: conjunto(arNuevo ? arGuardado.ocultosSimple : null),
+    eje: null,
+    chipsAbiertos: false
   };
+  const dudAbiertos = new Set(); // H11.1: registros dudosos con "Revisar" desplegado
   const abiertas = new Set(); // bloques con la tarjeta abierta
   const consejosAbiertos = new Set(); // bloques con el consejo completo a la vista
   const verMas = new Set();   // bloques con "Ver más" desplegado
@@ -222,6 +235,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   let pararPrivado = null, pararEquipo = null, pararNotas = null, pararMedidas = null;
   let dialogoRes = null, resumenTexto = null; // hoja "Terminar sesión" (F-13) y texto a copiar a mano
   let dialogoEq = null, eqDlg = null;         // hoja del peso de la barra o la máquina
+  let dialogoCam = null, camDlg = null;       // H11.1: hoja "Cambiar ejercicio" ({id, q})
   const preguntadosBase = new Set();          // ejercicios por los que ya se preguntó en esta sesión de la app
   let avisoMancuernas = almacen.leer(CLAVE_MANCUERNAS) === true;
   const botonAjustes = document.getElementById("ajustes-btn");
@@ -351,6 +365,19 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   /** Registro de esta sesión para el bloque: lo tecleado sin guardar o lo guardado. */
   const registroDe = (b) => borradores.get(idDe(b))?.datos || registros.get(idDe(b)) || null;
 
+  /**
+   * H11.1: "¿Seguro? Tu máximo aquí es 35 kg c/u." si algún peso tecleado es más
+   * de 1,5 veces el máximo anotado en ese ejercicio (en otros registros, sin los
+   * que parecen un error). Sin registros previos, nada. Nunca bloquea.
+   */
+  function seguroDe(b, e, series) {
+    if (!e || tipoDe(e) !== "peso") return "";
+    const kg = Math.max(0, ...(series || []).map((s) => (s?.kg > 0 ? s.kg : 0)));
+    if (!(kg > 0)) return "";
+    const max = maximoAnotado(registros.values(), e.id, idDe(b), dudosos());
+    return avisoSeguro(kg, max) ? `¿Seguro? Tu máximo aquí es ${fkg(max)} ${unidadKg(e)}.` : "";
+  }
+
   // ---------- Programa (H8) ----------
   const programa = () => contenido?.programa || null;
   /** Ids de las fases de descarga (salen del programa, no están escritos aquí). */
@@ -386,19 +413,44 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   /** Fases que no sirven para calcular (adaptación, descarga), de config/programa. */
   const sinFallo = () => fasesSinFallo(programa());
   let calib = { firma: null, valor: new Map() };
+  let dud = { firma: null, valor: new Set() };
+  /** Algo que cambia si cambió algún dato de los que usan la calibración y los dudosos. */
+  function firmaDatos() {
+    let n = 0, ms = 0;
+    for (const r of registros.values()) { n++; if ((r._ms || 0) > ms) ms = r._ms || 0; }
+    return [contenido, equipoBase, registrosGrupo, registros, n, ms, hoyStr()];
+  }
+  const igualFirma = (a, b) => a && a.length === b.length && a.every((x, i) => x === b[i]);
+  /**
+   * H11.1: ids de los registros que parecen un error (propios y del grupo). No
+   * se usan en Kg, Progreso, Ranking, Puntos, la calibración ni la sugerencia.
+   */
+  function dudosos() {
+    const fz = fuerza();
+    if (!fz) return new Set();
+    const firma = firmaDatos();
+    if (igualFirma(dud.firma, firma)) return dud.valor;
+    const valor = registrosDudosos({
+      registros: [...registros.values(), ...(grupoEfectivo() ? registrosGrupo.filter((r) => r?.uid !== usuario.uid) : [])],
+      ejercicios: contenido.ejercicios, equipoDe: (uid, ejId) => (uid === usuario.uid ? equipoDe(ejId) : undefined), fuerza: fz
+    });
+    dud = { firma, valor };
+    return valor;
+  }
+  /** Registros propios para calcular la fuerza (sin los dudosos). */
+  const propiosCalc = () => sinDudosos(registros.values(), dudosos());
   /**
    * Relativas calibradas con los registros propios y los del grupo que ya se
-   * escuchan (sin consultas nuevas). Se recalcula solo si cambió algún dato.
+   * escuchan (sin consultas nuevas), sin los dudosos. Se recalcula solo si cambió algún dato.
    */
   function calibrada() {
     const fz = fuerza();
     if (!fz) return new Map();
-    let n = 0, ms = 0;
-    for (const r of registros.values()) { n++; if ((r._ms || 0) > ms) ms = r._ms || 0; }
-    const firma = [contenido, equipoBase, registrosGrupo, registros, n, ms, hoyStr()];
-    if (calib.firma && calib.firma.every((x, i) => x === firma[i])) return calib.valor;
+    const firma = firmaDatos();
+    if (igualFirma(calib.firma, firma)) return calib.valor;
+    const dd = dudosos();
     const valor = calibrar({
-      propios: registros.values(), grupo: grupoEfectivo() ? registrosGrupo : [], uid: usuario.uid,
+      propios: sinDudosos(registros.values(), dd), grupo: grupoEfectivo() ? sinDudosos(registrosGrupo, dd) : [], uid: usuario.uid,
       ejercicios: contenido.ejercicios, equipoDe, fuerza: fz, hoy: hoyStr(), sinFallo: sinFallo()
     });
     calib = { firma, valor };
@@ -411,7 +463,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (!fz || !e || tipoDe(e) !== "peso" || !datosFuerza(fz, e.id)) return null;
     const eq = equipoDe(e.id);
     return sugerenciaParecida({
-      e, repsMin: b.repsMin, registros: registros.values(), fecha: fecha(), ejercicios: contenido.ejercicios, equipoDe,
+      e, repsMin: b.repsMin, registros: propiosCalc(), fecha: fecha(), ejercicios: contenido.ejercicios, equipoDe,
       fuerza: fz, calibrada: calibrada(), sinFallo: sinFallo(), descarga: esDescarga(fase),
       base: usaPesoBase(e)
         ? { usa: true, kg: typeof eq?.pesoBaseKg === "number" ? eq.pesoBaseKg : null, nombre: tipoBase(e) === "maquina" ? "la máquina" : "la barra" }
@@ -748,7 +800,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         nota: porUnidad(e) && tipo === "peso" && !avisoMancuernas ? `Anota el peso de una ${e.equipo === "kettlebell" ? "kettlebell" : "mancuerna"}.` : "",
         // H10: sin vez pasada, sugerencia desde un ejercicio parecido (si hay datos de fuerza).
         parecido: previo ? null : parecidoDe(b, e, fase),
-        porQueAbierto: porQueAbiertos.has(b.id)
+        porQueAbierto: porQueAbiertos.has(b.id),
+        seguro: seguroDe(b, e, r?.series || [])
       });
     }
 
@@ -989,7 +1042,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       grupo, sinSenal: !navigator.onLine, miembros: miembros(),
       campoNuevo: borradorGrupoNuevo ?? "", campoNombre: borradorGrupoNombre ?? grupo?.nombre ?? "", link: linkManual,
       extra: compartirCuerpoHTML({ on: privado.compartirCuerpo, conGrupo: !!grupo }) +
-        compartirFuerzaHTML({ on: privado.compartirFuerza, conGrupo: !!grupo, disponible: puntosValidos(fuerza()) })
+        compartirFuerzaHTML({ on: privado.compartirFuerza, conGrupo: !!grupo, hayPuntos: puntosValidos(fuerza()), hayPeso: !!pesoCorporal(medidas, hoyStr()) })
     });
   }
 
@@ -1047,10 +1100,17 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     return f?.nombre || "";
   };
 
-  // ---------- Fuerza por grupo muscular (H11, F-17) ----------
-  /** Datos de entrada de fuerza-grupos.js para unos registros (los de otro miembro: sin equipo, usan su pesoBaseKg). */
+  // ---------- Fuerza por grupo muscular (H11, F-17; H11.1) ----------
+  /** Forma de contar el volumen (config/musculos.volumen o los valores por defecto). */
+  const volCfg = () => volumenConfig(contenido?.volumenMus);
+  /** Regiones del cuerpo con sus grupos ([] si config/musculos no las trae: solo vista detallada). */
+  const regionesCfg = () => regionesDe(contenido?.regiones, contenido?.grupos || []);
+  /**
+   * Datos de entrada de fuerza-grupos.js para unos registros (los de otro
+   * miembro: sin equipo, usan su pesoBaseKg). H11.1: sin los registros que parecen un error.
+   */
   const opFuerza = (regs, equipoFn = () => undefined) => ({
-    registros: regs, ejercicios: contenido.ejercicios, musculos: contenido.musculos, equipoDe: equipoFn,
+    registros: sinDudosos(regs, dudosos()), ejercicios: contenido.ejercicios, musculos: contenido.musculos, equipoDe: equipoFn,
     fuerza: fuerza(), calibrada: calibrada(), sinFallo: sinFallo(), hoy: hoyStr()
   });
   /** Puntos de fuerza propios (o null sin datos de puntos o sin peso corporal). */
@@ -1059,8 +1119,38 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     return puntosPorGrupo({ ...opFuerza([...registros.values()], equipoDe), peso: peso.kg, sexo: privado.sexo });
   }
   function guardarEstadoArana() {
-    const { vista: v, kgModo, base, comparar } = estadoArana;
-    almacen.guardar(CLAVE_FUERZA, { vista: v, kgModo, base, comparar, ocultos: [...estadoArana.ocultos] });
+    const { vista: v, nivel, kgModo, progModo, base, comparar } = estadoArana;
+    almacen.guardar(CLAVE_FUERZA, { v: 2, vista: v, nivel, kgModo, progModo, base, comparar, ocultos: [...estadoArana.ocultos], ocultosSimple: [...estadoArana.ocultosSimple] });
+  }
+
+  /** Nombre, unidad y ancla de un ejercicio para los textos del gráfico. */
+  function infoEj(id) {
+    const fz = fuerza();
+    const e = contenido.ejercicios.get(id);
+    const df = fz ? datosFuerza(fz, id) : null;
+    const anc = df ? contenido.ejercicios.get(df.ancla) : null;
+    return {
+      nombre: e?.nombre || id, unidad: unidadKg(e),
+      ancla: df && df.ancla !== id ? anc?.nombre || df.ancla : null,
+      anclaUnidad: df ? unidadKg(anc || e) : "kg",
+      anclaMult: df ? datosFuerza(fz, df.ancla)?.multiplicador || 1 : 1,
+      nombreBase: e && tipoBase(e) === "maquina" ? "la máquina" : "la barra"
+    };
+  }
+
+  /** H11.1: registros propios que parecen un error, para el aviso de arriba de Fuerza. */
+  function dudososPropios() {
+    const dd = dudosos();
+    if (!dd.size) return [];
+    const out = [];
+    for (const id of dd) {
+      const r = registros.get(id);
+      if (!r) continue;
+      const e = contenido.ejercicios.get(r.ejercicioId);
+      const s = serieDudosa(r, e, equipoDe(r.ejercicioId));
+      out.push({ id, nombre: e?.nombre || r.ejercicioId, serie: s ? `${fkg(s.kg)} ${unidadKg(e)} × ${s.reps}` : textoSeries(r.series, tipoDe(e)), fecha: r.fecha, abierto: dudAbiertos.has(id) });
+    }
+    return out.sort((a, c) => (a.fecha < c.fecha ? 1 : a.fecha > c.fecha ? -1 : 0));
   }
 
   /** Progreso → Fuerza: gráfico de araña. */
@@ -1068,7 +1158,10 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const fz = fuerza(), hoy = hoyStr();
     const conG = !!grupo;
     const hayP = puntosValidos(fz);
-    const v = vistaEfectiva(estadoArana.vista, { conGrupo: conG, hayFuerza: !!fz, hayPuntos: hayP });
+    const v = vistaEfectiva(estadoArana.vista, { conGrupo: conG, hayFuerza: !!fz });
+    const regs = regionesCfg();
+    const simple = regs.length > 0 && estadoArana.nivel === "simple";
+    const vol = volCfg();
     const comparar = conG && estadoArana.comparar;
     const ms = conG ? miembros() : [{ uid: usuario.uid, nombre: nombre(), foto: "", esYo: true }];
     const porUid = conG ? registrosPorUid(ms) : new Map([[usuario.uid, [...registros.values()]]]);
@@ -1078,57 +1171,194 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const lista = [];
     for (const m of ms) {
       if (!m.esYo && !otrosHacenFalta) continue;
-      const op = opFuerza(porUid.get(m.uid) || [], m.esYo ? equipoDe : () => undefined);
+      const regsM = porUid.get(m.uid) || [];
+      const eqFn = m.esYo ? equipoDe : () => undefined;
+      const op = opFuerza(regsM, eqFn);
       const d = { uid: m.uid, nombre: m.nombre, esYo: m.esYo, fuerza: new Map(), progreso: new Map(), volumen: new Map(), puntos: null };
       if (fz && (v === "kg" || v === "ranking")) d.fuerza = fuerzaPorGrupo(op);
-      if (fz && v === "progreso") d.progreso = progresoPorGrupo({ ...op, base: estadoArana.base });
-      if (v === "volumen") d.volumen = volumenPorGrupo(op);
+      if (v === "progreso") d.progreso = progresoPorEjercicio({ ...op, base: estadoArana.base, modo: estadoArana.progModo });
+      // El volumen cuenta todas las series (un peso mal anotado no cambia cuántas series hiciste).
+      if (v === "volumen") d.volumen = volumenPorGrupo({ ...op, registros: regsM, factor: vol.indirectas });
       if (v === "puntos") {
         if (m.esYo) d.puntos = misPuntos(peso)?.porGrupo || null;
         else {
           const doc = fuerzaGrupo.get(m.uid);
           if (doc?.grupoId !== grupo?.id || !Object.keys(doc.puntos || {}).length) { noComparten++; continue; }
-          d.puntos = new Map(Object.entries(doc.puntos).map(([g, x]) => [g, { puntos: x, nivel: nivelDe(x, fz.puntos.niveles), aprox: false }]));
+          d.puntos = new Map(Object.entries(doc.puntos).map(([g, x]) => [g, { puntos: x, nivel: hayP ? nivelDe(x, fz.puntos.niveles) : null, aprox: false }]));
         }
+      }
+      if (simple) {
+        // Vista simple: un eje por región; los mapas por grupo quedan en `sub` para la tabla.
+        d.sub = { fuerza: d.fuerza, progreso: d.progreso, volumen: d.volumen, puntos: d.puntos };
+        d.fuerza = porRegion(d.fuerza, regs, kgRegion);
+        d.progreso = porRegion(d.progreso, regs, progresoRegion);
+        d.volumen = porRegion(d.volumen, regs, volumenRegion);
+        d.puntos = d.puntos ? porRegion(d.puntos, regs, (l) => puntosRegion(l, fz?.puntos?.niveles)) : null;
       }
       lista.push(d);
     }
-    const ej = (id) => {
-      const e = contenido.ejercicios.get(id);
-      const df = fz ? datosFuerza(fz, id) : null;
-      const ancla = df && df.ancla !== id ? contenido.ejercicios.get(df.ancla)?.nombre || df.ancla : null;
-      return { nombre: e?.nombre || id, unidad: unidadKg(e), ancla };
-    };
-    const md = v === "puntos" && !peso ? null : modeloArana({
-      vista: v, kgModo: estadoArana.kgModo, comparar, grupos: contenido.grupos || [], ocultos: estadoArana.ocultos,
-      miembros: lista, ej, multiplicador: (id) => (fz ? datosFuerza(fz, id)?.multiplicador || 1 : 1)
+    const grupos = contenido.grupos || [];
+    const porIdG = new Map(grupos.map((g) => [g.id, g]));
+    const md = v === "puntos" && (!hayP || !peso) ? null : modeloArana({
+      vista: v, kgModo: estadoArana.kgModo, comparar, ejes: simple ? regs : grupos,
+      ocultos: simple ? estadoArana.ocultosSimple : estadoArana.ocultos, miembros: lista, ej: infoEj,
+      hijos: simple ? new Map(regs.map((r) => [r.id, r.grupos.map((id) => porIdG.get(id)).filter(Boolean)])) : null,
+      volumen: vol, grupos
     });
     return fuerzaHTML({
-      estado: { ...estadoArana, vista: v }, conGrupo: conG, md, ocultos: estadoArana.ocultos,
-      semanas: Math.round(ventanaDe(fz) / 7), hayFuerza: !!fz, hayPuntos: hayP,
+      estado: { ...estadoArana, vista: v, nivel: simple ? "simple" : "detallada" }, conGrupo: conG, md,
+      semanas: Math.round(ventanaDe(fz) / 7), hayFuerza: !!fz, hayPuntos: hayP, hayRegiones: regs.length > 0, regiones: regs,
+      volumen: vol, esAdmin, dudosos: dudososPropios(),
       puntos: { sinPeso: !peso, sinSexo: privado.sexo !== "hombre" && privado.sexo !== "mujer", pesoViejo: !!peso?.viejo, peso, noComparten }
     });
   }
 
-  /** Cambios del gráfico de araña (vista, sub-selector, chips, eje tocado). */
-  function cambiarArana(campo, valor) {
-    if (campo === "chip") {
-      const o = estadoArana.ocultos;
-      o.has(valor) ? o.delete(valor) : o.add(valor);
+  /** Cambios del gráfico de araña (vista, nivel, sub-selectores, chips, regiones, eje tocado, desplegable). */
+  function cambiarArana(campo, valor, extra = null) {
+    const ocultos = estadoArana.nivel === "simple" && regionesCfg().length ? estadoArana.ocultosSimple : estadoArana.ocultos;
+    if (campo === "chip") ocultos.has(valor) ? ocultos.delete(valor) : ocultos.add(valor);
+    else if (campo === "region") {
+      // Toda la región: si estaba completa, se quita; si no, se pone entera.
+      for (const g of extra.grupos) extra.todos ? ocultos.add(g) : ocultos.delete(g);
     } else if (campo === "eje") estadoArana.eje = estadoArana.eje === valor ? null : valor;
+    else if (campo === "chips") estadoArana.chipsAbiertos = !estadoArana.chipsAbiertos;
     else {
       estadoArana[campo] = valor;
-      if (campo === "vista") estadoArana.eje = null;
+      if (campo === "vista" || campo === "nivel") estadoArana.eje = null;
     }
-    if (campo !== "eje") guardarEstadoArana();
+    if (campo !== "eje" && campo !== "chips") guardarEstadoArana();
     repintarPanel();
+  }
+
+  // ---------- Calidad de los datos (H11.1) ----------
+  /** Copia local inmediata de un registro cambiado aquí (Firestore la confirma después). */
+  function registroLocal(id, r) {
+    registros.set(id, { ...r, id, _ms: Date.now() });
+    firmas.set(id, firma(r));
+    locales.set(id, registros.get(id));
+    syncPendiente = true;
+  }
+
+  /** "Ver registro" / "Corregir": abre ese día con esa fecha (si es de la rutina actual). */
+  function verRegistro(f, diaId, rutinaId) {
+    if (!f) return;
+    if ((rutinaId && rutinaId !== contenido.rutinaId) || !contenido.rutina.dias.some((d) => d.id === diaId)) {
+      return aviso("Ese registro es de otra rutina: lo encuentras en Progreso → Historial.");
+    }
+    if (detalle) cerrarDetalle();
+    abrirSesionHist(f, diaId);
+  }
+
+  /** "Es correcto": el registro vuelve a contar (confirmado: true), con "Deshacer". */
+  function marcarCorrecto(id) {
+    const r = registros.get(id);
+    if (!r) return;
+    const g = grupoEfectivo();
+    confirmarRegistro(id, g, true);
+    registroLocal(id, { ...r, confirmado: true, grupoId: g });
+    dudAbiertos.delete(id);
+    repintarPanel();
+    aviso("Listo: ese registro se cuenta.", {
+      accion: "Deshacer", ms: MS_DESHACER,
+      alTocar: () => {
+        const x = registros.get(id);
+        if (!x) return;
+        const gg = grupoEfectivo();
+        confirmarRegistro(id, gg, false);
+        const { confirmado, ...resto } = x;
+        registroLocal(id, { ...resto, grupoId: gg });
+        repintarPanel();
+      }
+    });
+  }
+
+  /** Bloque de la rutina de un registro (o null si su rutina no está en el teléfono). */
+  function bloqueDeRegistro(r) {
+    const rut = !r.rutinaId || r.rutinaId === contenido.rutinaId ? contenido.rutina : rutinaDeId(r.rutinaId);
+    for (const d of rut?.dias || []) for (const b of d.bloques || []) if (b.id === r.bloqueId) return b;
+    return null;
+  }
+
+  /** Hoja "Cambiar ejercicio" de un registro (H11.1). */
+  function abrirCambio(id) {
+    const r = registros.get(id);
+    if (!r) return;
+    guardarTodo();
+    if (!dialogoCam) {
+      dialogoCam = document.createElement("dialog");
+      dialogoCam.className = "ficha cambiar";
+      dialogoCam.setAttribute("aria-labelledby", "cam-t");
+      document.body.appendChild(dialogoCam);
+      dialogoCam.addEventListener("click", (ev) => {
+        if (ev.target === dialogoCam) return dialogoCam.close();
+        const t = ev.target.closest("[data-cerrar],[data-accion]");
+        if (!t) return;
+        if (t.hasAttribute("data-cerrar")) dialogoCam.close();
+        else if (t.dataset.accion === "cam-elegir") elegirCambio(t.dataset.ej);
+      }, senal);
+      dialogoCam.addEventListener("input", (ev) => {
+        if (ev.target.id !== "cam-q" || !camDlg) return;
+        camDlg.q = ev.target.value;
+        const l = dialogoCam.querySelector("#cam-lista");
+        if (l) l.innerHTML = listaCambioHTML(opcionesDeCambio(), camDlg.q);
+      }, senal);
+      dialogoCam.addEventListener("close", () => { const v = camDlg?.volver; camDlg = null; if (v?.isConnected) v.focus({ preventScroll: true }); }, senal);
+    }
+    camDlg = { id, q: "", volver: document.activeElement };
+    const e = contenido.ejercicios.get(r.ejercicioId);
+    dialogoCam.innerHTML = cambiarHTML({ nombre: e?.nombre || r.ejercicioId, fecha: r.fecha, series: textoSeries(r.series, tipoDe(e)), lista: listaCambioHTML(opcionesDeCambio()) });
+    if (!dialogoCam.open) dialogoCam.showModal();
+    dialogoCam.querySelector("#cam-t")?.focus({ preventScroll: true });
+  }
+
+  const opcionesDeCambio = () => {
+    const r = registros.get(camDlg?.id);
+    return r ? opcionesCambio({ registro: r, bloque: bloqueDeRegistro(r), ejercicios: contenido.ejercicios, q: camDlg.q }) : { bloque: [], parecidos: [], busqueda: [] };
+  };
+
+  /**
+   * Cambia el ejercicio del registro (mismo documento, misma fecha y series),
+   * con confirmación dentro de la app y "Deshacer".
+   */
+  async function elegirCambio(ejId) {
+    const id = camDlg?.id;
+    const r = id && registros.get(id);
+    const nuevo = contenido.ejercicios.get(ejId);
+    if (!r || !nuevo || r.ejercicioId === ejId) return;
+    const viejo = contenido.ejercicios.get(r.ejercicioId)?.nombre || r.ejercicioId;
+    dialogoCam.close();
+    const ok = await confirmar({
+      titulo: `¿Cambiar a ${nuevo.nombre}?`,
+      texto: `El registro del ${fechaCorta(r.fecha)} pasa de ${viejo} a ${nuevo.nombre}. La fecha y las series no cambian.`,
+      si: "Cambiar", no: "Cancelar"
+    });
+    if (!ok || !activo) return;
+    const antes = { ...r, series: (r.series || []).map((x) => ({ ...x })) };
+    const g = grupoEfectivo();
+    cambiarEjercicioRegistro(id, { ejercicioId: ejId, grupoId: g });
+    const { pesoBaseKg, confirmado, ...resto } = r;
+    registroLocal(id, { ...resto, ejercicioId: ejId, grupoId: g, origen: "v2" });
+    dudAbiertos.delete(id);
+    repintarPanel();
+    if (detalle) pintarDetalle();
+    aviso(`Cambiaste a ${nuevo.nombre}.`, {
+      accion: "Deshacer", ms: MS_DESHACER,
+      alTocar: () => {
+        const gg = grupoEfectivo();
+        restaurarRegistros([antes], gg);
+        registroLocal(id, { ...antes, grupoId: gg });
+        repintarPanel();
+        if (detalle) pintarDetalle();
+        aviso("Listo, se recuperó.");
+      }
+    });
   }
 
   // ---------- Músculos listos (H11, F-45) ----------
   /** Recuperación estimada de cada grupo de config/musculos (solo una guía). */
   const listos = () => musculosListos({
     registros: registros.values(), ejercicios: contenido.ejercicios, musculos: contenido.musculos,
-    grupos: contenido.grupos || [], hoy: hoyStr(), ahoraMs: Date.now()
+    grupos: contenido.grupos || [], hoy: hoyStr(), ahoraMs: Date.now(), factor: volCfg().indirectas
   });
 
   /** "Músculos de hoy: Pecho listo · Tríceps casi listo" (grupos principales de los bloques del día). Nunca bloquea nada. */
@@ -1149,7 +1379,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (v === "historial") {
       cuerpo = historialHTML({
         sesiones: historialDe({ registros: registros.values(), ejercicios: contenido.ejercicios, actual: rutina, rutinaDe: rutinaDeId }),
-        hoy: hoyStr(), limite: histLimite, nombreFase: nombreFaseId, esDescarga: (id) => descargaIds().has(id)
+        hoy: hoyStr(), limite: histLimite, nombreFase: nombreFaseId, esDescarga: (id) => descargaIds().has(id), dudoso: (id) => dudosos().has(id)
       });
     } else if (v === "grupo") {
       cuerpo = grupoVistaHTML();
@@ -1169,7 +1399,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (enAjustes) return ajustesHTML();
     if (pestana === P_PROGRESO) return fija(progresoHTML());
     if (pestana === P_MUSCULOS) {
-      return fija(musculosHTML({ rutina: contenido.rutina, grupos: contenido.grupos || [], musculos: contenido.musculos, habitualDe, listos: listos() }));
+      return fija(musculosHTML({ rutina: contenido.rutina, grupos: contenido.grupos || [], musculos: contenido.musculos, habitualDe, listos: listos(), volumen: volCfg() }));
     }
     if (pestana === P_CLAVES) return fija(clavesHTML(contenido.claves, programa()));
     return diaHTML();
@@ -1316,6 +1546,13 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       const n = seriesValidas(datos.series, tipo).length, total = objetivoDe(b);
       cnt.textContent = `${n}/${total}`;
       cnt.classList.toggle("full", n >= total);
+    }
+    // H11.1: aviso "¿Seguro?" mientras se teclea (sin repintar la tarjeta).
+    const seg = vista.querySelector(`[data-seguro="${CSS.escape(b.id)}"]`);
+    if (seg) {
+      const txt = seguroDe(b, contenido.ejercicios.get(datos.ejercicioId), datos.series);
+      if (seg.textContent !== txt) seg.textContent = txt;
+      seg.hidden = !txt;
     }
     pintarSync();
   }
@@ -1554,7 +1791,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const e = contenido.ejercicios.get(t.id);
     const base = e && usaPesoBase(e) ? pesoBaseActual(equipoDe(e.id)) : 0;
     const notaBase = base ? `Las series y el 1RM incluyen ${tipoBase(e) === "maquina" ? "la máquina" : "la barra"} (${f1(base)} kg) además de los discos.` : "";
-    dialogoDet.innerHTML = detalleHTML({ t, rutina: contenido.rutina, rutinas, hoy: hoyStr(), nombreFase, notaBase, equivalente: equivalenteDe(e), equivAbierto });
+    dialogoDet.innerHTML = detalleHTML({ t, rutina: contenido.rutina, rutinas, hoy: hoyStr(), nombreFase, notaBase, equivalente: equivalenteDe(e), equivAbierto, dudosos: dudosos() });
     if (enCerrar) dialogoDet.querySelector("[data-cerrar]")?.focus({ preventScroll: true });
   }
 
@@ -1562,7 +1799,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   function equivalenteDe(e) {
     const fz = fuerza();
     if (!fz || !e) return null;
-    const q = equivalenteVisible({ e, registros: registros.values(), ejercicios: contenido.ejercicios, equipoDe, fuerza: fz, calibrada: calibrada(), sinFallo: sinFallo() });
+    const q = equivalenteVisible({ e, registros: propiosCalc(), ejercicios: contenido.ejercicios, equipoDe, fuerza: fz, calibrada: calibrada(), sinFallo: sinFallo() });
     if (!q) return null;
     const f = q.conAdaptacion ? (programa()?.fases || []).find((x) => x.id === q.fase) : null;
     const nombreF = f ? (f.nombre || f.id).toLocaleLowerCase("es") : "adaptación";
@@ -2713,7 +2950,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   /** Clics en la vista y en la ficha. */
   function alClic(ev) {
     const raiz = ev.currentTarget;
-    const t = ev.target.closest("[data-pestana],[data-pv],[data-av],[data-akg],[data-abase],[data-achip],[data-eje],[data-detalle],[data-abrir],[data-usar],[data-solohoy],[data-volver],[data-vermas],[data-ficha],[data-siempre],[data-fav],[data-filtro],[data-cerrar],[data-consejo],[data-accion]");
+    const t = ev.target.closest("[data-pestana],[data-pv],[data-av],[data-akg],[data-abase],[data-aprog],[data-anivel],[data-aregion],[data-achip],[data-eje],[data-detalle],[data-abrir],[data-usar],[data-solohoy],[data-volver],[data-vermas],[data-ficha],[data-siempre],[data-fav],[data-filtro],[data-cerrar],[data-consejo],[data-accion]");
     if (!t || !raiz.contains(t)) return;
     const d = t.dataset;
     const enFicha = raiz === dialogo;
@@ -2726,6 +2963,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (d.av) cambiarArana("vista", d.av);
     else if (d.akg) cambiarArana("kgModo", d.akg);
     else if (d.abase) cambiarArana("base", d.abase);
+    else if (d.aprog) cambiarArana("progModo", d.aprog);
+    else if (d.anivel) cambiarArana("nivel", d.anivel);
+    else if (d.aregion) { if (!t.disabled) cambiarArana("region", d.aregion, { grupos: (d.grupos || "").split(",").filter(Boolean), todos: t.getAttribute("aria-pressed") === "true" }); }
     else if (d.achip) { if (!t.disabled) cambiarArana("chip", d.achip); }
     else if (d.eje) cambiarArana("eje", d.eje);
     else if (d.detalle) abrirDetalle(d.detalle);
@@ -2796,6 +3036,17 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (d.accion === "borrar-medida") borrarMedidaUI(d.id);
     else if (d.accion === "guardar-perfil") guardarPerfilUI();
     else if (d.accion === "ir-perfil") abrirAjustes("#pf-peso");
+    // H11.1: gráfico de araña y calidad de los datos
+    else if (d.accion === "ar-chips") { cambiarArana("chips"); vista.querySelector('[data-accion="ar-chips"]')?.focus({ preventScroll: true }); }
+    else if (d.accion === "ver-registro") verRegistro(d.fecha, d.dia, d.rutina);
+    else if (d.accion === "dud-revisar") {
+      dudAbiertos.has(d.id) ? dudAbiertos.delete(d.id) : dudAbiertos.add(d.id);
+      repintarPanel();
+      vista.querySelector(`[data-accion="dud-revisar"][data-id="${CSS.escape(d.id)}"]`)?.focus({ preventScroll: true });
+    }
+    else if (d.accion === "dud-corregir") { const r = registros.get(d.id); if (r) verRegistro(r.fecha, r.diaId, r.rutinaId); }
+    else if (d.accion === "dud-ok") marcarCorrecto(d.id);
+    else if (d.accion === "cambiar-ej") abrirCambio(d.id);
     else if (d.accion === "molestias") {
       molestiasAbiertas.has(d.bloqueId) ? molestiasAbiertas.delete(d.bloqueId) : molestiasAbiertas.add(d.bloqueId);
       repintarPanel();

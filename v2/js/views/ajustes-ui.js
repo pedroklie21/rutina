@@ -119,16 +119,20 @@ export function compartirCuerpoHTML({ on, conGrupo }) {
 /**
  * "Compartir mis puntos de fuerza con el grupo" (H11, apagado por defecto). Los
  * puntos dejan adivinar el peso corporal: solo los ve el grupo si se activa.
- * `disponible` = existen los datos de puntos (config/fuerza.puntos).
+ * H11.1: se muestra siempre; si no se puede usar, sale desactivado con el
+ * motivo (sin grupo / sin datos de puntos / sin peso). Si ya estaba activado,
+ * se puede apagar igual.
  */
-export function compartirFuerzaHTML({ on, conGrupo, disponible = true }) {
-  if (!disponible) return "";
+export function compartirFuerzaHTML({ on, conGrupo, hayPuntos = true, hayPeso = true }) {
+  const motivo = !conGrupo ? "Necesitas estar en un grupo."
+    : !hayPuntos ? "Los puntos todavía no están disponibles."
+    : !hayPeso ? "Anota tu peso en Mi perfil." : "";
+  const off = !!motivo && !on;
   return `<div class="aj-cuerpo">
-      <label class="eq toggle"><input type="checkbox" id="aj-fuerza"${on ? " checked" : ""}${conGrupo ? "" : " disabled"}>
+      <label class="eq toggle"><input type="checkbox" id="aj-fuerza"${on ? " checked" : ""}${off ? " disabled" : ""}${motivo ? ` aria-describedby="aj-fuerza-m"` : ""}>
         <span>Compartir mis puntos de fuerza con el grupo</span></label>
-      <p class="small">${conGrupo
-        ? "El grupo verá tus puntos por grupo muscular y tu nivel. Como los puntos dependen de tu peso corporal, solo se comparten si lo activas."
-        : "Disponible cuando estés en un grupo. Los puntos dependen de tu peso corporal: solo se comparten si lo activas."}</p>
+      ${motivo ? `<p class="small aj-motivo" id="aj-fuerza-m">${esc(motivo)}</p>` : ""}
+      <p class="small">El grupo verá tus puntos por grupo muscular y tu nivel. Como los puntos dependen de tu peso corporal, solo se comparten si lo activas.</p>
     </div>`;
 }
 

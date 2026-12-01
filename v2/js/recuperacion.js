@@ -90,14 +90,17 @@ export function cargasPorSesion({ registros, ejercicios, musculos, hoy }) {
  * @param {Array} op.grupos        config/musculos.grupos
  * @param {string} op.hoy          "AAAA-MM-DD"
  * @param {number} op.ahoraMs
- * @returns {Array<{id, nombre, estado, pct, sesion: {fecha, directas, indirectas, carga, horas, necesarias}|null, semana}>}
- *   semana = series directas de la semana actual (lunes a domingo)
+ * @param {number} [op.factor]     (H11.1) cuánto vale una serie indirecta en "Esta semana"
+ *   (config/musculos.volumen.indirectas; 0,5 por defecto), igual que en la vista Volumen
+ * @returns {Array<{id, nombre, estado, pct, sesion: {fecha, directas, indirectas, carga, horas, necesarias}|null, semana, semanaDetalle}>}
+ *   semana = series de la semana actual (lunes a domingo): directas + indirectas × factor;
+ *   semanaDetalle = {total, directas, indirectas}
  */
-export function musculosListos({ registros, ejercicios, musculos, grupos, hoy, ahoraMs }) {
+export function musculosListos({ registros, ejercicios, musculos, grupos, hoy, ahoraMs, factor = 0.5 }) {
   const lista = [...(registros || [])];
   const sesiones = cargasPorSesion({ registros: lista, ejercicios, musculos, hoy });
   const { ini, fin } = semanaDe(hoy);
-  const semana = seriesPorGrupo({ registros: lista, ejercicios, musculos, desde: ini, hasta: fin });
+  const semana = seriesPorGrupo({ registros: lista, ejercicios, musculos, desde: ini, hasta: fin, factor });
   return (Array.isArray(grupos) ? grupos : []).filter((g) => g?.id).map((g) => {
     const recup = recuperacionDe(g);
     let peor = null;
@@ -113,7 +116,8 @@ export function musculosListos({ registros, ejercicios, musculos, grupos, hoy, a
     return {
       id: g.id, nombre: g.nombre || g.id, estado: estadoDe(pct), pct,
       sesion: peor ? { fecha: peor.fecha, directas: peor.directas, indirectas: peor.indirectas, carga: peor.carga, horas: peor.horas, necesarias: peor.necesarias } : null,
-      semana: semana.get(g.id) || 0
+      semana: semana.get(g.id)?.total || 0,
+      semanaDetalle: semana.get(g.id) || { total: 0, directas: 0, indirectas: 0 }
     };
   });
 }

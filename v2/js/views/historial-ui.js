@@ -20,8 +20,9 @@ const nombreDia = (x) => `D${x.i + 1} ${x.dia.corto || x.dia.nombre}`;
  * @param {number} op.limite      cuántas sesiones se muestran
  * @param {(id) => string} op.nombreFase  nombre de una fase por su id ("" si no hay programa)
  * @param {(id) => boolean} op.esDescarga
+ * @param {(id) => boolean} [op.dudoso]  (H11.1) el registro parece un error
  */
-export function historialHTML({ sesiones, hoy, limite, nombreFase, esDescarga }) {
+export function historialHTML({ sesiones, hoy, limite, nombreFase, esDescarga, dudoso = () => false }) {
   if (!sesiones.length) {
     return `<section class="panel">
         <h3>Todavía no hay sesiones</h3>
@@ -40,8 +41,9 @@ export function historialHTML({ sesiones, hoy, limite, nombreFase, esDescarga })
     }).join("");
     const fases = s.fases.map((f) => nombreFase(f) ? `<span class="tag${esDescarga(f) ? " desc" : ""}">${esc(nombreFase(f))}</span>` : "").join("");
     const filas = s.ejercicios.map((e) => `<li>
-        <span class="h-ej"><span class="h-nom">${esc(e.nombre)}${e.soloHoy ? ` <span class="tag hoy">Solo hoy</span>` : ""}</span>
-          <span class="h-ser">${esc(e.texto)}</span></span>
+        <span class="h-ej"><span class="h-nom">${esc(e.nombre)}${e.soloHoy ? ` <span class="tag hoy">Solo hoy</span>` : ""}${dudoso(e.id) ? ` <span class="tag dud">Parece un error</span>` : ""}</span>
+          <span class="h-ser">${esc(e.texto)}</span>
+          <button class="enlace h-cambiar" type="button" data-accion="cambiar-ej" data-id="${esc(e.id)}" aria-label="Cambiar el ejercicio de ${esc(e.nombre)} del ${esc(fc)}">Cambiar ejercicio</button></span>
         <button class="cerrar-x" type="button" data-accion="hist-borrar" data-id="${esc(e.id)}" aria-label="Borrar ${esc(e.nombre)} del ${esc(fc)}">×</button>
       </li>`).join("");
     return `<li class="hcard">

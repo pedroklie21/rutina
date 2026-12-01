@@ -1,12 +1,16 @@
 // Pestaña Por músculo: series por semana de cada grupo según la rutina, con
-// el rango recomendado de 10 a 20 series directas. Los grupos salen de
-// config/musculos y los bloques de la rutina: aquí no hay texto de la rutina.
+// el rango recomendado (config/musculos.volumen; si falta, 10–20). H11.1: las
+// series indirectas cuentan como media (volumen.indirectas), igual que en la
+// vista Volumen de Fuerza y en "Esta semana" de Músculos listos.
+// Los grupos salen de config/musculos y los bloques de la rutina: aquí no hay
+// texto de la rutina.
 import { esc, discoDe } from "../util.js";
 import { mapaCorporal, mapaPorValor } from "../mapa.js";
 import { NOMBRE_ESTADO, ESTADOS } from "../recuperacion.js";
 import { fechaCorta } from "../registro.js";
 
-const MIN = 10, MAX = 20; // rango recomendado de series directas por semana (guía)
+const VOL_DEF = { indirectas: 0.5, minimo: 4, rango: [10, 20] };
+const f1 = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
 const SIN_DATOS = "El administrador aún no cargó este contenido.";
 
 /**
@@ -16,15 +20,17 @@ const SIN_DATOS = "El administrador aún no cargó este contenido.";
  * @param {Map}    op.musculos    músculos (id → {nombre, grupo, mapaFrente, mapaEspalda})
  * @param {(b) => object|null} op.habitualDe  ejercicio elegido para el bloque
  * @param {Array|null} [op.listos]  (H11) de musculosListos(): sección "Músculos listos" arriba
+ * @param {{indirectas, minimo, rango}} [op.volumen]  (H11.1) forma de contar el volumen
  */
-export function musculosHTML({ rutina, grupos, musculos, habitualDe, listos = null }) {
+export function musculosHTML({ rutina, grupos, musculos, habitualDe, listos = null, volumen = VOL_DEF }) {
+  const [MIN, MAX] = volumen.rango;
   const cabeza = `<section class="dayhead">
       <h2>Por músculo</h2>
     </section>`;
   if (!grupos.length) return cabeza + `<section class="panel"><p class="small">${SIN_DATOS}</p></section>`;
-  const arriba = (listos?.length ? listosHTML(listos, musculos) : "") +
+  const arriba = (listos?.length ? listosHTML(listos, musculos, volumen) : "") +
     `<h3 class="sect">Según tu rutina</h3>
-    <p class="small">Series por semana según tu rutina. La marca de la barra está en ${MIN}, el mínimo recomendado; el máximo útil ronda ${MAX}.</p>`;
+    <p class="small">Series por semana según tu rutina. Las series donde el músculo ayuda cuentan como media. La marca de la barra está en ${MIN}; el rango recomendado para crecer es de ${MIN} a ${MAX}.</p>`;
 
   const bloques = [];
   (rutina.dias || []).forEach((d, i) => (d.bloques || []).forEach((b) => bloques.push({ b, d, i })));
@@ -37,10 +43,11 @@ export function musculosHTML({ rutina, grupos, musculos, habitualDe, listos = nu
 
     const ids = [...musculos.values()].filter((m) => m.grupo === g.id).map((m) => m.id);
     const mapa = ids.length ? mapaCorporal(ids, [], musculos, g.nombre) : "";
-    const enRango = directas >= MIN && directas <= MAX;
-    const texto = directas
-      ? `${directas} ${directas === 1 ? "serie directa" : "series directas"} por semana${indirectas ? ` · +${indirectas} indirectas` : ""}`
-      : `Solo trabajo indirecto: ${indirectas} series por semana`;
+    const total = directas + volumen.indirectas * indirectas;
+    const enRango = total >= MIN && total <= MAX;
+    const texto = indirectas
+      ? `${f1(total)} series por semana (${directas} ${directas === 1 ? "directa" : "directas"} + ${indirectas} indirectas, cuentan como media)`
+      : `${directas} ${directas === 1 ? "serie directa" : "series directas"} por semana`;
     const lista = directos.map(({ b, d, i }) => {
       const e = habitualDe(b);
       return `<li>
@@ -55,8 +62,8 @@ export function musculosHTML({ rutina, grupos, musculos, habitualDe, listos = nu
           <div>
             <h3>${esc(g.nombre || g.id)}</h3>
             <p class="small">${esc(texto)}</p>
-            <div class="bar${enRango ? " ok" : ""}" role="img" aria-label="${esc(`${directas} series directas; rango recomendado de ${MIN} a ${MAX}`)}">
-              <i style="width:${Math.min(100, (directas / MAX) * 100)}%"></i><u style="left:${(MIN / MAX) * 100}%"></u>
+            <div class="bar${enRango ? " ok" : ""}" role="img" aria-label="${esc(`${f1(total)} series por semana; rango recomendado de ${MIN} a ${MAX}`)}">
+              <i style="width:${Math.min(100, (total / MAX) * 100)}%"></i><u style="left:${(MIN / MAX) * 100}%"></u>
             </div>
           </div>
         </div>
@@ -88,7 +95,8 @@ export function porQueListo(s) {
  * Sección "Músculos listos": mapa coloreado por estado, leyenda y una fila por
  * grupo con su estado, el porqué y el volumen de esta semana. Es solo una guía.
  */
-export function listosHTML(listos, musculos) {
+export function listosHTML(listos, musculos, volumen = VOL_DEF) {
+  const [MIN, MAX] = volumen.rango;
   const estadoGrupo = new Map(listos.map((g) => [g.id, g.estado]));
   const porMusculo = new Map();
   for (const m of musculos.values()) if (estadoGrupo.has(m.grupo)) porMusculo.set(m.id, estadoGrupo.get(m.grupo));
@@ -101,7 +109,7 @@ export function listosHTML(listos, musculos) {
   const filas = listos.map((g) => `<li class="lst-fila">
       <span class="lst-cab"><span class="lst-nom">${esc(g.nombre)}</span><span class="tag lst-${g.estado}">${esc(NOMBRE_ESTADO[g.estado])}</span></span>
       ${g.sesion ? `<span class="small">${esc(porQueListo(g.sesion))}</span>` : ""}
-      <span class="small">Esta semana: ${esc(plural(g.semana, "serie", "series"))} · meta ${MIN}–${MAX}</span>
+      <span class="small">Esta semana: ${esc(`${f1(g.semana)} ${g.semana === 1 ? "serie" : "series"}`)} · meta ${MIN}–${MAX}</span>
     </li>`).join("");
   return `<section class="listos" aria-labelledby="lst-t">
       <h3 class="sect" id="lst-t">Músculos listos</h3>
@@ -109,7 +117,7 @@ export function listosHTML(listos, musculos) {
         <div class="lst-map">${mapa}</div>
         <ul class="lst-ley" aria-label="Leyenda">${leyenda}</ul>
       </div>
-      <p class="small">Recuperación estimada según las series de los últimos 7 días (las de músculos secundarios cuentan la mitad).</p>
+      <p class="small">Recuperación estimada según las series de los últimos 7 días. Las series donde el músculo ayuda cuentan como media, también en "Esta semana".</p>
       <ul class="lst-lista">${filas}</ul>
       <p class="small lst-guia">Es una guía. Si te sientes bien y la técnica sale limpia, entrena; si algo duele, cambia a la alternativa y consulta a un profesional.</p>
     </section>`;

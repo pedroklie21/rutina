@@ -224,6 +224,7 @@ function revisarSemilla({ ejercicios, indice, rutinas, musculos, claves, program
   problemas.push(...revisarRutinas(indice, rutinas, ids));
   if (!Array.isArray(musculos.musculos) || !Array.isArray(musculos.grupos)) problemas.push("musculos.json no tiene musculos[] y grupos[]");
   problemas.push(...revisarRecuperacion(musculos));
+  problemas.push(...revisarRegiones(musculos));
   if (!Array.isArray(claves.secciones) || !claves.secciones.length) problemas.push("claves.json no tiene secciones[]");
   for (const [i, x] of (claves.secciones || []).entries()) {
     const nombre = x?.id || `#${i + 1}`;
@@ -262,9 +263,41 @@ const textoPrograma = (p) =>
 const textoFuerza = (f) => `${Object.keys(f.familias || {}).length} familias · ${Object.keys(f.ejercicios || {}).length} ejercicios` +
   `${f.puntos ? ` · puntos (${Object.keys(f.puntos.referencias || {}).length} referencias)` : " · sin puntos"} · v${f.version}`;
 
+// H11.1: regiones del cuerpo (vista simple del gráfico de araña) y forma de contar el volumen.
+// Las dos son opcionales: sin ellas la app usa solo la vista detallada y los valores por defecto.
+function revisarRegiones(musculos) {
+  const problemas = [];
+  const regiones = musculos?.regiones;
+  if (regiones != null) {
+    if (!Array.isArray(regiones)) problemas.push("Músculos: regiones debe ser una lista");
+    else {
+      const ids = new Set();
+      for (const r of regiones) {
+        if (!r || typeof r.id !== "string" || !r.id || typeof r.nombre !== "string" || !r.nombre) problemas.push("Músculos: cada región necesita id y nombre");
+        else if (ids.has(r.id)) problemas.push(`Músculos: la región ${r.id} está repetida`);
+        else ids.add(r.id);
+      }
+      for (const g of Array.isArray(musculos?.grupos) ? musculos.grupos : []) {
+        if (g?.region != null && !ids.has(g.region)) problemas.push(`Músculos: la región ${g.region} del grupo ${g.id} no existe`);
+      }
+    }
+  }
+  const v = musculos?.volumen;
+  if (v != null) {
+    const num = (x, a, b) => typeof x === "number" && x >= a && x <= b;
+    if (!num(v.indirectas, 0, 1)) problemas.push("Músculos: volumen.indirectas debe estar entre 0 y 1");
+    if (!num(v.minimo, 0, 50)) problemas.push("Músculos: volumen.minimo debe estar entre 0 y 50");
+    if (!Array.isArray(v.rango) || v.rango.length !== 2 || !num(v.rango[0], 0, 100) || !num(v.rango[1], 0, 100) || v.rango[0] >= v.rango[1] || v.minimo > v.rango[0]) {
+      problemas.push("Músculos: volumen.rango debe ser [desde, hasta], con desde < hasta y mínimo ≤ desde");
+    }
+  }
+  return problemas;
+}
+
 // Músculos: cuántos, cuántos grupos y (H11) cuántos traen horas de recuperación.
 const textoMusculos = (m) => `${(m.musculos || []).length} músculos · ${(m.grupos || []).length} grupos` +
-  ` · recuperación en ${(m.grupos || []).filter((g) => typeof g?.recuperacionHoras === "number").length}`;
+  ` · recuperación en ${(m.grupos || []).filter((g) => typeof g?.recuperacionHoras === "number").length}` +
+  ` · ${Array.isArray(m.regiones) ? m.regiones.length : 0} regiones${m.volumen ? " · volumen" : ""}`;
 
 function resumenSemilla({ ejercicios, indice, rutinas, musculos, claves, programa, fuerza }) {
   return {
