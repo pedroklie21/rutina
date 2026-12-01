@@ -42,8 +42,20 @@ function grafica({ puntos, unidad, titulo, hoy }) {
  * @param {string} op.hoy
  * @param {{fecha, peso, cintura}} op.campos  valores de los campos (borrador)
  * @param {boolean} op.compartido  la persona comparte su progreso corporal con el grupo
+ * @param {{fecha, pesoKg}|null} [op.inicial]  (H10, F-57) primer peso anotado; null = ningún peso:
+ *   arriba se pide "Anota tu peso de hoy…"
+ * @param {string} [op.pesoHoy]  borrador de la casilla de esa tarjeta
  */
-export function cuerpoHTML({ r, recientes, hoy, campos, compartido }) {
+export function cuerpoHTML({ r, recientes, hoy, campos, compartido, inicial = null, pesoHoy = "" }) {
+  // Sin ningún peso anotado (ni aquí ni en Mi perfil): tarjeta para empezar.
+  const empezar = inicial ? "" : `<section class="panel cu-empezar" aria-labelledby="cu-empezar-t">
+      <h4 id="cu-empezar-t">Anota tu peso de hoy para empezar a ver tu progreso</h4>
+      <div class="cu-form">
+        <label class="cu-campo"><span class="lbl">Peso (kg)</span>
+          <input class="field" id="cu-peso-hoy" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${esc(pesoHoy)}" placeholder="78,5"></label>
+        <button class="btn primary" type="button" data-accion="guardar-peso-hoy">Guardar</button>
+      </div>
+    </section>`;
   const peso = r.esta
     ? `<div class="stat"><b>${esc(f1(r.esta.prom))}<small> kg</small></b><span>promedio de esta semana (${r.esta.n} ${r.esta.n === 1 ? "dato" : "datos"})${r.cambioSemana != null ? ` · ${esc(conSigno(r.cambioSemana, "kg"))} vs. la semana anterior con datos` : ""}</span></div>`
     : `<div class="stat"><b>—</b><span>${r.anterior ? `sin peso esta semana · la anterior: ${esc(f1(r.anterior.prom))} kg` : "sin datos de peso"}</span></div>`;
@@ -55,7 +67,10 @@ export function cuerpoHTML({ r, recientes, hoy, campos, compartido }) {
         <span class="h-ser">${[m.pesoKg != null ? `${f1(m.pesoKg)} kg` : null, m.cinturaCm != null ? `${f1(m.cinturaCm)} cm` : null].filter(Boolean).join(" · ")}</span></span>
       <button class="cerrar-x" type="button" data-accion="borrar-medida" data-id="${esc(m.id)}" aria-label="Borrar la medida del ${esc(fechaTabla(m.fecha, hoy))}">×</button>
     </li>`).join("")}</ul>` : "";
+  const ini = inicial
+    ? `<p class="small mono cu-ini">Peso inicial: ${esc(f1(inicial.pesoKg))} kg (${esc(fechaTabla(inicial.fecha, hoy))})</p>` : "";
   return `<h3 class="sect" id="cuerpo">Cuerpo</h3>
+    ${empezar}
     <section class="panel cuerpo">
       <p class="small">Privado${compartido ? ". Tu grupo ve solo el cambio (no tu peso ni tu cintura)" : ""}. Pésate en condiciones parecidas (por ejemplo, al despertar) y compara promedios semanales, no días sueltos.</p>
       <div class="cu-form">
@@ -67,6 +82,7 @@ export function cuerpoHTML({ r, recientes, hoy, campos, compartido }) {
         <button class="btn primary" type="button" data-accion="guardar-medida">Guardar</button>
       </div>
       <div class="stats cu-stats">${peso}${cint}</div>
+      ${ini}
       ${grafica({ puntos: puntosPeso(r.semanas), unidad: "kg", titulo: "Peso (promedio semanal)", hoy })}
       ${grafica({ puntos: puntosCintura(r.cintura), unidad: "cm", titulo: "Cintura", hoy })}
       ${lista ? `<h4 class="sec">Últimas medidas</h4>${lista}` : ""}

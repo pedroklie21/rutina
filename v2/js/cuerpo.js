@@ -140,3 +140,15 @@ export function edadDe(anio, hoy) {
   const a = Number(anio), y = Number(String(hoy).slice(0, 4));
   return Number.isInteger(a) && a > 1900 && a <= y ? y - a : null;
 }
+
+/** Último peso anotado: {fecha, pesoKg} o null (H10, F-57). */
+export function ultimoPeso(medidas) {
+  const l = ordenadas(medidas).filter((x) => typeof x.pesoKg === "number");
+  return l.length ? { fecha: l[l.length - 1].fecha, pesoKg: l[l.length - 1].pesoKg } : null;
+}
+
+/** Peso inicial = el primer peso anotado: {fecha, pesoKg} o null (H10, F-57). */
+export function pesoInicial(medidas) {
+  const x = ordenadas(medidas).find((m) => typeof m.pesoKg === "number");
+  return x ? { fecha: x.fecha, pesoKg: x.pesoKg } : null;
+}

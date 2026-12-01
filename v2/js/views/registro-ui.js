@@ -40,21 +40,33 @@ const valorCampo = (v, campo) => (v == null ? "" : campo === "kg" ? fkg(v) : Str
  *   etiqueta = texto del botón ("+ 20 kg barra"). Las casillas siguen siendo los discos.
  * @param {string} [op.unidad]    (H9) "mancuerna" o "kettlebell": la casilla dice "kg c/u" (se anota el peso de UNA)
  * @param {string} [op.nota]      (H9) aclaración bajo las casillas ("Anota el peso de una mancuerna")
+ * @param {{texto, aprox, porQue}|null} [op.parecido] (H10, F-33) sin vez pasada: sugerencia desde
+ *   un ejercicio parecido (de fuerza.js → sugerenciaParecida). Reemplaza el texto de "Primera vez".
+ * @param {boolean} [op.porQueAbierto] (H10) la explicación de "¿Por qué?" está abierta
  */
 export function registroHTML({ b, e, tipo, series, previo, rangoAntes, objetivo, rpe = null, descarga = false, masSerie = false,
-  carga = null, unidad = "", nota = "" }) {
+  carga = null, unidad = "", nota = "", parecido = null, porQueAbierto = false }) {
   const campos = camposDe(tipo);
   const cu = unidad && tipo === "peso"; // "kg c/u" (H9)
   const total = objetivo || b.series || 1;
   const n = Math.max(total, series.length);
   const rango = { n: b.series || 1, lo: b.repsMin, hi: b.repsMax };
 
-  let prev;
+  let prev, porQue = "";
   if (previo) {
     const sug = descarga ? sugerenciaDescarga(tipo) : carga?.seriesPrevio
       ? sugerencia({ series: carga.seriesPrevio, tipo, rango, rangoAntes, inc: e.incrementoKg, base: carga.base, nombreBase: carga.nombreBase })
       : sugerencia({ series: previo.series, tipo, rango, rangoAntes, inc: e.incrementoKg });
     prev = `La vez pasada (${esc(fechaCorta(previo.fecha))}): ${esc(textoSeries(previo.series, tipo))}${sug ? ` → <b>${esc(sug)}</b>` : ""}`;
+  } else if (parecido?.texto) {
+    // H10: con confianza baja, "¿Por qué?" abre una explicación corta (sin ventanas emergentes).
+    prev = `<b>${esc(parecido.texto)}</b>`;
+    if (parecido.aprox && parecido.porQue) {
+      const idp = `pq-${esc(b.id)}`;
+      prev += ` <button class="enlace porque" type="button" data-accion="por-que-fuerza" data-bloque-id="${esc(b.id)}"
+          aria-expanded="${porQueAbierto}" aria-controls="${idp}">¿Por qué?</button>`;
+      porQue = `<p class="small porque-txt" id="${idp}"${porQueAbierto ? "" : " hidden"}>${esc(parecido.porQue)}</p>`;
+    }
   } else {
     prev = esc(textoPrimeraVez(tipo, b.repsMin));
   }
@@ -82,6 +94,7 @@ export function registroHTML({ b, e, tipo, series, previo, rangoAntes, objetivo,
         <p class="prev">${prev}</p>
         <span class="log-d">${rpeTxt}<span class="cnt${hechas >= total ? " full" : ""}" data-cnt="${esc(b.id)}">${hechas}/${total}</span></span>
       </div>
+      ${porQue}
       ${carga?.etiqueta || cu ? `<div class="log-x">
         ${cu ? `<span class="unidad">kg c/u</span>` : ""}
         ${carga?.etiqueta ? `<button class="base-btn" type="button" data-accion="peso-base" data-ej="${esc(e.id)}" aria-label="Peso sin discos: ${esc(carga.etiqueta)}. Cambiar">${esc(carga.etiqueta)}</button>` : ""}

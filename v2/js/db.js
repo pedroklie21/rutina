@@ -141,7 +141,7 @@ export function marcarEquipo(uid, equipo, no) {
   return setDoc(ref, { equipoNoDisponible: no ? arrayUnion(equipo) : arrayRemove(equipo) }, { merge: true }).catch(sinError);
 }
 
-// ---------- Contenido: rutina, librería, músculos, claves y programa ----------
+// ---------- Contenido: rutina, librería, músculos, claves, programa y fuerza ----------
 
 async function leerDoc(ref, { servidor = false } = {}) {
   if (servidor) return getDocFromServer(ref);
@@ -162,7 +162,7 @@ async function leerColeccion(ref, { servidor = false } = {}) {
 }
 
 async function leerTodo(rutinaId, op) {
-  const [r, ej, mu, cl, pr, rs] = await Promise.all([
+  const [r, ej, mu, cl, pr, rs, fz] = await Promise.all([
     leerDoc(doc(db, "rutinas", rutinaId), op),
     leerColeccion(collection(db, "ejercicios"), op),
     leerDoc(doc(db, "config", "musculos"), op).catch((e) => {
@@ -174,7 +174,9 @@ async function leerTodo(rutinaId, op) {
     // Programa (H8): fases, RPE y calentamiento. Sin él, la vista de día sigue sin esas partes.
     leerDoc(doc(db, "config", "programa"), op).catch((e) => { sinError(e); return null; }),
     // Rutina recomendada (H8.1). Sin ella no se ofrece "Rutina nueva".
-    leerDoc(doc(db, "config", "rutinas"), op).catch((e) => { sinError(e); return null; })
+    leerDoc(doc(db, "config", "rutinas"), op).catch((e) => { sinError(e); return null; }),
+    // Equivalencias de fuerza (H10). Sin ellas no hay sugerencia desde un ejercicio parecido.
+    leerDoc(doc(db, "config", "fuerza"), op).catch((e) => { sinError(e); return null; })
   ]);
   const rec = rs && rs.exists() ? rs.data()?.recomendada : null;
   const ejercicios = new Map();
@@ -190,6 +192,7 @@ async function leerTodo(rutinaId, op) {
     grupos: Array.isArray(dm?.grupos) ? dm.grupos : [],
     claves: cl && cl.exists() ? cl.data() : null,
     programa: pr && pr.exists() ? pr.data() : null,
+    fuerza: fz && fz.exists() ? fz.data() : null,
     recomendada: typeof rec === "string" && rec ? rec : null,
     desdeCache: !!(r.metadata?.fromCache || ej.metadata?.fromCache)
   };
