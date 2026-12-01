@@ -2,63 +2,78 @@
  "grupos": [
   {
    "id": "pecho",
-   "nombre": "Pecho"
+   "nombre": "Pecho",
+   "recuperacionHoras": 72
   },
   {
    "id": "espalda",
-   "nombre": "Espalda"
+   "nombre": "Espalda",
+   "recuperacionHoras": 72
   },
   {
    "id": "hombro_frontal",
-   "nombre": "Hombro frontal"
+   "nombre": "Hombro frontal",
+   "recuperacionHoras": 48
   },
   {
    "id": "hombro_lateral",
-   "nombre": "Hombro lateral"
+   "nombre": "Hombro lateral",
+   "recuperacionHoras": 48
   },
   {
    "id": "hombro_posterior",
-   "nombre": "Hombro posterior"
+   "nombre": "Hombro posterior",
+   "recuperacionHoras": 48
   },
   {
    "id": "biceps",
-   "nombre": "Bíceps"
+   "nombre": "Bíceps",
+   "recuperacionHoras": 48
   },
   {
    "id": "triceps",
-   "nombre": "Tríceps"
+   "nombre": "Tríceps",
+   "recuperacionHoras": 48
   },
   {
    "id": "cuadriceps",
-   "nombre": "Cuádriceps"
+   "nombre": "Cuádriceps",
+   "recuperacionHoras": 72
   },
   {
    "id": "isquios",
-   "nombre": "Isquios"
+   "nombre": "Isquios",
+   "recuperacionHoras": 72
   },
   {
    "id": "gluteos",
-   "nombre": "Glúteos"
+   "nombre": "Glúteos",
+   "recuperacionHoras": 72
   },
   {
    "id": "gemelos",
-   "nombre": "Gemelos"
+   "nombre": "Gemelos",
+   "recuperacionHoras": 48
   },
   {
    "id": "abdomen",
-   "nombre": "Abdomen"
+   "nombre": "Abdomen",
+   "recuperacionHoras": 48
   },
   {
    "id": "aductores",
-   "nombre": "Aductores"
+   "nombre": "Aductores",
+   "recuperacionHoras": 48
   },
   {
    "id": "lumbar",
-   "nombre": "Lumbar"
+   "nombre": "Lumbar",
+   "recuperacionHoras": 72
   },
   {
    "id": "antebrazo",
-   "nombre": "Antebrazo"
+   "nombre": "Antebrazo",
+   "recuperacionHoras": 48
   }
  ],
  "musculos": [

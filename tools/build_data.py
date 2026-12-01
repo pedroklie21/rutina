@@ -577,7 +577,10 @@ def main():
     for d in dias:
         for b in d["bloques"]:
             series[b["grupo"]] = series.get(b["grupo"], 0) + b["series"]
-    musc = dict(grupos=[dict(id=g, nombre=n) for g, n in GRUPOS],
+    # H11 (músculos listos): horas de recuperación orientativas por grupo, después de
+    # una sesión normal (3–8 series efectivas). Grupos grandes 72 h; pequeños 48 h.
+    RECUPERACION = {"pecho":72,"espalda":72,"cuadriceps":72,"isquios":72,"gluteos":72,"lumbar":72}
+    musc = dict(grupos=[dict(id=g, nombre=n, recuperacionHoras=RECUPERACION.get(g, 48)) for g, n in GRUPOS],
                 musculos=[dict(id=k, nombre=v[0], grupo=v[1], mapaFrente=v[2], mapaEspalda=v[3]) for k, v in MUSCULOS.items()])
 
     import os
