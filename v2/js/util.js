@@ -103,5 +103,12 @@ export function cargasMolestas(e, molestias) {
   return e.cargaArticular.filter((c) => molestias.has(c));
 }
 
-/** Equipo que se anota por unidad ("kg c/u"): mancuernas y kettlebell (H9). */
-export const porUnidad = (e) => e?.equipo === "mancuernas" || e?.equipo === "kettlebell";
+/**
+ * Equipo que se anota por unidad ("kg c/u"): mancuernas y kettlebell (H9).
+ * H10: no los ejercicios con UNA sola mancuerna (`unaMancuerna: true`, p. ej.
+ * sentadilla goblet): ahí se anota el peso que se mueve y la casilla dice "kg".
+ */
+export const porUnidad = (e) => (e?.equipo === "mancuernas" || e?.equipo === "kettlebell") && e?.unaMancuerna !== true;
+
+/** "kg c/u" o "kg" según cómo se anota el peso del ejercicio (H10). */
+export const unidadKg = (e) => (porUnidad(e) ? "kg c/u" : "kg");

@@ -122,8 +122,11 @@ export function yoHTML({ p, rutina, hoy, irA, notaBase = () => "" }) {
  *   registro sale de SU rutina; si no está cargada, se muestra sin día.
  * @param {string} [op.notaBase]  (H9) aclaración del peso de la barra o la máquina
  *   (las series de la tabla son los discos; el 1RM y la gráfica usan el total)
+ * @param {object|null} [op.equivalente] (H10) kg equivalentes en el ancla de la familia:
+ *   {kg, unidad, nombreAncla, confianza ("Alta"/"Media"/"Baja"), aclaracion}. null = no se muestra.
+ * @param {boolean} [op.equivAbierto] (H10) la explicación "¿Qué es esto?" está abierta
  */
-export function detalleHTML({ t, rutina, rutinas = new Map(), hoy, nombreFase = () => "Descarga", notaBase = "" }) {
+export function detalleHTML({ t, rutina, rutinas = new Map(), hoy, nombreFase = () => "Descarga", notaBase = "", equivalente = null, equivAbierto = false }) {
   const k = discoDe(t.e?.equipo);
   const dia = (s) => {
     for (const r of s.registros) {
@@ -147,6 +150,7 @@ export function detalleHTML({ t, rutina, rutinas = new Map(), hoy, nombreFase = 
       ${t.e ? `<div class="alt-meta"><span class="type k-${k}"><i class="plate"></i>${esc(etiquetaEquipo(t.e.equipo))}</span></div>` : ""}
       <p class="det-met"><b>${esc(t.metrica)}</b> · <span class="trend ${t.tendencia.cls}">${esc(t.tendencia.txt)}</span></p>
       ${notaBase ? `<p class="small">${esc(notaBase)}</p>` : ""}
+      ${equivalente ? equivalenteHTML(equivalente, equivAbierto) : ""}
       ${grafica(t, hoy)}
       ${t.sesiones.some((s) => s.descarga) ? `<p class="small">Las sesiones de descarga se marcan en la tabla y no cuentan para la tendencia ni la gráfica.</p>` : ""}
       <table class="det-tabla">
@@ -156,4 +160,15 @@ export function detalleHTML({ t, rutina, rutinas = new Map(), hoy, nombreFase = 
       </table>
       <div class="ficha-b"><button class="btn quiet" type="button" data-cerrar>Cerrar</button></div>
     </div>`;
+}
+
+/**
+ * Línea pequeña de kg equivalentes (H10): "≈ 61 kg en press de banca con barra
+ * (1RM estimado) · Confianza media" y "¿Qué es esto?" (explicación corta).
+ */
+function equivalenteHTML(q, abierto) {
+  const kg = String(Math.round(q.kg)).replace(".", ",");
+  return `<p class="small det-eq">≈ ${esc(kg)} ${esc(q.unidad)} en ${esc(q.nombreAncla)} (1RM estimado) · Confianza ${esc(String(q.confianza).toLocaleLowerCase("es"))}${q.aclaracion ? ` · ${esc(q.aclaracion)}` : ""}
+      <button class="enlace" type="button" data-accion="que-es-equiv" aria-expanded="${abierto}" aria-controls="det-eq-txt">¿Qué es esto?</button></p>
+    <p class="small det-eq-txt" id="det-eq-txt"${abierto ? "" : " hidden"}>Es una estimación: el peso máximo para 1 repetición que te correspondería en ${esc(q.nombreAncla)}, calculado desde tu última sesión de este ejercicio. Sirve para comparar ejercicios parecidos; no es un dato exacto ni una meta.</p>`;
 }

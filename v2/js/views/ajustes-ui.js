@@ -4,6 +4,7 @@
 // Funciones puras: reciben los datos (o el HTML de cada parte) y devuelven texto HTML.
 import { esc, EQUIPO_AJUSTES } from "../util.js";
 import { f1, edadDe } from "../cuerpo.js";
+import { fechaTabla } from "../progreso.js";
 import { miEquipoHTML } from "./equipo-ui.js";
 
 export const SECCIONES = [
@@ -40,17 +41,26 @@ export function ajustesPantallaHTML({ partes, migracion = null }) {
 }
 
 /**
- * Mi perfil (F-30): año de nacimiento, sexo y estatura. Privado.
+ * Mi perfil (F-30): año de nacimiento, sexo, estatura y (H10, F-57) peso
+ * actual. Privado. El peso es el mismo dato que Progreso → Yo → Cuerpo.
  * @param {object} op
  * @param {object} op.privado   perfil privado guardado
- * @param {object} op.campos    borrador {anio, sexo, estatura} (lo tecleado sin guardar)
+ * @param {object} op.campos    borrador {anio, sexo, estatura, peso} (lo tecleado sin guardar)
  * @param {string} op.hoy
  * @param {number|null} op.pesoSemana  promedio de peso de esta semana (de Cuerpo)
+ * @param {{fecha, pesoKg}|null} [op.ultimo]   último peso anotado
+ * @param {{fecha, pesoKg}|null} [op.inicial]  primer peso anotado (peso inicial)
  */
-export function perfilHTML({ privado, campos, hoy, pesoSemana }) {
+export function perfilHTML({ privado, campos, hoy, pesoSemana, ultimo = null, inicial = null }) {
   const anio = campos.anio ?? (privado.anioNacimiento ?? "");
   const sexo = campos.sexo ?? (privado.sexo || "");
   const est = campos.estatura ?? (privado.estaturaCm != null ? f1(privado.estaturaCm) : "");
+  const peso = campos.peso ?? (ultimo ? f1(ultimo.pesoKg) : "");
+  const pesoInfo = [
+    ultimo ? `anotado el ${fechaTabla(ultimo.fecha, hoy)}` : "sin datos todavía",
+    pesoSemana != null ? `promedio de esta semana: ${f1(pesoSemana)} kg` : null,
+    inicial && ultimo && inicial.fecha !== ultimo.fecha ? `peso inicial: ${f1(inicial.pesoKg)} kg (${fechaTabla(inicial.fecha, hoy)})` : null
+  ].filter(Boolean).join(" · ");
   const edad = edadDe(privado.anioNacimiento, hoy);
   const op = (v, t) => `<option value="${v}"${sexo === v ? " selected" : ""}>${t}</option>`;
   return `<section class="panel ajuste">
@@ -63,8 +73,11 @@ export function perfilHTML({ privado, campos, hoy, pesoSemana }) {
           <select class="field" id="pf-sexo">${op("", "Sin indicar")}${op("hombre", "Hombre")}${op("mujer", "Mujer")}${op("nd", "Prefiero no decir")}</select></label>
         <label class="cu-campo"><span class="lbl">Estatura (cm)</span>
           <input class="field" id="pf-estatura" type="text" inputmode="decimal" autocomplete="off" value="${esc(est)}" placeholder="172"></label>
+        <label class="cu-campo"><span class="lbl">Peso actual (kg)</span>
+          <input class="field" id="pf-peso" type="text" inputmode="decimal" autocomplete="off" value="${esc(peso)}" placeholder="78,5" aria-describedby="pf-peso-info"></label>
       </div>
-      <p class="small mono">${edad != null ? `Edad: ${edad} años` : "Edad: —"} · Peso: ${pesoSemana != null ? `${esc(f1(pesoSemana))} kg (promedio de esta semana)` : "anótalo en Progreso → Yo → Cuerpo"}</p>
+      <p class="small" id="pf-peso-info">Peso: ${esc(pesoInfo)}. Al guardar un peso nuevo, queda anotado hoy en Progreso → Yo → Cuerpo.</p>
+      <p class="small mono">${edad != null ? `Edad: ${edad} años` : "Edad: —"}</p>
       <div class="btns"><button class="btn primary" type="button" data-accion="guardar-perfil">Guardar perfil</button></div>
     </section>`;
 }

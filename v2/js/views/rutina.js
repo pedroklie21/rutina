@@ -17,6 +17,7 @@ import {
   esc, formatoSeries, discoDe, etiquetaEquipo, yt, img, ICON_PLAY, ICON_IMG, hoyStr, almacen, equipoDisponible,
   ARTICULACIONES, nombreArticulacion, cargasMolestas, porUnidad
 } from "../util.js";
+import { fuerzaValida, fasesSinFallo, calibrar, sugerenciaParecida, equivalenteVisible, datosDe as datosFuerza, NOMBRE_CONFIANZA } from "../fuerza.js";
 import { VERSION } from "../version.js";
 import { progresoDe, semanaDe } from "../progreso.js";
 import { progresoCabeza, yoHTML, detalleHTML } from "./progreso-ui.js";
@@ -27,7 +28,7 @@ import { historialDe, idsDeFecha } from "../historial.js";
 import { historialHTML, fechaConDia } from "./historial-ui.js";
 import { resumenSesion, textoCorto, textoDetallado } from "../resumen.js";
 import { resumenHTML } from "./resumen-ui.js";
-import { resumenCuerpo, cambioCorporal, resumenCompartido, textoCambio, leerMedida, f1 } from "../cuerpo.js";
+import { resumenCuerpo, cambioCorporal, resumenCompartido, textoCambio, leerMedida, f1, ultimoPeso, pesoInicial } from "../cuerpo.js";
 import { cuerpoHTML } from "./cuerpo-ui.js";
 import {
   usaPesoBase, tipoBase, cargaTotal, conCargaTotal, pesoBaseActual, etiquetaBase, pesoBaseValido, hayQuePreguntarAnteriores
@@ -186,7 +187,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   // Seguimiento y perfil (H9).
   let enAjustes = false;      // la pantalla de Ajustes está abierta (F-38)
   let privado = { anioNacimiento: null, sexo: null, estaturaCm: null, molestias: new Set(), compartirCuerpo: false, existe: false };
-  let borradorPerfil = {};    // {anio, sexo, estatura} tecleado en Mi perfil sin guardar
+  let borradorPerfil = {};    // {anio, sexo, estatura, peso} tecleado en Mi perfil sin guardar
   let equipoBase = new Map(); // ejercicioId → {pesoBaseKg, aplicarAAnteriores} (F-29)
   let notas = new Map();      // ejercicioId → texto (F-06)
   let notaEditando = null;    // bloqueId con la nota en edición
@@ -194,6 +195,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   let medidas = [];           // medidas propias (F-05)
   let cuerpoGrupo = new Map(); // uid → cambio corporal que comparte cada miembro (cuerpoCompartido)
   let borradorMedida = { fecha: null, peso: "", cintura: "" };
+  let borradorPesoHoy = "";   // H10: casilla de "Anota tu peso de hoy…" (Cuerpo sin pesos)
+  const porQueAbiertos = new Set(); // H10: bloques con la explicación "¿Por qué?" abierta
+  let equivAbierto = false;   // H10: "¿Qué es esto?" abierto en el detalle de Progreso
   const molestiasAbiertas = new Set(); // bloques con "Me molesta…" desplegado (F-23)
   let histLimite = HIST_PASO; // sesiones visibles en Historial
   let pararPrivado = null, pararEquipo = null, pararNotas = null, pararMedidas = null;
@@ -356,6 +360,45 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   const registrosTotales = () => conCargaTotal(registros.values(), contenido.ejercicios, equipoDe);
   /** Peso base de hoy del ejercicio y su nombre ("la barra" / "la máquina"). */
   const baseDe = (e) => ({ base: pesoBaseActual(equipoDe(e.id)), nombreBase: tipoBase(e) === "maquina" ? "la máquina" : "la barra" });
+
+  // ---------- Fuerza: kg equivalentes y sugerencia desde un ejercicio parecido (H10) ----------
+  /** config/fuerza (o null: sin él, todo sigue como antes del H10). */
+  const fuerza = () => (fuerzaValida(contenido?.fuerza) ? contenido.fuerza : null);
+  /** Fases que no sirven para calcular (adaptación, descarga), de config/programa. */
+  const sinFallo = () => fasesSinFallo(programa());
+  let calib = { firma: null, valor: new Map() };
+  /**
+   * Relativas calibradas con los registros propios y los del grupo que ya se
+   * escuchan (sin consultas nuevas). Se recalcula solo si cambió algún dato.
+   */
+  function calibrada() {
+    const fz = fuerza();
+    if (!fz) return new Map();
+    let n = 0, ms = 0;
+    for (const r of registros.values()) { n++; if ((r._ms || 0) > ms) ms = r._ms || 0; }
+    const firma = [contenido, equipoBase, registrosGrupo, registros, n, ms, hoyStr()];
+    if (calib.firma && calib.firma.every((x, i) => x === firma[i])) return calib.valor;
+    const valor = calibrar({
+      propios: registros.values(), grupo: grupoEfectivo() ? registrosGrupo : [], uid: usuario.uid,
+      ejercicios: contenido.ejercicios, equipoDe, fuerza: fz, hoy: hoyStr(), sinFallo: sinFallo()
+    });
+    calib = { firma, valor };
+    return valor;
+  }
+
+  /** Sugerencia desde un ejercicio parecido para un ejercicio SIN vez pasada (F-33), o null. */
+  function parecidoDe(b, e, fase) {
+    const fz = fuerza();
+    if (!fz || !e || tipoDe(e) !== "peso" || !datosFuerza(fz, e.id)) return null;
+    const eq = equipoDe(e.id);
+    return sugerenciaParecida({
+      e, repsMin: b.repsMin, registros: registros.values(), fecha: fecha(), ejercicios: contenido.ejercicios, equipoDe,
+      fuerza: fz, calibrada: calibrada(), sinFallo: sinFallo(), descarga: esDescarga(fase),
+      base: usaPesoBase(e)
+        ? { usa: true, kg: typeof eq?.pesoBaseKg === "number" ? eq.pesoBaseKg : null, nombre: tipoBase(e) === "maquina" ? "la máquina" : "la barra" }
+        : null
+    });
+  }
 
   /**
    * Series de aproximación sobre la carga TOTAL de la vez pasada; si el
@@ -683,7 +726,10 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         // H9: peso de la barra o la máquina (la sugerencia usa la carga total) y "kg c/u".
         carga: usaPesoBase(e) ? { ...baseDe(e), etiqueta: etiquetaBase(e, equipoDe(e.id)), seriesPrevio: previo ? conTotal(previo).series : null } : null,
         unidad: porUnidad(e) && tipo === "peso" ? (e.equipo === "kettlebell" ? "kettlebell" : "mancuerna") : "",
-        nota: porUnidad(e) && tipo === "peso" && !avisoMancuernas ? `Anota el peso de una ${e.equipo === "kettlebell" ? "kettlebell" : "mancuerna"}.` : ""
+        nota: porUnidad(e) && tipo === "peso" && !avisoMancuernas ? `Anota el peso de una ${e.equipo === "kettlebell" ? "kettlebell" : "mancuerna"}.` : "",
+        // H10: sin vez pasada, sugerencia desde un ejercicio parecido (si hay datos de fuerza).
+        parecido: previo ? null : parecidoDe(b, e, fase),
+        porQueAbierto: porQueAbiertos.has(b.id)
       });
     }
 
@@ -935,7 +981,10 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     return ajustesPantallaHTML({
       partes: {
         "aj-rutina": miRutinaAjustes() + ajustesProgramaHTML({ programa: programa(), fechaInicio, propuesta: propuesta(), hoyFase: faseEn(hoy), hoy }),
-        "aj-perfil": perfilHTML({ privado, campos: borradorPerfil, hoy, pesoSemana: resumenCuerpo(medidas, hoy).esta?.prom ?? null }),
+        "aj-perfil": perfilHTML({
+          privado, campos: borradorPerfil, hoy, pesoSemana: resumenCuerpo(medidas, hoy).esta?.prom ?? null,
+          ultimo: ultimoPeso(medidas), inicial: pesoInicial(medidas)
+        }),
         "aj-equipo": miEquipoSeccionHTML({ items: itemsEquipo(), equipoNo }),
         "aj-descanso": ajustesDescansoHTML({ auto: autoDescanso, pantalla, hayWakeLock: descanso.hayWakeLock() }),
         "aj-grupo": grupoAjustes(),
@@ -953,7 +1002,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const recientes = [...medidas].sort((a, c) => (a.fecha < c.fecha ? 1 : -1)).slice(0, 8);
     return cuerpoHTML({
       r: resumenCuerpo(medidas, hoy), recientes, hoy, compartido: medidasCompartidas(),
-      campos: { fecha: borradorMedida.fecha || hoy, peso: borradorMedida.peso, cintura: borradorMedida.cintura }
+      campos: { fecha: borradorMedida.fecha || hoy, peso: borradorMedida.peso, cintura: borradorMedida.cintura },
+      inicial: pesoInicial(medidas), pesoHoy: borradorPesoHoy
     });
   }
 
@@ -1380,8 +1430,22 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const e = contenido.ejercicios.get(t.id);
     const base = e && usaPesoBase(e) ? pesoBaseActual(equipoDe(e.id)) : 0;
     const notaBase = base ? `Las series y el 1RM incluyen ${tipoBase(e) === "maquina" ? "la máquina" : "la barra"} (${f1(base)} kg) además de los discos.` : "";
-    dialogoDet.innerHTML = detalleHTML({ t, rutina: contenido.rutina, rutinas, hoy: hoyStr(), nombreFase, notaBase });
+    dialogoDet.innerHTML = detalleHTML({ t, rutina: contenido.rutina, rutinas, hoy: hoyStr(), nombreFase, notaBase, equivalente: equivalenteDe(e), equivAbierto });
     if (enCerrar) dialogoDet.querySelector("[data-cerrar]")?.focus({ preventScroll: true });
+  }
+
+  /** Kg equivalentes del ejercicio en el ancla de su familia (H10), para el detalle; null en el ancla. */
+  function equivalenteDe(e) {
+    const fz = fuerza();
+    if (!fz || !e) return null;
+    const q = equivalenteVisible({ e, registros: registros.values(), ejercicios: contenido.ejercicios, equipoDe, fuerza: fz, calibrada: calibrada(), sinFallo: sinFallo() });
+    if (!q) return null;
+    const f = q.conAdaptacion ? (programa()?.fases || []).find((x) => x.id === q.fase) : null;
+    const nombreF = f ? (f.nombre || f.id).toLocaleLowerCase("es") : "adaptación";
+    return {
+      kg: q.kg, unidad: q.unidad, nombreAncla: q.ancla.nombre.charAt(0).toLocaleLowerCase("es") + q.ancla.nombre.slice(1),
+      confianza: NOMBRE_CONFIANZA[q.confianza] || q.confianza, aclaracion: q.conAdaptacion ? `con datos de ${nombreF}` : ""
+    };
   }
 
   function abrirDetalle(ejId) {
@@ -1413,6 +1477,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   function alCerrarDetalle() {
     const id = detalle;
     detalle = null;
+    equivAbierto = false;
     if (dialogoDet) dialogoDet.innerHTML = "";
     if (id) vista.querySelector(`[data-detalle="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
   }
@@ -1765,6 +1830,16 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   }
 
   /** Barra "Semana N · fase": abre o cierra el texto de la fase (sin repintar). */
+  /** "¿Por qué?" de la sugerencia desde un ejercicio parecido (H10): abre o cierra la explicación. */
+  function alternarPorQue(t) {
+    const id = t.dataset.bloqueId;
+    const abierto = !porQueAbiertos.has(id);
+    if (abierto) porQueAbiertos.add(id); else porQueAbiertos.delete(id);
+    t.setAttribute("aria-expanded", String(abierto));
+    const txt = document.getElementById(t.getAttribute("aria-controls"));
+    if (txt) txt.hidden = !abierto;
+  }
+
   function alternarBarra(t) {
     barraAbierta = !barraAbierta;
     t.setAttribute("aria-expanded", String(barraAbierta));
@@ -2158,17 +2233,39 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (Number.isNaN(peso)) { vista.querySelector("#cu-peso")?.focus(); return aviso("El peso debe estar entre 20 y 400 kg."); }
     if (Number.isNaN(cint)) { vista.querySelector("#cu-cintura")?.focus(); return aviso("La cintura debe estar entre 30 y 250 cm."); }
     if (peso == null && cint == null) { vista.querySelector("#cu-peso")?.focus(); return aviso("Escribe tu peso, tu cintura o los dos."); }
-    // Un campo vacío no borra el dato que ya había en esa fecha.
-    const id = `${usuario.uid}_${f}`;
-    const prev = medidas.find((m) => m.id === id);
-    const datos = { fecha: f, pesoKg: peso ?? prev?.pesoKg ?? null, cinturaCm: cint ?? prev?.cinturaCm ?? null };
-    guardarMedida(usuario.uid, datos);
-    medidas = [...medidas.filter((m) => m.id !== id), { id, uid: usuario.uid, ...datos }];
-    sincronizarCuerpo({ forzar: true });
+    const datos = registrarMedida({ fecha: f, pesoKg: peso, cinturaCm: cint });
     borradorMedida = { fecha: null, peso: "", cintura: "" };
     repintarPanel();
     vista.querySelector('[data-accion="guardar-medida"]')?.focus({ preventScroll: true });
     aviso(`Guardado (${fechaCorta(f)}): ${[datos.pesoKg != null ? `${f1(datos.pesoKg)} kg` : null, datos.cinturaCm != null ? `${f1(datos.cinturaCm)} cm` : null].filter(Boolean).join(" · ")}`);
+  }
+
+  /**
+   * Crea o actualiza medidas/{uid}_{fecha} (H10: lo usan Cuerpo, Mi perfil y
+   * la tarjeta "Anota tu peso de hoy"). Un dato vacío (null) no borra el que ya
+   * había ese día (p. ej. la cintura). Recalcula lo que ve el grupo si se comparte.
+   */
+  function registrarMedida({ fecha: f, pesoKg = null, cinturaCm = null }) {
+    const id = `${usuario.uid}_${f}`;
+    const prev = medidas.find((m) => m.id === id);
+    const datos = { fecha: f, pesoKg: pesoKg ?? prev?.pesoKg ?? null, cinturaCm: cinturaCm ?? prev?.cinturaCm ?? null };
+    guardarMedida(usuario.uid, datos);
+    medidas = [...medidas.filter((m) => m.id !== id), { id, uid: usuario.uid, ...datos }];
+    sincronizarCuerpo({ forzar: true });
+    return datos;
+  }
+
+  /** "Anota tu peso de hoy para empezar…" (H10, F-57): Cuerpo sin ningún peso. */
+  function guardarPesoHoyUI() {
+    const campo = vista.querySelector("#cu-peso-hoy");
+    const peso = leerMedida(campo?.value ?? borradorPesoHoy, "pesoKg");
+    if (peso == null || Number.isNaN(peso)) { campo?.focus(); return aviso("Escribe tu peso: entre 20 y 400 kg."); }
+    const hoy = hoyStr();
+    registrarMedida({ fecha: hoy, pesoKg: peso });
+    borradorPesoHoy = "";
+    repintarPanel();
+    vista.querySelector('[data-accion="guardar-medida"]')?.focus({ preventScroll: true });
+    aviso(`Guardado (${fechaCorta(hoy)}): ${f1(peso)} kg. Es tu peso inicial.`);
   }
 
   async function borrarMedidaUI(id) {
@@ -2205,6 +2302,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const tA = vista.querySelector("#pf-anio")?.value ?? "";
     const tE = vista.querySelector("#pf-estatura")?.value ?? "";
     const sx = vista.querySelector("#pf-sexo")?.value ?? "";
+    // H10 (F-57): el peso solo se guarda si se editó (no se anota hoy el peso viejo).
+    const tP = borradorPerfil.peso !== undefined ? (vista.querySelector("#pf-peso")?.value ?? borradorPerfil.peso) : "";
+    const peso = String(tP).trim() ? leerMedida(tP, "pesoKg") : null;
     const y = Number(hoyStr().slice(0, 4));
     const anio = String(tA).trim() ? Number(String(tA).trim()) : null;
     if (anio != null && !(Number.isInteger(anio) && anio >= 1900 && anio <= y - 5)) {
@@ -2216,12 +2316,18 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       vista.querySelector("#pf-estatura")?.focus();
       return aviso("La estatura debe estar entre 100 y 250 cm.");
     }
+    if (Number.isNaN(peso)) {
+      vista.querySelector("#pf-peso")?.focus();
+      return aviso("El peso debe estar entre 20 y 400 kg.");
+    }
     const campos = { anioNacimiento: anio, sexo: ["hombre", "mujer", "nd"].includes(sx) ? sx : null, estaturaCm: est != null ? Math.round(est * 10) / 10 : null };
     privado = { ...privado, ...campos };
     guardarPrivado(usuario.uid, campos);
+    // Mismo dato que Progreso → Yo → Cuerpo: medidas/{uid}_{hoy} (conserva la cintura de ese día).
+    if (peso != null) registrarMedida({ fecha: hoyStr(), pesoKg: peso });
     borradorPerfil = {};
     repintarPanel();
-    aviso("Perfil guardado. Solo tú lo ves.");
+    aviso(peso != null ? `Perfil guardado. Peso de hoy: ${f1(peso)} kg. Solo tú lo ves.` : "Perfil guardado. Solo tú lo ves.");
   }
 
   // ---------- Filtro de molestias (H9, F-23) ----------
@@ -2501,6 +2607,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (d.accion === "terminar-sesion") abrirResumen();
     else if (d.accion === "compartir-resumen") compartirResumen(d.modo);
     else if (d.accion === "guardar-medida") guardarMedidaUI();
+    else if (d.accion === "guardar-peso-hoy") guardarPesoHoyUI();
+    else if (d.accion === "por-que-fuerza") alternarPorQue(t);
+    else if (d.accion === "que-es-equiv") { equivAbierto = !equivAbierto; pintarDetalle(); dialogoDet?.querySelector('[data-accion="que-es-equiv"]')?.focus({ preventScroll: true }); }
     else if (d.accion === "borrar-medida") borrarMedidaUI(d.id);
     else if (d.accion === "guardar-perfil") guardarPerfilUI();
     else if (d.accion === "molestias") {
@@ -2547,6 +2656,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (ev.target.id === "cu-cintura") borradorMedida.cintura = ev.target.value;
     else if (ev.target.id === "pf-anio") borradorPerfil.anio = ev.target.value;
     else if (ev.target.id === "pf-estatura") borradorPerfil.estatura = ev.target.value;
+    else if (ev.target.id === "pf-peso") borradorPerfil.peso = ev.target.value;
+    else if (ev.target.id === "cu-peso-hoy") borradorPesoHoy = ev.target.value;
     else if (ev.target.id === "nombre-visible") borradorNombre = ev.target.value;
     else if (ev.target.id === "grupo-nuevo") borradorGrupoNuevo = ev.target.value;
     else if (ev.target.id === "grupo-nombre") borradorGrupoNombre = ev.target.value;
@@ -2599,7 +2710,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       ev.preventDefault();
       return ev.target.id === "cu-peso" ? vista.querySelector("#cu-cintura")?.focus() : guardarMedidaUI();
     }
-    if (ev.key === "Enter" && (ev.target.id === "pf-anio" || ev.target.id === "pf-estatura")) {
+    if (ev.key === "Enter" && ev.target.id === "cu-peso-hoy") {
+      ev.preventDefault();
+      return guardarPesoHoyUI();
+    }
+    if (ev.key === "Enter" && (ev.target.id === "pf-anio" || ev.target.id === "pf-estatura" || ev.target.id === "pf-peso")) {
       ev.preventDefault();
       return guardarPerfilUI();
     }

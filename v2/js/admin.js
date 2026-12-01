@@ -32,16 +32,16 @@ async function leerJSON(nombre) {
 // archivo por rutina, data/rutinas/{id}.json. (data/rutina.json queda como
 // histórico: ya no se lee.)
 async function leerSemilla() {
-  const [ejercicios, indice, musculos, claves, programa] = await Promise.all([
+  const [ejercicios, indice, musculos, claves, programa, fuerza] = await Promise.all([
     leerJSON("ejercicios.json"), leerJSON("rutinas/index.json"), leerJSON("musculos.json"), leerJSON("claves.json"),
-    leerJSON("programa.json")
+    leerJSON("programa.json"), leerJSON("fuerza.json")
   ]);
   const ids = Array.isArray(indice?.rutinas) ? indice.rutinas : [];
   const rutinas = await Promise.all(ids.map((id) => {
     if (typeof id !== "string" || !/^[a-z0-9-]+$/.test(id)) throw new Error(`rutinas/index.json tiene un id no válido: "${id}"`);
     return leerJSON(`rutinas/${id}.json`).then((r) => ({ ...r, _archivo: id }));
   }));
-  return { ejercicios, indice, rutinas, musculos, claves, programa };
+  return { ejercicios, indice, rutinas, musculos, claves, programa, fuerza };
 }
 
 /** La rutina tal como se sube (sin el nombre del archivo, que solo sirve para revisar). */
@@ -96,6 +96,40 @@ function revisarPrograma(programa, rutinas) {
   return problemas;
 }
 
+const CONFIANZAS = ["alta", "media", "baja"];
+const esObjeto = (o) => !!o && typeof o === "object" && !Array.isArray(o);
+
+// Revisa fuerza.json (H10): familias, anclas y equivalencias contra la librería.
+function revisarFuerza(fuerza, lista) {
+  const problemas = [];
+  const lib = new Map(lista.map((e) => [e.id, e]));
+  const esPeso = (id) => (lib.get(id)?.tipoRegistro || "peso") === "peso";
+  if (!esObjeto(fuerza?.familias) || !esObjeto(fuerza?.ejercicios)) return ["fuerza.json necesita familias{} y ejercicios{}"];
+  for (const [fam, f] of Object.entries(fuerza.familias)) {
+    if (!lib.has(f?.ancla)) problemas.push(`Fuerza: el ancla de ${fam} ("${f?.ancla ?? ""}") no está en la librería`);
+    else if (!esPeso(f.ancla)) problemas.push(`Fuerza: el ancla de ${fam} (${f.ancla}) no es de tipo peso`);
+  }
+  for (const [id, d] of Object.entries(fuerza.ejercicios)) {
+    if (!lib.has(id)) { problemas.push(`Fuerza: ${id} no está en la librería`); continue; }
+    if (!esPeso(id)) problemas.push(`Fuerza: ${id} no es de tipo peso`);
+    const fam = fuerza.familias[d?.familia];
+    if (!fam) problemas.push(`Fuerza: ${id} usa la familia "${d?.familia ?? ""}", que no existe`);
+    else if (d.ancla !== fam.ancla) problemas.push(`Fuerza: ${id} tiene ancla "${d.ancla}", pero la de ${d.familia} es "${fam.ancla}"`);
+    if (d?.multiplicador !== 1 && d?.multiplicador !== 2) problemas.push(`Fuerza: ${id} necesita multiplicador 1 o 2`);
+    if (!(typeof d?.relativa === "number" && d.relativa >= 0.2 && d.relativa <= 3)) problemas.push(`Fuerza: ${id} necesita relativa entre 0,2 y 3`);
+    if (!CONFIANZAS.includes(d?.confianza)) problemas.push(`Fuerza: ${id} tiene confianza "${d?.confianza ?? ""}" (alta, media o baja)`);
+  }
+  for (const campo of ["margenSeguridad", "pesoConfianza"])
+    for (const c of CONFIANZAS) {
+      const v = fuerza[campo]?.[c];
+      if (!(typeof v === "number" && v >= 0 && v <= 1)) problemas.push(`Fuerza: ${campo}.${c} debe ser un número entre 0 y 1`);
+    }
+  const cal = fuerza.calibracion;
+  if (!(Number.isInteger(cal?.ventanaDias) && cal.ventanaDias > 0)) problemas.push("Fuerza: calibracion.ventanaDias debe ser un número entero de días");
+  if (!(typeof cal?.pesoValorInicial === "number" && cal.pesoValorInicial > 0)) problemas.push("Fuerza: calibracion.pesoValorInicial debe ser mayor que 0");
+  return problemas;
+}
+
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 // Revisa las rutinas (H8.1): índice, ids, días, opciones y campos del bloque.
@@ -135,7 +169,7 @@ function revisarRutinas(indice, rutinas, idsEjercicios) {
 }
 
 // Revisa la semilla antes de subirla. Devuelve una lista de problemas (vacía = todo bien).
-function revisarSemilla({ ejercicios, indice, rutinas, musculos, claves, programa }) {
+function revisarSemilla({ ejercicios, indice, rutinas, musculos, claves, programa, fuerza }) {
   const problemas = [];
   const lista = ejercicios.ejercicios || [];
   const ids = new Set();
@@ -157,6 +191,7 @@ function revisarSemilla({ ejercicios, indice, rutinas, musculos, claves, program
     else if (x.tipo !== "tabla" && (!Array.isArray(x.items) || !x.items.length)) problemas.push(`Claves: la sección ${nombre} necesita items[]`);
   }
   problemas.push(...revisarPrograma(programa, rutinas));
+  problemas.push(...revisarFuerza(fuerza, lista));
   return problemas;
 }
 
@@ -180,27 +215,32 @@ function textoRutina(r) {
 const textoPrograma = (p) =>
   `${(p.fases || []).length} fases${p.ciclo?.desdeSemana ? ` · ciclo desde la semana ${p.ciclo.desdeSemana}` : ""} · v${p.version}`;
 
-function resumenSemilla({ ejercicios, indice, rutinas, musculos, claves, programa }) {
+// Fuerza (H10): familias, ejercicios con equivalencia y versión.
+const textoFuerza = (f) => `${Object.keys(f.familias || {}).length} familias · ${Object.keys(f.ejercicios || {}).length} ejercicios · v${f.version}`;
+
+function resumenSemilla({ ejercicios, indice, rutinas, musculos, claves, programa, fuerza }) {
   return {
     ejercicios: (ejercicios.ejercicios || []).length,
     rutinas: new Map(rutinas.map((r) => [r.id, { nombre: r.nombre || r.id, texto: textoRutina(r) }])),
     recomendada: indice.recomendada,
     musculos: `${(musculos.musculos || []).length} músculos · ${(musculos.grupos || []).length} grupos`,
     claves: textoClaves(claves),
-    programa: textoPrograma(programa)
+    programa: textoPrograma(programa),
+    fuerza: textoFuerza(fuerza)
   };
 }
 
 // ---------- Firestore ----------
 
 async function leerEstadoFirestore() {
-  const [cuenta, rutinas, recomendada, musculos, claves, programa, semilla] = await Promise.all([
+  const [cuenta, rutinas, recomendada, musculos, claves, programa, fuerza, semilla] = await Promise.all([
     getCountFromServer(collection(db, "ejercicios")),
     getDocsFromServer(collection(db, "rutinas")),
     getDocFromServer(doc(db, "config", "rutinas")),
     getDocFromServer(doc(db, "config", "musculos")),
     getDocFromServer(doc(db, "config", "claves")),
     getDocFromServer(doc(db, "config", "programa")),
+    getDocFromServer(doc(db, "config", "fuerza")),
     getDocFromServer(doc(db, "config", "semilla"))
   ]);
   const lista = new Map();
@@ -216,6 +256,7 @@ async function leerEstadoFirestore() {
     musculos: m ? `${(m.musculos || []).length} músculos · ${(m.grupos || []).length} grupos` : "—",
     claves: c ? textoClaves(c) : "—",
     programa: p ? textoPrograma(p) : "—",
+    fuerza: fuerza.exists() ? textoFuerza(fuerza.data()) : "—",
     cargadoEn: s && s.cargadoEn ? s.cargadoEn.toDate().toLocaleString("es") : null,
     cargadoPor: s ? s.cargadoPor : null
   };
@@ -223,7 +264,7 @@ async function leerEstadoFirestore() {
 
 // Sube todo en una sola operación (todo o nada). Sobrescribe lo que haya
 // con el mismo id; no borra ejercicios ni rutinas que ya no estén en la semilla.
-async function cargarEnFirestore({ ejercicios, indice, rutinas, musculos, claves, programa }, email) {
+async function cargarEnFirestore({ ejercicios, indice, rutinas, musculos, claves, programa, fuerza }, email) {
   const lote = writeBatch(db);
   for (const e of ejercicios.ejercicios) lote.set(doc(db, "ejercicios", e.id), e);
   // Rutinas (H8.1): todas las del índice y cuál es la recomendada.
@@ -233,6 +274,8 @@ async function cargarEnFirestore({ ejercicios, indice, rutinas, musculos, claves
   lote.set(doc(db, "config", "claves"), clavesParaFirestore(claves));
   // Programa (H8). No tiene listas dentro de listas (semanas va dentro de cada fase).
   lote.set(doc(db, "config", "programa"), programa);
+  // Equivalencias de fuerza (H10). Sin listas dentro de listas: se sube tal cual.
+  lote.set(doc(db, "config", "fuerza"), fuerza);
   lote.set(doc(db, "config", "semilla"), {
     ejerciciosVersion: ejercicios.version,
     ejerciciosTotal: ejercicios.ejercicios.length,
@@ -240,6 +283,7 @@ async function cargarEnFirestore({ ejercicios, indice, rutinas, musculos, claves
     recomendada: indice.recomendada,
     clavesVersion: claves.version ?? null,
     programaVersion: programa.version ?? null,
+    fuerzaVersion: fuerza.version ?? null,
     cargadoEn: serverTimestamp(),
     cargadoPor: email
   });
@@ -321,7 +365,7 @@ async function vistaAdmin(usuario) {
     </section>
     <section class="panel">
       <h3>Cargar en Firestore</h3>
-      <p class="small">Sube la librería, las rutinas (y cuál es la recomendada), los músculos, las claves y el programa en una sola operación (todo o nada). Sobrescribe lo que haya con el mismo nombre y no borra nada más. Se puede repetir sin duplicar.</p>
+      <p class="small">Sube la librería, las rutinas (y cuál es la recomendada), los músculos, las claves, el programa y las equivalencias de fuerza en una sola operación (todo o nada). Sobrescribe lo que haya con el mismo nombre y no borra nada más. Se puede repetir sin duplicar.</p>
       ${problemas.length ? `<ul class="error">${problemas.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
       <div class="btns col">
         <button class="btn primary grande" id="cargar" type="button" ${problemas.length ? "disabled" : ""}>Cargar en Firestore</button>
@@ -354,7 +398,8 @@ async function vistaAdmin(usuario) {
         fila("Recomendada", nombreRec(resumen.recomendada), fs.recomendada === "—" ? "—" : nombreRec(fs.recomendada)) +
         fila("Músculos", resumen.musculos, fs.musculos) +
         fila("Claves", resumen.claves, fs.claves) +
-        fila("Programa", resumen.programa, fs.programa);
+        fila("Programa", resumen.programa, fs.programa) +
+        fila("Fuerza", resumen.fuerza, fs.fuerza);
       ultima.textContent = fs.cargadoEn ? `Última carga: ${fs.cargadoEn}${fs.cargadoPor ? ` · ${fs.cargadoPor}` : ""}` : "Todavía no se ha cargado nada.";
     } catch (e) {
       tabla.innerHTML = `<tr><td colspan="3" class="error">${esc(mensajeError(e))}</td></tr>`;
@@ -366,7 +411,7 @@ async function vistaAdmin(usuario) {
   const estado = document.getElementById("estado");
   boton.onclick = async () => {
     const nr = resumen.rutinas.size;
-    if (!confirm(`¿Cargar ${resumen.ejercicios} ejercicios, ${nr === 1 ? "la rutina" : `las ${nr} rutinas`}, los músculos, las claves y el programa en Firestore?`)) return;
+    if (!confirm(`¿Cargar ${resumen.ejercicios} ejercicios, ${nr === 1 ? "la rutina" : `las ${nr} rutinas`}, los músculos, las claves, el programa y las equivalencias de fuerza en Firestore?`)) return;
     boton.disabled = true;
     estado.className = "small";
     estado.textContent = "Guardando…";
