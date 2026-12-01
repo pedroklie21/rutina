@@ -643,7 +643,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "unaMancuerna": true
   },
   {
    "id": "dominadas-asistidas",
@@ -1351,7 +1352,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "unaMancuerna": true
   },
   {
    "id": "press-frances-barra-z",
@@ -1444,7 +1446,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "unaMancuerna": true
   },
   {
    "id": "sentadilla-trasera-barra",
@@ -1667,7 +1670,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "unaMancuerna": true
   },
   {
    "id": "sentadilla-sissy-asistida",
@@ -1916,7 +1920,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "unaMancuerna": true
   },
   {
    "id": "curl-nordico-asistido",
@@ -2034,7 +2039,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "unaMancuerna": true
   },
   {
    "id": "hip-thrust-barra",
@@ -2256,7 +2262,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "unaMancuerna": true
   },
   {
    "id": "dead-bug",
@@ -2343,7 +2350,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "unaMancuerna": true
   },
   {
    "id": "elevaciones-piernas-colgado",
@@ -4776,7 +4784,8 @@
     "video": null
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Plie Dumbbell Squat",
-   "activo": true
+   "activo": true,
+   "unaMancuerna": true
   },
   {
    "id": "peso-muerto-barra-hexagonal",
