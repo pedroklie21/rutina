@@ -1,4 +1,12 @@
 {
+ "volumen": {
+  "indirectas": 0.5,
+  "minimo": 4,
+  "rango": [
+   10,
+   20
+  ]
+ },
  "regiones": [
   {
    "id": "pecho",
