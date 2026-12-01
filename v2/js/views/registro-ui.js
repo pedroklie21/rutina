@@ -35,16 +35,25 @@ const valorCampo = (v, campo) => (v == null ? "" : campo === "kg" ? fkg(v) : Str
  * @param {{series, ultima}|null} [op.rpe] RPE objetivo de la fase (H8)
  * @param {boolean} [op.descarga] semana de descarga (H8)
  * @param {boolean} [op.masSerie] mostrar "+ serie" (H8, en descarga)
+ * @param {object} [op.carga]     (H9, F-29) peso de barra o máquina: {base, nombreBase, etiqueta, seriesPrevio}
+ *   base = peso base de hoy; seriesPrevio = series de la vez pasada con la carga total;
+ *   etiqueta = texto del botón ("+ 20 kg barra"). Las casillas siguen siendo los discos.
+ * @param {string} [op.unidad]    (H9) "mancuerna" o "kettlebell": la casilla dice "kg c/u" (se anota el peso de UNA)
+ * @param {string} [op.nota]      (H9) aclaración bajo las casillas ("Anota el peso de una mancuerna")
  */
-export function registroHTML({ b, e, tipo, series, previo, rangoAntes, objetivo, rpe = null, descarga = false, masSerie = false }) {
+export function registroHTML({ b, e, tipo, series, previo, rangoAntes, objetivo, rpe = null, descarga = false, masSerie = false,
+  carga = null, unidad = "", nota = "" }) {
   const campos = camposDe(tipo);
+  const cu = unidad && tipo === "peso"; // "kg c/u" (H9)
   const total = objetivo || b.series || 1;
   const n = Math.max(total, series.length);
   const rango = { n: b.series || 1, lo: b.repsMin, hi: b.repsMax };
 
   let prev;
   if (previo) {
-    const sug = descarga ? sugerenciaDescarga(tipo) : sugerencia({ series: previo.series, tipo, rango, rangoAntes, inc: e.incrementoKg });
+    const sug = descarga ? sugerenciaDescarga(tipo) : carga?.seriesPrevio
+      ? sugerencia({ series: carga.seriesPrevio, tipo, rango, rangoAntes, inc: e.incrementoKg, base: carga.base, nombreBase: carga.nombreBase })
+      : sugerencia({ series: previo.series, tipo, rango, rangoAntes, inc: e.incrementoKg });
     prev = `La vez pasada (${esc(fechaCorta(previo.fecha))}): ${esc(textoSeries(previo.series, tipo))}${sug ? ` → <b>${esc(sug)}</b>` : ""}`;
   } else {
     prev = esc(textoPrimeraVez(tipo, b.repsMin));
@@ -56,10 +65,11 @@ export function registroHTML({ b, e, tipo, series, previo, rangoAntes, objetivo,
     const s = series[j] || {}, p = previo?.series?.[j] || {};
     const esUltima = ultimaDistinta && j === total - 1;
     const inputs = campos.map((c) => {
-      const ph = p[c] != null ? valorCampo(p[c], c) : PISTA[tipo][c];
+      const ph = p[c] != null ? valorCampo(p[c], c) : cu && c === "kg" ? "kg c/u" : PISTA[tipo][c];
+      const nombre = cu && c === "kg" ? `peso de una ${unidad} en kg` : NOMBRE_CAMPO[tipo][c];
       return `<input type="text" inputmode="${c === "kg" ? "decimal" : "numeric"}" enterkeyhint="next" autocomplete="off"
           data-reg="${esc(b.id)}" data-j="${j}" data-campo="${c}" value="${esc(valorCampo(s[c], c))}" placeholder="${esc(ph)}"
-          aria-label="Serie ${j + 1}: ${NOMBRE_CAMPO[tipo][c]}${esUltima ? ` (última serie, RPE ${esc(rpe.ultima)})` : ""}">`;
+          aria-label="Serie ${j + 1}: ${nombre}${esUltima ? ` (última serie, RPE ${esc(rpe.ultima)})` : ""}">`;
     }).join(`<i aria-hidden="true">×</i>`);
     const celda = `<div class="set${campos.length === 1 ? " uno" : ""}${serieCompleta(s, tipo) ? " done" : ""}${esUltima ? " ult" : ""}"><span class="sn">S${j + 1}</span>${inputs}</div>`;
     return esUltima ? celda + `<p class="rpe-ult" aria-hidden="true">última serie RPE ${esc(rpe.ultima)}</p>` : celda;
@@ -72,7 +82,12 @@ export function registroHTML({ b, e, tipo, series, previo, rangoAntes, objetivo,
         <p class="prev">${prev}</p>
         <span class="log-d">${rpeTxt}<span class="cnt${hechas >= total ? " full" : ""}" data-cnt="${esc(b.id)}">${hechas}/${total}</span></span>
       </div>
+      ${carga?.etiqueta || cu ? `<div class="log-x">
+        ${cu ? `<span class="unidad">kg c/u</span>` : ""}
+        ${carga?.etiqueta ? `<button class="base-btn" type="button" data-accion="peso-base" data-ej="${esc(e.id)}" aria-label="Peso sin discos: ${esc(carga.etiqueta)}. Cambiar">${esc(carga.etiqueta)}</button>` : ""}
+      </div>` : ""}
       <div class="sets${campos.length === 1 ? " uno" : ""}">${celdas}</div>
+      ${nota ? `<p class="small log-nota">${esc(nota)}</p>` : ""}
       ${masSerie ? `<div class="mas-serie"><button class="btn quiet" type="button" data-accion="mas-serie" data-bloque-id="${esc(b.id)}">+ serie</button></div>` : ""}
     </div>`;
 }

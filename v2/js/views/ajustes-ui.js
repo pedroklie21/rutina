@@ -1,0 +1,143 @@
+// HTML de la pantalla de Ajustes (H9, F-38): sección propia, fuera de
+// Progreso, con botón para volver. Secciones en este orden:
+// Mi rutina · Mi perfil · Mi equipo · Descanso · Grupo · Cuenta · Datos.
+// Funciones puras: reciben los datos (o el HTML de cada parte) y devuelven texto HTML.
+import { esc, EQUIPO_AJUSTES } from "../util.js";
+import { f1, edadDe } from "../cuerpo.js";
+import { miEquipoHTML } from "./equipo-ui.js";
+
+export const SECCIONES = [
+  { id: "aj-rutina", txt: "Mi rutina" },
+  { id: "aj-perfil", txt: "Mi perfil" },
+  { id: "aj-equipo", txt: "Mi equipo" },
+  { id: "aj-descanso", txt: "Descanso" },
+  { id: "aj-grupo", txt: "Grupo" },
+  { id: "aj-cuenta", txt: "Cuenta" },
+  { id: "aj-datos", txt: "Datos" }
+];
+
+/** Cabecera: "← Volver" y el título. */
+function cabeza() {
+  return `<section class="dayhead aj-h">
+      <button class="btn quiet aj-volver" type="button" data-accion="cerrar-ajustes"><span aria-hidden="true">←</span> Volver</button>
+      <h2 id="aj-t" tabindex="-1">Ajustes</h2>
+    </section>`;
+}
+
+/**
+ * Pantalla completa.
+ * @param {object} op
+ * @param {Object<string, string>} op.partes  HTML por id de sección (SECCIONES)
+ * @param {string|null} op.migracion  HTML de "Traer mis datos de la v1.2" (si está abierta, se muestra solo eso)
+ */
+export function ajustesPantallaHTML({ partes, migracion = null }) {
+  if (migracion) return `<div class="pfija">${cabeza()}${migracion}</div>`;
+  const indice = `<nav class="aj-ind" aria-label="Secciones de Ajustes"><div class="chips">${SECCIONES.map((s) =>
+    `<button class="chip-f" type="button" data-accion="ir-seccion" data-sec="${s.id}">${esc(s.txt)}</button>`).join("")}</div></nav>`;
+  const cuerpo = SECCIONES.map((s) => partes[s.id]
+    ? `<div class="aj-sec" id="${s.id}" tabindex="-1"><h3 class="sect">${esc(s.txt)}</h3>${partes[s.id]}</div>` : "").join("");
+  return `<div class="pfija">${cabeza()}${indice}${cuerpo}</div>`;
+}
+
+/**
+ * Mi perfil (F-30): año de nacimiento, sexo y estatura. Privado.
+ * @param {object} op
+ * @param {object} op.privado   perfil privado guardado
+ * @param {object} op.campos    borrador {anio, sexo, estatura} (lo tecleado sin guardar)
+ * @param {string} op.hoy
+ * @param {number|null} op.pesoSemana  promedio de peso de esta semana (de Cuerpo)
+ */
+export function perfilHTML({ privado, campos, hoy, pesoSemana }) {
+  const anio = campos.anio ?? (privado.anioNacimiento ?? "");
+  const sexo = campos.sexo ?? (privado.sexo || "");
+  const est = campos.estatura ?? (privado.estaturaCm != null ? f1(privado.estaturaCm) : "");
+  const edad = edadDe(privado.anioNacimiento, hoy);
+  const op = (v, t) => `<option value="${v}"${sexo === v ? " selected" : ""}>${t}</option>`;
+  return `<section class="panel ajuste">
+      <h3>Mi perfil</h3>
+      <p class="small">Privado. Sirve para calcular tus puntos de fuerza y, más adelante, tus calorías.</p>
+      <div class="pf-grid">
+        <label class="cu-campo"><span class="lbl">Año de nacimiento</span>
+          <input class="field" id="pf-anio" type="text" inputmode="numeric" maxlength="4" autocomplete="bday-year" value="${esc(anio)}" placeholder="1990"></label>
+        <label class="cu-campo"><span class="lbl">Sexo (opcional)</span>
+          <select class="field" id="pf-sexo">${op("", "Sin indicar")}${op("hombre", "Hombre")}${op("mujer", "Mujer")}${op("nd", "Prefiero no decir")}</select></label>
+        <label class="cu-campo"><span class="lbl">Estatura (cm)</span>
+          <input class="field" id="pf-estatura" type="text" inputmode="decimal" autocomplete="off" value="${esc(est)}" placeholder="172"></label>
+      </div>
+      <p class="small mono">${edad != null ? `Edad: ${edad} años` : "Edad: —"} · Peso: ${pesoSemana != null ? `${esc(f1(pesoSemana))} kg (promedio de esta semana)` : "anótalo en Progreso → Yo → Cuerpo"}</p>
+      <div class="btns"><button class="btn primary" type="button" data-accion="guardar-perfil">Guardar perfil</button></div>
+    </section>`;
+}
+
+/**
+ * Mi equipo: peso de barra y máquina (F-29) y equipo de mi gimnasio (F-22).
+ * @param {object} op
+ * @param {Array} op.items   para miEquipoHTML()
+ * @param {Set} op.equipoNo  equipos no disponibles
+ */
+export function miEquipoSeccionHTML({ items, equipoNo }) {
+  const casillas = EQUIPO_AJUSTES.map((q) => `<label class="eq">
+      <input type="checkbox" data-equipo="${esc(q.id)}"${equipoNo.has(q.id) ? "" : " checked"}>
+      <span>${esc(q.txt)}</span>
+    </label>`).join("");
+  return `<section class="panel ajuste">
+      <h3>Peso de la barra y la máquina</h3>
+      <p class="small">En la casilla anotas solo los discos. La app suma este peso para el 1RM, las mejoras y la sugerencia.</p>
+      ${miEquipoHTML(items)}
+    </section>
+    <section class="panel ajuste">
+      <h3>Equipo de mi gimnasio</h3>
+      <p class="small">Desmarca lo que no hay en tu gimnasio: esos ejercicios se ocultan de las alternativas y en Recomendados se ven atenuados. Tu elección habitual nunca se oculta. El peso corporal siempre está disponible.</p>
+      <fieldset class="equipos"><legend class="sr">Equipo disponible en tu gimnasio</legend>${casillas}</fieldset>
+    </section>`;
+}
+
+/** Casilla "Compartir mi progreso corporal con el grupo" (dentro de la sección Grupo). */
+export function compartirCuerpoHTML({ on, conGrupo }) {
+  return `<div class="aj-cuerpo">
+      <label class="eq toggle"><input type="checkbox" id="aj-cuerpo"${on ? " checked" : ""}${conGrupo ? "" : " disabled"}>
+        <span>Compartir mi progreso corporal con el grupo</span></label>
+      <p class="small">${conGrupo
+        ? "El grupo verá solo el cambio (por ejemplo, “−1,2 kg y −2 cm en 4 semanas”), nunca tu peso ni tu cintura."
+        : "Disponible cuando estés en un grupo. El grupo vería solo el cambio, nunca tu peso ni tu cintura."}</p>
+    </div>`;
+}
+
+/**
+ * Cuenta: nombre visible, foto y correo, cerrar sesión, v1.2, Administración y versión.
+ */
+export function cuentaHTML({ nombreCampo, nombreGoogle, nombre, usuario, esAdmin, version, avatar }) {
+  return `<section class="panel ajuste">
+      <h3>Tu nombre</h3>
+      <p class="small">Es el nombre que se muestra en la app. Si lo dejas vacío, se usa el de tu cuenta de Google${nombreGoogle ? ` (${esc(nombreGoogle)})` : ""}.</p>
+      <div class="frow">
+        <input class="field" id="nombre-visible" type="text" maxlength="40" autocomplete="nickname" enterkeyhint="done"
+          value="${esc(nombreCampo)}" placeholder="${esc(nombreGoogle || "Tu nombre")}" aria-label="Nombre visible">
+        <button class="btn primary" type="button" data-accion="guardar-nombre">Guardar</button>
+      </div>
+    </section>
+    <section class="panel ajuste">
+      <h3>Cuenta</h3>
+      <div class="cuenta">
+        ${avatar}
+        <span class="cuenta-nombre">${esc(nombre)}${usuario.email ? `<span class="small">${esc(usuario.email)}</span>` : ""}</span>
+      </div>
+      <div class="btns col">
+        <button class="btn grande" type="button" data-accion="salir">Cerrar sesión</button>
+        <a class="btn grande" href="../">Ir a la v1.2</a>
+        ${esAdmin ? `<a class="btn grande" href="admin.html">Administración</a>` : ""}
+      </div>
+      <p class="small mono">Versión ${esc(version)}</p>
+    </section>`;
+}
+
+/** Datos: traer los datos de la v1.2 (H6). */
+export function datosHTML(migrado) {
+  return `<section class="panel ajuste">
+      <h3>Datos de la v1.2</h3>
+      <p class="small">${migrado
+        ? "Ya trajiste tus datos. Si seguiste anotando en la v1.2, puedes traer lo nuevo: no se duplica nada."
+        : "Trae tus registros y elecciones de la v1.2 (de este teléfono, de la hoja del grupo o de un respaldo). La v1.2 no cambia."}</p>
+      <div class="btns col"><button class="btn grande" type="button" data-accion="abrir-migracion">Traer mis datos de la v1.2</button></div>
+    </section>`;
+}

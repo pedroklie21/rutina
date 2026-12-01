@@ -440,3 +440,158 @@ export async function escribirMigracion(uid, { rutinaId, registros, elecciones, 
     migracionV1: { fecha: serverTimestamp(), origen, registros: lista.length, elecciones: ids.length }
   }, { merge: true });
 }
+
+// ---------- Seguimiento y perfil (H9) ----------
+// Todo lo privado va en subcolecciones del perfil (usuarios/{uid}/…), que solo
+// lee su dueño; usuarios/{uid} lo leen también los miembros del grupo.
+
+/**
+ * Perfil privado: usuarios/{uid}/privado/perfil (solo el dueño lo lee).
+ * fn({anioNacimiento, sexo, estaturaCm, molestias: Set, compartirCuerpo, existe, confirmado}).
+ */
+export function escucharPrivado(uid, fn, alFallar) {
+  return onSnapshot(doc(db, "usuarios", uid, "privado", "perfil"), { includeMetadataChanges: true }, (s) => {
+    const d = s.exists() ? s.data() : {};
+    const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+    fn({
+      anioNacimiento: num(d.anioNacimiento),
+      sexo: ["hombre", "mujer", "nd"].includes(d.sexo) ? d.sexo : null,
+      estaturaCm: num(d.estaturaCm),
+      molestias: new Set(Array.isArray(d.molestias) ? d.molestias.filter((x) => typeof x === "string") : []),
+      compartirCuerpo: d.compartirCuerpo === true,
+      existe: s.exists(),
+      // Vino del servidor sin escrituras pendientes (solo entonces se alinean las medidas).
+      confirmado: !s.metadata.fromCache && !s.metadata.hasPendingWrites
+    });
+  }, (e) => { sinError(e); alFallar?.(e); });
+}
+
+/** Guarda campos del perfil privado (merge). Un valor null borra el campo. No se espera. */
+export function guardarPrivado(uid, campos) {
+  const datos = { actualizado: serverTimestamp() };
+  for (const [k, v] of Object.entries(campos)) datos[k] = v === null ? deleteField() : v;
+  return setDoc(doc(db, "usuarios", uid, "privado", "perfil"), datos, { merge: true }).catch(sinError);
+}
+
+/** Peso de barra y máquina: usuarios/{uid}/equipo/{ejercicioId}. fn(Map ejercicioId → {pesoBaseKg, aplicarAAnteriores}). */
+export function escucharEquipo(uid, fn, alFallar) {
+  return onSnapshot(collection(db, "usuarios", uid, "equipo"), (s) => {
+    const m = new Map();
+    s.forEach((d) => {
+      const x = d.data();
+      m.set(d.id, {
+        pesoBaseKg: typeof x.pesoBaseKg === "number" ? x.pesoBaseKg : null,
+        aplicarAAnteriores: typeof x.aplicarAAnteriores === "boolean" ? x.aplicarAAnteriores : null
+      });
+    });
+    fn(m);
+  }, (e) => { sinError(e); alFallar?.(e); });
+}
+
+/** Guarda el peso base de un ejercicio. No se espera: sin señal queda en cola. */
+export function guardarEquipo(uid, ejercicioId, { pesoBaseKg, aplicarAAnteriores }) {
+  return setDoc(doc(db, "usuarios", uid, "equipo", ejercicioId),
+    { pesoBaseKg, aplicarAAnteriores, actualizado: serverTimestamp() }).catch(sinError);
+}
+
+/** Peso base que anotó otra persona del grupo para un ejercicio (caché primero). null si no hay. */
+export async function leerEquipoDe(uid, ejercicioId) {
+  try {
+    const s = await leerDoc(doc(db, "usuarios", uid, "equipo", ejercicioId));
+    const x = s.exists() ? s.data() : null;
+    return typeof x?.pesoBaseKg === "number" ? x.pesoBaseKg : null;
+  } catch {
+    return null; // sin permiso, sin señal o sin caché
+  }
+}
+
+/** Notas por ejercicio: usuarios/{uid}/notas/{ejercicioId}. fn(Map ejercicioId → texto). */
+export function escucharNotas(uid, fn, alFallar) {
+  return onSnapshot(collection(db, "usuarios", uid, "notas"), (s) => {
+    const m = new Map();
+    s.forEach((d) => { const t = d.data().texto; if (typeof t === "string" && t) m.set(d.id, t); });
+    fn(m);
+  }, (e) => { sinError(e); alFallar?.(e); });
+}
+
+/** Guarda la nota de un ejercicio (vacía = se borra). No se espera. */
+export function guardarNota(uid, ejercicioId, texto) {
+  const ref = doc(db, "usuarios", uid, "notas", ejercicioId);
+  return (texto ? setDoc(ref, { texto, actualizado: serverTimestamp() }) : deleteDoc(ref)).catch(sinError);
+}
+
+// ---------- Medidas: medidas/{uid}_{fecha} ----------
+// SOLO del dueño (las reglas no dejan leerlas a nadie más). Lo que ve el grupo
+// va aparte, en cuerpoCompartido/{uid}: solo el cambio.
+
+const datosMedida = (d) => {
+  const x = d.data();
+  return {
+    id: d.id, uid: x.uid, fecha: x.fecha,
+    pesoKg: typeof x.pesoKg === "number" ? x.pesoKg : null,
+    cinturaCm: typeof x.cinturaCm === "number" ? x.cinturaCm : null
+  };
+};
+
+/** Medidas propias (where uid == …). fn(Array). */
+export function escucharMedidas(uid, fn, alFallar) {
+  const q = query(collection(db, "medidas"), where("uid", "==", uid));
+  return onSnapshot(q, (s) => { const l = []; s.forEach((d) => l.push(datosMedida(d))); fn(l); },
+    (e) => { sinError(e); alFallar?.(e); });
+}
+
+/** Crea o reemplaza la medida de una fecha. No se espera: sin señal queda en cola. */
+export function guardarMedida(uid, { fecha, pesoKg, cinturaCm }) {
+  return setDoc(doc(db, "medidas", `${uid}_${fecha}`), { uid, fecha, pesoKg, cinturaCm, actualizado: serverTimestamp() }).catch(sinError);
+}
+
+export function borrarMedida(id) {
+  return deleteDoc(doc(db, "medidas", id)).catch(sinError);
+}
+
+// ---------- Progreso corporal compartido: cuerpoCompartido/{uid} ----------
+// {uid, grupoId, cambioPesoKg, cambioCinturaCm, semanas, desde, actualizado}.
+// Lo escribe el teléfono del dueño (ver cuerpo.js → resumenCompartido) y lo
+// leen los miembros de su grupo. Nunca lleva el peso ni la cintura exactos.
+
+/** Publica el cambio (set completo). No se espera: sin señal queda en cola. */
+export function guardarCuerpoCompartido(uid, { grupoId, cambioPesoKg, cambioCinturaCm, semanas, desde }) {
+  return setDoc(doc(db, "cuerpoCompartido", uid),
+    { uid, grupoId, cambioPesoKg, cambioCinturaCm, semanas, desde, actualizado: serverTimestamp() }).catch(sinError);
+}
+
+/** Deja de compartir: borra el documento. No se espera. */
+export function borrarCuerpoCompartido(uid) {
+  return deleteDoc(doc(db, "cuerpoCompartido", uid)).catch(sinError);
+}
+
+/** Cambios corporales que comparten los miembros del grupo (where grupoId == …). fn(Map uid → datos). */
+export function escucharCuerpoGrupo(grupoId, fn, alFallar) {
+  const q = query(collection(db, "cuerpoCompartido"), where("grupoId", "==", grupoId));
+  return onSnapshot(q, (s) => {
+    const m = new Map();
+    s.forEach((d) => {
+      const x = d.data();
+      m.set(d.id, {
+        grupoId: x.grupoId,
+        cambioPesoKg: typeof x.cambioPesoKg === "number" ? x.cambioPesoKg : null,
+        cambioCinturaCm: typeof x.cambioCinturaCm === "number" ? x.cambioCinturaCm : null,
+        semanas: typeof x.semanas === "number" ? x.semanas : 1
+      });
+    });
+    fn(m);
+  }, (e) => { sinError(e); alFallar?.(e); });
+}
+
+/**
+ * "Deshacer" de un borrado del historial: vuelve a escribir los registros tal
+ * como estaban (con el grupo actual). No se espera.
+ */
+export function restaurarRegistros(lista, grupoId) {
+  const lote = writeBatch(db);
+  for (const r of lista) {
+    const { id, _ms, ...datos } = r;
+    lote.set(doc(db, "registros", id), { ...datos, grupoId, actualizado: datos.actualizado || serverTimestamp() });
+  }
+  return lote.commit().catch(sinError);
+}

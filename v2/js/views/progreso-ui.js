@@ -1,7 +1,8 @@
 // HTML de la pestaña Progreso: Yo (resumen de la semana y tarjetas por
-// ejercicio), el detalle de un ejercicio (F-16) y Ajustes.
+// ejercicio) y el detalle de un ejercicio (F-16). Historial (H9) está en
+// historial-ui.js y Ajustes, desde H9, es una pantalla propia (ajustes-ui.js).
 // Funciones puras: reciben los datos y devuelven texto HTML.
-import { esc, discoDe, etiquetaEquipo, EQUIPO_AJUSTES } from "../util.js";
+import { esc, discoDe, etiquetaEquipo } from "../util.js";
 import { textoSeries, fkg } from "../registro.js";
 import { fechaTabla, unidadDe, menorEsMejor, nombreMetrica } from "../progreso.js";
 
@@ -44,11 +45,11 @@ function grafica(t, hoy) {
     </figure>`;
 }
 
-// ---------- Cabecera y selector Yo / Grupo / Ajustes ----------
+// ---------- Cabecera y selector Yo / Historial / Grupo ----------
 
 /** `conGrupo`: la opción Grupo solo aparece si la persona tiene grupo (H5.1). */
 export function progresoCabeza(vista, conGrupo = false) {
-  const opciones = [["yo", "Yo"], ...(conGrupo ? [["grupo", "Grupo"]] : []), ["ajustes", "Ajustes"]];
+  const opciones = [["yo", "Yo"], ["historial", "Historial"], ...(conGrupo ? [["grupo", "Grupo"]] : [])];
   return `<section class="dayhead prog-h">
       <h2>Progreso</h2>
       <div class="seg" role="group" aria-label="Vista de progreso">${opciones.map(([k, txt]) =>
@@ -64,8 +65,9 @@ export function progresoCabeza(vista, conGrupo = false) {
  * @param {object} op.rutina    rutina actual
  * @param {string} op.hoy
  * @param {{id, txt}|null} op.irA  pestaña del día al que invita el mensaje sin registros
+ * @param {(id: string) => string} [op.notaBase]  (H9) "incluye la barra (20 kg)" si el ejercicio suma un peso base
  */
-export function yoHTML({ p, rutina, hoy, irA }) {
+export function yoHTML({ p, rutina, hoy, irA, notaBase = () => "" }) {
   if (!p.tarjetas.length) {
     return `<section class="panel">
         <h3>Todavía no hay registros</h3>
@@ -90,6 +92,7 @@ export function yoHTML({ p, rutina, hoy, irA }) {
         <span class="xrow">
           <span class="xdat">
             <span class="xlast">${esc(textoSeries(t.ultima.series, t.tipo))}</span>
+            ${notaBase(t.id) ? `<span class="small">${esc(notaBase(t.id))}</span>` : ""}
             <span class="small">${esc(fechaTabla(t.ultima.fecha, hoy))} · ${esc(t.metrica)}</span>
             <span class="small trend ${t.tendencia.cls}">${esc(t.tendencia.txt)}</span>
           </span>
@@ -117,8 +120,10 @@ export function yoHTML({ p, rutina, hoy, irA }) {
  * @param {object} op.rutina   rutina actual
  * @param {Map} [op.rutinas]   id → rutina cargada (H8.1): el día de cada
  *   registro sale de SU rutina; si no está cargada, se muestra sin día.
+ * @param {string} [op.notaBase]  (H9) aclaración del peso de la barra o la máquina
+ *   (las series de la tabla son los discos; el 1RM y la gráfica usan el total)
  */
-export function detalleHTML({ t, rutina, rutinas = new Map(), hoy, nombreFase = () => "Descarga" }) {
+export function detalleHTML({ t, rutina, rutinas = new Map(), hoy, nombreFase = () => "Descarga", notaBase = "" }) {
   const k = discoDe(t.e?.equipo);
   const dia = (s) => {
     for (const r of s.registros) {
@@ -141,6 +146,7 @@ export function detalleHTML({ t, rutina, rutinas = new Map(), hoy, nombreFase = 
       <h3 id="det-t" tabindex="-1">${esc(t.nombre)}</h3>
       ${t.e ? `<div class="alt-meta"><span class="type k-${k}"><i class="plate"></i>${esc(etiquetaEquipo(t.e.equipo))}</span></div>` : ""}
       <p class="det-met"><b>${esc(t.metrica)}</b> · <span class="trend ${t.tendencia.cls}">${esc(t.tendencia.txt)}</span></p>
+      ${notaBase ? `<p class="small">${esc(notaBase)}</p>` : ""}
       ${grafica(t, hoy)}
       ${t.sesiones.some((s) => s.descarga) ? `<p class="small">Las sesiones de descarga se marcan en la tabla y no cuentan para la tendencia ni la gráfica.</p>` : ""}
       <table class="det-tabla">
@@ -150,65 +156,4 @@ export function detalleHTML({ t, rutina, rutinas = new Map(), hoy, nombreFase = 
       </table>
       <div class="ficha-b"><button class="btn quiet" type="button" data-cerrar>Cerrar</button></div>
     </div>`;
-}
-
-// ---------- Ajustes ----------
-
-/**
- * @param {object} op
- * @param {string} op.nombreCampo   valor del campo (borrador o guardado)
- * @param {string} op.nombreGoogle  nombre de la cuenta de Google
- * @param {string} op.nombre        nombre que se muestra
- * @param {Set}    op.equipoNo      equipos no disponibles
- * @param {object} op.usuario       usuario de Firebase (foto, correo)
- * @param {boolean} op.esAdmin
- * @param {string} op.version
- * @param {string} op.avatar        HTML del avatar
- * @param {string} op.grupo         HTML de la sección Grupo (H5.1)
- * @param {boolean} op.migrado      ya trajo sus datos de la v1.2 (H6)
- * @param {string} op.programa      HTML de "Programa" y "Durante el entrenamiento" (H8)
- * @param {string} op.miRutina      HTML de "Mi rutina" (H8.1)
- */
-export function ajustesHTML({ nombreCampo, nombreGoogle, nombre, equipoNo, usuario, esAdmin, version, avatar, grupo = "", migrado = false, programa = "", miRutina = "" }) {
-  const casillas = EQUIPO_AJUSTES.map((q) => `<label class="eq">
-      <input type="checkbox" data-equipo="${esc(q.id)}"${equipoNo.has(q.id) ? "" : " checked"}>
-      <span>${esc(q.txt)}</span>
-    </label>`).join("");
-  return `<section class="panel ajuste">
-      <h3>Tu nombre</h3>
-      <p class="small">Es el nombre que se muestra en la app. Si lo dejas vacío, se usa el de tu cuenta de Google${nombreGoogle ? ` (${esc(nombreGoogle)})` : ""}.</p>
-      <div class="frow">
-        <input class="field" id="nombre-visible" type="text" maxlength="40" autocomplete="nickname" enterkeyhint="done"
-          value="${esc(nombreCampo)}" placeholder="${esc(nombreGoogle || "Tu nombre")}" aria-label="Nombre visible">
-        <button class="btn primary" type="button" data-accion="guardar-nombre">Guardar</button>
-      </div>
-    </section>
-    ${miRutina}
-    ${programa}
-    ${grupo}
-    <section class="panel ajuste">
-      <h3>Equipo de mi gimnasio</h3>
-      <p class="small">Desmarca lo que no hay en tu gimnasio: esos ejercicios se ocultan de las alternativas y en Recomendados se ven atenuados. Tu elección habitual nunca se oculta. El peso corporal siempre está disponible.</p>
-      <fieldset class="equipos"><legend class="sr">Equipo disponible en tu gimnasio</legend>${casillas}</fieldset>
-    </section>
-    <section class="panel ajuste">
-      <h3>Datos de la v1.2</h3>
-      <p class="small">${migrado
-        ? "Ya trajiste tus datos. Si seguiste anotando en la v1.2, puedes traer lo nuevo: no se duplica nada."
-        : "Trae tus registros y elecciones de la v1.2 (de este teléfono, de la hoja del grupo o de un respaldo). La v1.2 no cambia."}</p>
-      <div class="btns col"><button class="btn grande" type="button" data-accion="abrir-migracion">Traer mis datos de la v1.2</button></div>
-    </section>
-    <section class="panel ajuste">
-      <h3>Cuenta</h3>
-      <div class="cuenta">
-        ${avatar}
-        <span class="cuenta-nombre">${esc(nombre)}${usuario.email ? `<span class="small">${esc(usuario.email)}</span>` : ""}</span>
-      </div>
-      <div class="btns col">
-        <button class="btn grande" type="button" data-accion="salir">Cerrar sesión</button>
-        <a class="btn grande" href="../">Ir a la v1.2</a>
-        ${esAdmin ? `<a class="btn grande" href="admin.html">Administración</a>` : ""}
-      </div>
-      <p class="small mono">Versión ${esc(version)}</p>
-    </section>`;
 }

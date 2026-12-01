@@ -599,3 +599,95 @@ dialog.rutinas h3{font-size:24px}
 .rut-ant .btn{min-height:44px;flex:none}
 /* Progreso → detalle: rutina de un registro de otra rutina */
 .det-rut{display:block;font-size:11.5px}
+
+/* ---------- H9: seguimiento y perfil ---------- */
+/* Tuerca de Ajustes en la cabecera (área táctil de 44 px) */
+.top-der{display:inline-flex;align-items:center;gap:6px}
+.tuerca{all:unset;box-sizing:border-box;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--ink);cursor:pointer;
+  border:1px solid var(--line);background:var(--surface)}
+.tuerca[hidden]{display:none}
+.tuerca[aria-expanded="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tuerca:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:hover){.tuerca:hover{border-color:var(--ink)}}
+
+/* Pantalla de Ajustes */
+.aj-h{display:grid;gap:4px;justify-items:start}
+.aj-volver{min-height:44px;padding-inline:4px;font-size:13px}
+.aj-ind .chips{margin:0}
+.aj-ind .chip-f{min-height:36px}
+.aj-sec{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;scroll-margin-top:12px;outline:none}
+.aj-sec > h3.sect{margin:10px 0 0}
+.aj-cuerpo{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.aj-cuerpo .eq input:disabled + span{color:var(--muted)}
+.pf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:10px}
+.cu-campo{display:grid;gap:4px;font-size:12.5px;min-width:0}
+.cu-campo .field{width:100%;box-sizing:border-box}
+select.field{appearance:auto}
+
+/* Historial (F-15) */
+.hgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.hcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 12px 6px;display:grid;gap:6px;min-width:0}
+.h-cab{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.h-fecha{font-family:var(--f-display);font-size:21px;font-weight:700;text-transform:uppercase;line-height:1.1;margin:0}
+.h-dias{display:flex;flex-wrap:wrap;gap:6px}
+.h-abrir{min-height:44px}
+.h-otro{font-size:13px;color:var(--muted);padding:4px 0}
+.h-lista{list-style:none;margin:0;padding:0;display:grid}
+.h-lista li{display:flex;align-items:center;gap:8px;justify-content:space-between;border-top:1px solid var(--line);padding:4px 0;min-width:0}
+.h-ej{display:grid;min-width:0;padding-block:2px}
+.h-nom{font-weight:500;overflow-wrap:anywhere}
+.h-ser{font-family:var(--f-mono);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.h-pie{display:flex;justify-content:flex-end}
+.h-pie .btn{min-height:44px}
+
+/* Terminar sesión (F-13) */
+.btns.terminar{margin-top:16px}
+.res-stats{margin-top:4px}
+.res-stats .stat b{font-size:28px}
+.res-lista{margin-top:6px}
+.res-lista li{display:grid;gap:0}
+.res-prev{margin:8px 0 0;padding:8px 10px;background:var(--sunk);border-radius:8px;font-size:13px;overflow-wrap:anywhere}
+.res-manual{width:100%;box-sizing:border-box;font-family:var(--f-mono);font-size:13px;resize:vertical}
+
+/* Cuerpo (F-05) */
+.cuerpo{display:grid;gap:10px}
+.cuerpo > p{margin:0}
+.cu-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
+.cu-form .ses-fecha{grid-column:1 / -1}
+.cu-form .btn{grid-column:1 / -1;min-height:48px}
+.cu-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cu-stats .stat b{font-size:28px}
+.cu-stats .stat b small{font-size:15px}
+.gcuerpo{margin:6px 0 0}
+
+/* Peso de la barra o la máquina (F-29) y mancuernas */
+.log-x{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.unidad{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--plate-d);border:1px solid currentColor;border-radius:999px;padding:1px 8px}
+.base-btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--f-mono);font-size:12px;color:var(--plate-m);border:1px dashed currentColor;border-radius:999px;
+  padding:4px 10px;min-height:32px;display:inline-flex;align-items:center}
+.base-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.log-nota{margin:6px 0 0}
+.eq-sug,.eq-rap{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.eq-rap .btn{min-width:84px}
+.eq-lista .btn{min-height:44px;flex:none}
+.eq-lista .plate{width:10px;height:10px;border-width:2.5px;display:inline-block;vertical-align:1px}
+
+/* Notas por ejercicio (F-06) */
+.nota{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;font-size:13px;color:var(--ink);font-style:italic;padding:6px 0;min-height:32px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nota.vacia{color:var(--muted);font-style:normal}
+.nota:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.nota-ed{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;margin:4px 0}
+.nota-n{flex:none}
+
+/* Filtro de molestias (F-23) */
+.mol{margin:0 0 4px}
+.molestia-btn{min-height:40px}
+.molestia-btn.on{color:var(--plate-d);border-color:currentColor}
+.mol-c{margin-top:6px}
+.mol-c .small{margin:4px 0 0}
+.aviso-mol .btn{flex:none}
+/* Cabecera con la tuerca: el título se achica un poco y, si aun así no cabe, la tuerca pasa abajo (sin scroll horizontal) */
+.toprow{flex-wrap:wrap}
+.toprow h1{font-size:clamp(32px,9.5vw,58px);min-width:0}
+.top-der{margin-left:auto}

@@ -114,8 +114,12 @@ export function textoPrimeraVez(tipo, repsMin) {
  * @param {{n, lo, hi}} op.rango  rango de hoy (series, repsMin, repsMax)
  * @param {{lo, hi}|null} op.rangoAntes rango del bloque de la vez pasada (null = desconocido)
  * @param {number} op.inc         incrementoKg del ejercicio
+ * @param {number} [op.base]      (H9, F-29) peso de la barra o la máquina de HOY. Si se pasa,
+ *   `series` ya trae la carga total (discos + peso base, ver carga.js): se calcula
+ *   con el total y se muestran los DISCOS a cargar (total − base).
+ * @param {string} [op.nombreBase] "la barra" o "la máquina" (para "solo la barra").
  */
-export function sugerencia({ series, tipo, rango, rangoAntes, inc }) {
+export function sugerencia({ series, tipo, rango, rangoAntes, inc, base = 0, nombreBase = "la barra" }) {
   const v = seriesValidas(series, tipo);
   if (!v.length) return "";
   const paso = inc > 0 ? inc : 2.5;
@@ -151,16 +155,27 @@ export function sugerencia({ series, tipo, rango, rangoAntes, inc }) {
     if (tipo === "lastrado") return `Rango distinto: ajusta el lastre para hacer ${lo} reps`;
     const rm = unoRM(v);
     if (!rm) return `Rango distinto: busca un peso para hacer ${lo} reps`;
-    return `Rango distinto: prueba ${fkg(redondear(rm / (1 + lo / 30), paso))} kg × ${lo}`;
+    const meta = redondear(rm / (1 + lo / 30) - base, paso) + base; // los discos van en saltos del incremento
+    if (base > 0) {
+      const d = Math.round((meta - base) * 100) / 100;
+      return `Rango distinto: prueba ${d > 0 ? `${fkg(d)} kg en discos` : `solo ${nombreBase}`} × ${lo}`;
+    }
+    return `Rango distinto: prueba ${fkg(meta)} kg × ${lo}`;
   }
   if (tipo === "lastrado") {
     if (todasArriba) return kg > 0 ? `Sube el lastre a ${fkg(kg + paso)} kg y vuelve a ${lo} reps` : `Agrega ${fkg(paso)} kg de lastre y vuelve a ${lo} reps`;
     if (lo && top.some((s) => s.reps < lo)) return kg > 0 ? `Mantén +${fkg(kg)} kg hasta hacer ${lo} reps en todas` : `Intenta llegar a ${lo} reps en todas`;
     return kg > 0 ? `Mantén +${fkg(kg)} kg y suma 1 rep` : "Suma 1 rep";
   }
-  if (todasArriba) return `Sube a ${fkg(kg + paso)} kg y vuelve a ${lo} reps`;
-  if (lo && top.some((s) => s.reps < lo)) return `Mantén ${fkg(kg)} kg hasta hacer ${lo} reps en todas`;
-  return `Mantén ${fkg(kg)} kg y suma 1 rep`;
+  // Discos a cargar (H9): total − peso base. Sin peso base, el mismo número.
+  const discos = (total) => {
+    const d = Math.round((total - base) * 100) / 100;
+    if (!(base > 0)) return `${fkg(total)} kg`;
+    return d > 0 ? `${fkg(d)} kg en discos` : `solo ${nombreBase} (sin discos)`;
+  };
+  if (todasArriba) return `Sube a ${discos(kg + paso)} y vuelve a ${lo} reps`;
+  if (lo && top.some((s) => s.reps < lo)) return `Mantén ${discos(kg)} hasta hacer ${lo} reps en todas`;
+  return `Mantén ${discos(kg)} y suma 1 rep`;
 }
 
 /**

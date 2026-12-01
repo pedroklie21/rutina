@@ -9,7 +9,7 @@
 //   quedan intactas). Solo limpia versiones viejas de SU propia caché.
 // - No hay lista fija de archivos: la app le manda las direcciones que ya
 //   cargó (mensaje "guardar").
-const CACHE = "gymbrosio-app-1";
+const CACHE = "gymbrosio-app-2";
 const ESPERA_MS = 4000;
 const AQUI = new URL("./", self.location).href;
 const HOSTS = ["https://www.gstatic.com/firebasejs/", "https://fonts.googleapis.com/", "https://fonts.gstatic.com/"];
