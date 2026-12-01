@@ -7,7 +7,7 @@ import {
   escucharRegistros, guardarRegistro, borrarRegistro, escucharPerfil, marcarFavorito,
   guardarNombreVisible, marcarEquipo, escucharGrupo, leerGrupo, crearGrupo, entrarAGrupo, quitarmeDeGrupo,
   ponerGrupoEnPerfil, renombrarGrupo, ponerGrupoEnRegistros, escucharPerfilesGrupo, escucharRegistrosGrupo,
-  guardarFechaInicio
+  guardarFechaInicio, leerRutina, cambiarRutina
 } from "../db.js";
 import { mapaCorporal } from "../mapa.js";
 import { aviso, ocultar } from "../aviso.js";
@@ -31,8 +31,12 @@ import { crearMigracion } from "./migracion-ui.js";
 import { leerV1, hayRegistrosV1 } from "../migracion.js";
 import {
   faseDeSesion, esDescarga, idsDescarga, casillasObjetivo, rpeDe, segundosDescanso, kgTrabajo, aproximacion,
-  fechaPropuesta, fechaValida
+  fechaPropuesta, fechaValida, lunesDe
 } from "../programa.js";
+import {
+  disponible, rutinaNuevaPendiente, ocultaHoy, ahoraNo, agregarAlHistorial, historialInicial, ajustarDesdeActual, anteriores, finDeBloque
+} from "../rutinas.js";
+import { tarjetaRutinaNuevaHTML, finBloqueHTML, vistaPreviaHTML, empezarHTML, miRutinaHTML, nombreRutina } from "./rutinas-ui.js";
 import {
   barraProgramaHTML, avisoDescargaHTML, avisoInicioHTML, calentamientoHTML, serieLigeraHTML, ajustesProgramaHTML
 } from "./programa-ui.js";
@@ -43,6 +47,7 @@ const CLAVE_PROGRESO = "gymbrosio-progreso"; // "yo", "grupo" o "ajustes"
 const CLAVE_AVISO_V1 = "gymbrosio-aviso-v1";  // true = se cerró el aviso de la v1.2 (H6)
 const CLAVE_AUTO = "gymbrosio-descanso-auto"; // H8: iniciar el descanso al completar una serie (sí por defecto)
 const CLAVE_PANTALLA = "gymbrosio-pantalla";  // H8: mantener la pantalla encendida (no por defecto)
+const CLAVE_AHORA_NO = "gymbrosio-rutina-ahora-no"; // H8.1: {rutinaId, hasta}: "Ahora no" oculta la rutina nueva 3 días
 
 // Pestañas fijas después de los días. Los ids empiezan con ":" para que nunca
 // choquen con el id de un día (los ids de la rutina son slugs).
@@ -143,6 +148,16 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   let barraAbierta = false;   // barra "Semana N · fase" desplegada
   const calentAbierto = new Set(); // días con el calentamiento desplegado
   let autoDescanso = almacen.leer(CLAVE_AUTO, true) !== false;
+
+  // Rutinas por persona (H8.1). La actual es contenido.rutina; aquí se guardan
+  // también la recomendada, las del historial, las de los registros propios y
+  // las de los miembros del grupo (para su nombre de día y sus días previstos).
+  const rutinas = new Map();  // rutinaId → rutina
+  const pedidas = new Set();  // rutinaId que se están leyendo o ya se leyeron
+  let historial = [];         // usuarios/{uid}.historialRutinas
+  let rutinaDlg = null;       // { modo: "previa" | "empezar", rutinaId, volver, origen }
+  let dialogoRut = null;      // <dialog> de la vista previa y de "Empezar"
+  let repintarRutinas = null; // repintado agrupado cuando llegan rutinas
   let pantalla = almacen.leer(CLAVE_PANTALLA, false) === true;
 
   // Migración de la v1.2 (H6). Las claves rutina-* solo se leen.
@@ -310,15 +325,27 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     return lista.sort(porNivel);
   }
 
-  /** Último registro de ESTE bloque en una fecha anterior a la sesión (o null). */
+  /**
+   * Último registro de ESTE bloque en una fecha anterior a la sesión (o null).
+   * H8.1: si en esta rutina el bloque todavía no tiene registros (rutina
+   * nueva), el último registro de OTRA rutina con un ejercicio que sirve para
+   * el bloque (mismo patrón y músculo que alguna opción, como "Ver más").
+   */
   function ultimoDe(b) {
-    let mejor = null;
+    const masNuevo = (r, mejor) => !mejor || r.fecha > mejor.fecha || (r.fecha === mejor.fecha && (r._ms || 0) > (mejor._ms || 0));
+    let mejor = null, otro = null, hayEnRutina = false;
+    const claves = new Set(opcionesDe(b).map((o) => `${o.patron}|${o.musculoPrincipal}`));
     for (const r of registros.values()) {
-      if (r.bloqueId !== b.id || !(r.fecha < fecha())) continue;
-      if (r.rutinaId && r.rutinaId !== contenido.rutinaId) continue;
-      if (!mejor || r.fecha > mejor.fecha || (r.fecha === mejor.fecha && (r._ms || 0) > (mejor._ms || 0))) mejor = r;
+      const deEsta = !r.rutinaId || r.rutinaId === contenido.rutinaId;
+      if (deEsta && r.bloqueId === b.id) {
+        hayEnRutina = true;
+        if (r.fecha < fecha() && masNuevo(r, mejor)) mejor = r;
+      } else if (!deEsta && r.fecha < fecha()) {
+        const e = ejercicio(r.ejercicioId);
+        if (e && claves.has(`${e.patron}|${e.musculoPrincipal}`) && masNuevo(r, otro)) otro = r;
+      }
     }
-    return mejor;
+    return mejor || (hayEnRutina ? null : otro);
   }
 
   /**
@@ -608,6 +635,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const lista = dia.bloques || [];
     const { n, fase } = faseSesion();
     return `
+      ${avisoRutinaHTML()}
       ${barraProgramaHTML({ n, fase, abierta: barraAbierta })}
       <section class="dayhead">
         <div class="eyebrow">${esc(rutina.nombre || "")}${esHoy ? ` · <span class="hoy">Hoy</span>` : ""}</div>
@@ -622,6 +650,54 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       ${calentamientoDia(dia)}
       <div class="slots">${lista.length ? lista.map(tarjetaHTML).join("") : `<p class="small">Este día no tiene ejercicios.</p>`}</div>
       ${dia.cardio ? `<div class="cardio"><b>Cardio:</b> ${esc(dia.cardio)}</div>` : ""}`;
+  }
+
+  // ---------- Rutinas por persona (H8.1) ----------
+  const rutinaDeId = (id) => (id === contenido?.rutinaId ? contenido.rutina : rutinas.get(id) || null);
+  /** La recomendada (cargada) si es distinta de la actual; si no, null. */
+  const recomendadaDistinta = () => {
+    const id = contenido?.recomendada;
+    return id && id !== contenido.rutinaId ? rutinas.get(id) || null : null;
+  };
+
+  /**
+   * Arriba de la vista de día: la tarjeta "Rutina nueva" o, si no hay, el
+   * aviso de fin de bloque (si la semana del programa pasó las semanas de la rutina).
+   */
+  function avisoRutinaHTML() {
+    const hoy = hoyStr();
+    const rec = recomendadaDistinta();
+    const oculta = almacen.leer(CLAVE_AHORA_NO);
+    if (rutinaNuevaPendiente({ recomendada: contenido.recomendada, actualId: contenido.rutinaId, rutina: rec, hoy, oculta })) {
+      return tarjetaRutinaNuevaHTML(rec);
+    }
+    // Hay una nueva oculta con "Ahora no": el aviso de fin de bloque diría lo contrario.
+    if (rec && disponible(rec, hoy) && ocultaHoy(oculta, rec.id, hoy)) return "";
+    return programa() && finDeBloque(faseEn(hoy).n, contenido.rutina.semanas) ? finBloqueHTML(contenido.rutina.semanas) : "";
+  }
+
+  /** Lee una rutina (primero la caché) y la guarda; al llegar, repinta una sola vez. */
+  function asegurarRutina(id, { servidor = false } = {}) {
+    if (!id || typeof id !== "string" || (!servidor && (pedidas.has(id) || id === contenido?.rutinaId))) return;
+    pedidas.add(id);
+    leerRutina(id, servidor ? { servidor: true } : undefined).then((r) => {
+      if (!activo || !r) return;
+      rutinas.set(id, r);
+      if (repintarRutinas) return;
+      repintarRutinas = setTimeout(() => {
+        repintarRutinas = null;
+        if (activo && pintado && contenido?.rutina) repintarPanel();
+      }, 50);
+    }).catch(() => { pedidas.delete(id); }); // sin señal y sin caché: se reintenta con "online"
+  }
+
+  /** Rutinas que hacen falta: recomendada, historial, registros propios y miembros del grupo. */
+  function asegurarRutinas() {
+    if (!contenido) return;
+    asegurarRutina(contenido.recomendada);
+    historial.forEach((h) => asegurarRutina(h.rutinaId));
+    for (const r of registros.values()) asegurarRutina(r.rutinaId);
+    for (const p of perfilesGrupo.values()) asegurarRutina(p.rutinaId);
   }
 
   /** Aviso discreto (H6): registros de la v1.2 en este teléfono que aún no se trajeron. */
@@ -668,17 +744,29 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const hoy = hoyStr();
     const ms = miembros();
     const porUid = registrosPorUid(ms);
-    const { ejercicios, rutina } = contenido;
+    const { ejercicios } = contenido;
+    // H8.1: los días previstos de cada miembro salen de SU rutina.
+    const rutinaDe = (uid) => (uid === usuario.uid ? contenido.rutina : rutinaDeId(perfilesGrupo.get(uid)?.rutinaId));
     const resumenes = new Map();
     for (const m of ms) {
-      if (m.esYo || datosGrupoListos) resumenes.set(m.uid, resumenMiembro({ registros: porUid.get(m.uid) || [], ejercicios, rutina, hoy, descarga: descargaIds() }));
+      if (m.esYo || datosGrupoListos) resumenes.set(m.uid, resumenMiembro({ registros: porUid.get(m.uid) || [], ejercicios, rutina: rutinaDe(m.uid), hoy, descarga: descargaIds() }));
     }
     const opciones = ejerciciosDelGrupo(porUid, ejercicios);
     const cid = opciones.some((o) => o.id === compararId) ? compararId : null;
     const comparacion = cid ? compararEjercicio({ ejercicioId: cid, miembros: ms, registrosPorUid: porUid, ejercicios, hoy, descarga: descargaIds() }) : null;
     return grupoHTML({
-      grupo, miembros: ms, resumenes, cargando: !datosGrupoListos, rutina, hoy, semana: semanaDe(hoy),
+      grupo, miembros: ms, resumenes, cargando: !datosGrupoListos, rutinaDe, hoy, semana: semanaDe(hoy),
       opciones, compararId: cid, comparacion
+    });
+  }
+
+  /** Ajustes → Mi rutina (H8.1). */
+  function miRutinaAjustes() {
+    const rec = recomendadaDistinta();
+    return miRutinaHTML({
+      actual: contenido.rutina, fechaInicio, propuesta: propuesta(), n: faseEn(hoyStr()).n,
+      recomendada: rec, disponibleRec: !!rec && disponible(rec, hoyStr()),
+      anteriores: anteriores(historial, contenido.rutinaId), rutinas
     });
   }
 
@@ -700,6 +788,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       cuerpo = ajustesHTML({
         nombreCampo: borradorNombre ?? nombreVisible ?? "", nombreGoogle, nombre: nombre(), equipoNo,
         usuario, esAdmin, version: VERSION, avatar: avatarHTML(), grupo: grupoAjustes(), migrado: migracionV1 === true,
+        miRutina: miRutinaAjustes(),
         programa: ajustesProgramaHTML({
           programa: programa(), fechaInicio, propuesta: propuesta(), hoyFase: faseEn(hoyStr()), hoy: hoyStr(),
           auto: autoDescanso, pantalla, hayWakeLock: descanso.hayWakeLock()
@@ -1083,7 +1172,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const t = progreso().tarjetas.find((x) => x.id === detalle);
     if (!t) return cerrarDetalle();
     const enCerrar = document.activeElement?.hasAttribute?.("data-cerrar") && dialogoDet.contains(document.activeElement);
-    dialogoDet.innerHTML = detalleHTML({ t, rutina: contenido.rutina, hoy: hoyStr(), nombreFase });
+    dialogoDet.innerHTML = detalleHTML({ t, rutina: contenido.rutina, rutinas, hoy: hoyStr(), nombreFase });
     if (enCerrar) dialogoDet.querySelector("[data-cerrar]")?.focus({ preventScroll: true });
   }
 
@@ -1192,7 +1281,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       vivo = false;
       pararDatos();
     };
-    const p1 = escucharPerfilesGrupo(id, (m) => { perfilesGrupo = m; repintarGrupo(); }, alFallar);
+    const p1 = escucharPerfilesGrupo(id, (m) => { perfilesGrupo = m; asegurarRutinas(); repintarGrupo(); }, alFallar);
     const p2 = escucharRegistrosGrupo(id, (lista) => { registrosGrupo = lista; datosGrupoListos = true; repintarGrupo(); }, alFallar);
     pararDatosGrupo = () => { vivo = false; p1(); p2(); };
   }
@@ -1441,7 +1530,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   function fijarInicio(f) {
     if (!fechaValida(f) || f > hoyStr()) return aviso("Elige una fecha de hoy o anterior.");
     fechaInicio = f;
-    guardarFechaInicio(usuario.uid, f);
+    // H8.1: la fecha de inicio es la de la rutina actual en el historial.
+    historial = ajustarDesdeActual(historial, contenido.rutinaId, f);
+    guardarFechaInicio(usuario.uid, f, historial);
     repintarPanel();
     const { n, fase } = faseEn(hoyStr());
     aviso(`Inicio del programa: ${fechaCorta(f)}${fase ? ` · hoy es la semana ${n}` : ""}`);
@@ -1483,6 +1574,129 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const sec = vista.querySelector("#clave-programa");
     sec?.scrollIntoView({ block: "start" });
     sec?.focus({ preventScroll: true });
+  }
+
+  // ---------- Rutina nueva, empezar y volver (H8.1) ----------
+  /** Hoja inferior de rutinas: vista previa (solo lectura) o "Empezar"/"Volver". */
+  function pintarDialogoRut() {
+    if (!rutinaDlg || !dialogoRut || !contenido?.rutina) return;
+    const r = rutinaDeId(rutinaDlg.rutinaId);
+    if (!r) return cerrarDialogoRut();
+    const hoy = hoyStr();
+    if (rutinaDlg.modo === "empezar") {
+      dialogoRut.innerHTML = empezarHTML({ rutina: r, actual: contenido.rutina, fecha: lunesDe(hoy), hoy, volver: rutinaDlg.volver });
+    } else {
+      const esActual = r.id === contenido.rutinaId;
+      dialogoRut.innerHTML = vistaPreviaHTML({
+        rutina: r, ejercicios: contenido.ejercicios, esActual,
+        puedeEmpezar: !esActual && r.id === contenido.recomendada && disponible(r, hoy)
+      });
+    }
+  }
+
+  function abrirDialogoRut(estado, origen) {
+    if (!dialogoRut) {
+      dialogoRut = document.createElement("dialog");
+      dialogoRut.className = "ficha rutinas";
+      dialogoRut.setAttribute("aria-labelledby", "rut-t");
+      document.body.appendChild(dialogoRut);
+      dialogoRut.addEventListener("click", (ev) => {
+        if (ev.target === dialogoRut) return cerrarDialogoRut(); // toque fuera de la hoja
+        alClic(ev);
+      }, senal);
+      dialogoRut.addEventListener("close", alCerrarDialogoRut, senal);
+    }
+    rutinaDlg = { ...estado, origen: rutinaDlg?.origen || origen || null };
+    pintarDialogoRut();
+    if (!rutinaDlg) return;
+    if (!dialogoRut.open) dialogoRut.showModal();
+    dialogoRut.scrollTop = 0;
+    dialogoRut.querySelector("#rut-t")?.focus({ preventScroll: true });
+  }
+
+  function cerrarDialogoRut() {
+    if (dialogoRut?.open) dialogoRut.close();
+    else alCerrarDialogoRut();
+  }
+
+  /** Al cerrar (botón, Esc o toque fuera): el foco vuelve al botón que la abrió. */
+  function alCerrarDialogoRut() {
+    const o = rutinaDlg?.origen;
+    rutinaDlg = null;
+    if (dialogoRut) dialogoRut.innerHTML = "";
+    if (o) vista.querySelector(`[data-accion="${CSS.escape(o.accion)}"][data-rutina="${CSS.escape(o.rutinaId)}"]`)?.focus({ preventScroll: true });
+  }
+
+  const origenDe = (t) => (t?.dataset?.accion && t.dataset.rutina && !dialogoRut?.contains(t) ? { accion: t.dataset.accion, rutinaId: t.dataset.rutina } : null);
+
+  /** "Ver ejercicios": vista previa de la rutina. */
+  function verRutina(id, t) {
+    if (!rutinaDeId(id)) return avisoSinRutina();
+    abrirDialogoRut({ modo: "previa", rutinaId: id }, origenDe(t));
+  }
+
+  /** "Empezar" (rutina nueva) o "Volver" (una anterior): hoja con la fecha de inicio. */
+  function empezarRutina(id, t, volver = false) {
+    if (id === contenido.rutinaId) return;
+    if (!rutinaDeId(id)) { asegurarRutina(id); return avisoSinRutina(); }
+    abrirDialogoRut({ modo: "empezar", rutinaId: id, volver }, origenDe(t));
+  }
+
+  function avisoSinRutina() {
+    aviso(navigator.onLine ? "Cargando la rutina… Inténtalo en un momento." : "Sin señal: esa rutina no está en este teléfono. Conéctate para descargarla.");
+  }
+
+  /**
+   * Confirma el cambio: rutinaId, fechaInicio y una entrada más en
+   * historialRutinas. Los registros y las elecciones no se tocan: cada rutina
+   * tiene las suyas (usuarios/{uid}/elecciones/{rutinaId}).
+   */
+  function confirmarRutina(id) {
+    const r = rutinaDeId(id);
+    if (!r) return avisoSinRutina();
+    const hoy = hoyStr();
+    const campo = dialogoRut?.querySelector("#fecha-rutina");
+    const f = campo?.value || lunesDe(hoy);
+    if (!fechaValida(f) || f > hoy) {
+      aviso("Elige una fecha de hoy o anterior.");
+      return campo?.focus({ preventScroll: true });
+    }
+    const volver = !!rutinaDlg?.volver;
+    if (rutinaDlg) rutinaDlg.origen = null; // el botón que la abrió ya no existe
+    cerrarDialogoRut();
+    // Si el historial no llegó (primera carga sin señal), se parte de la rutina actual.
+    const base = historial.length ? historial : historialInicial(contenido.rutinaId, fechaInicio);
+    historial = agregarAlHistorial(base, id, f);
+    fechaInicio = f;
+    cambiarRutina(usuario.uid, { rutinaId: id, fechaInicio: f, historialRutinas: historial });
+    aplicarRutina(r);
+    vista.querySelector('.tab[aria-selected="true"]')?.focus({ preventScroll: true });
+    aviso(`${volver ? "Volviste a" : "Empezaste"} ${nombreRutina(r)} · semana 1 desde el ${fechaCorta(f)}`);
+  }
+
+  /**
+   * Pasa la vista a otra rutina sin volver a leer la librería (funciona sin
+   * señal). Las elecciones de la nueva se escuchan aparte; las de la anterior
+   * quedan guardadas en su documento.
+   */
+  function aplicarRutina(r) {
+    if (!r || r.id === contenido.rutinaId) return;
+    guardarTodo();
+    rutinas.set(contenido.rutinaId, contenido.rutina);
+    if (!aplicarContenido({ ...contenido, rutinaId: r.id, rutina: r })) return;
+    elecciones = {};
+    soloHoy = null;
+    escucharMisElecciones(r.id);
+    if (pintado) pintarRutina();
+    actualizarPantalla();
+  }
+
+  /** "Ahora no": la tarjeta de la rutina nueva se oculta 3 días en este teléfono. */
+  function ahoraNoRutina(id) {
+    almacen.guardar(CLAVE_AHORA_NO, ahoraNo(id, hoyStr()));
+    repintarPanel();
+    vista.querySelector('.tab[aria-selected="true"]')?.focus({ preventScroll: true });
+    aviso("Listo. La rutina nueva sigue en Progreso → Ajustes → Mi rutina.");
   }
 
   /** "+ serie" (descarga): una casilla más en el bloque. */
@@ -1622,6 +1836,12 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (d.volver) volver(d.volver);
     else if (d.ficha) abrirFicha(d.ficha, d.ej);
     else if (t.hasAttribute("data-cerrar")) raiz === dialogoDet ? cerrarDetalle() : cerrarFicha();
+    else if (d.accion === "ver-rutina") verRutina(d.rutina, t);
+    else if (d.accion === "empezar-rutina") empezarRutina(d.rutina, t);
+    else if (d.accion === "volver-rutina") empezarRutina(d.rutina, t, true);
+    else if (d.accion === "confirmar-rutina") confirmarRutina(d.rutina);
+    else if (d.accion === "cerrar-rutina") cerrarDialogoRut();
+    else if (d.accion === "ahora-no-rutina") ahoraNoRutina(d.rutina);
     else if (d.vermas) {
       verMas.has(d.vermas) ? verMas.delete(d.vermas) : verMas.add(d.vermas);
       repintarPanel();
@@ -1731,7 +1951,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   }, senal);
   addEventListener("pagehide", guardarTodo, senal);
   addEventListener("online", pintarSync, senal);
-  addEventListener("online", () => { arrancarDatosGrupo(); revisarInvitacion(); if (migrando) mig.reintentar(); }, senal);
+  addEventListener("online", () => { arrancarDatosGrupo(); revisarInvitacion(); asegurarRutinas(); if (migrando) mig.reintentar(); }, senal);
   addEventListener("offline", pintarSync, senal);
 
   // ---------- Carga ----------
@@ -1756,6 +1976,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         { reintentar: true, admin: true });
       return false;
     }
+    rutinas.set(c.rutinaId, rutina);
     bloques = new Map();
     rutina.dias.forEach((d) => (d.bloques || []).forEach((b) => bloques.set(b.id, { b, diaId: d.id })));
     if (!pestana || !(esFija(pestana) || rutina.dias.some((d) => d.id === pestana))) pestana = pestanaInicial(rutina);
@@ -1776,7 +1997,40 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     firmas = nuevasFirmas;
     syncPendiente = pendientes;
     if (!activo || !contenido?.rutina) return;
+    asegurarRutinas();
     if (cambio) repintarPanel(); else pintarSync();
+  }
+
+  /**
+   * Escucha las elecciones de una rutina (usuarios/{uid}/elecciones/{rutinaId}).
+   * `listo` se llama con la primera respuesta. Al cambiar de rutina se corta
+   * la escucha anterior: sus elecciones quedan guardadas.
+   */
+  function escucharMisElecciones(rutinaId, listo) {
+    pararElecciones?.();
+    let primera = true;
+    pararElecciones = escucharElecciones(usuario.uid, rutinaId, (x) => {
+      if (rutinaId !== contenido?.rutinaId) return;
+      const igual = JSON.stringify([elecciones, soloHoy]) === JSON.stringify([x.mapa, x.soloHoy]);
+      elecciones = x.mapa;
+      soloHoy = x.soloHoy;
+      if (primera) { primera = false; listo?.(); }
+      if (!igual && activo && pintado && contenido?.rutina) repintarPanel();
+    }, () => {
+      if (primera) { primera = false; listo?.(); }
+      aviso("No se pudieron leer tus elecciones. Se muestran las opciones por defecto.");
+    });
+  }
+
+  /** La rutina cambió en otro teléfono: se sigue en cuanto esté en este (H8.1). */
+  function seguirRutina(id) {
+    const r = rutinaDeId(id);
+    if (r) return aplicarRutina(r);
+    leerRutina(id).then((x) => {
+      if (!activo || !x) return;
+      rutinas.set(id, x);
+      if (contenido?.rutinaId !== id) aplicarRutina(x);
+    }).catch(() => { /* sin señal y sin caché: se intenta con el próximo cambio del perfil */ });
   }
 
   /** Espera la primera respuesta de una escucha (máx. 2 s; de la caché es casi inmediata). */
@@ -1794,9 +2048,14 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       const perfil = await guardarPerfil(usuario);
       const rutinaId = perfil.rutinaId;
       grupoId = perfil.grupoId;
-      const c = await cargarContenido(rutinaId, (fresco) => {
-        // El admin cargó datos nuevos: se repinta con lo último.
-        if (activo && aplicarContenido(fresco)) pintarRutina();
+      historial = perfil.historialRutinas || [];
+      // La relectura en segundo plano usa la rutina actual (pudo cambiar, H8.1).
+      const c = await cargarContenido(() => contenido?.rutinaId || rutinaId, (fresco) => {
+        // El admin cargó datos nuevos: se repinta con lo último (y se releen las demás rutinas).
+        if (!activo || !aplicarContenido(fresco)) return;
+        for (const id of [...rutinas.keys()]) if (id !== fresco.rutinaId) asegurarRutina(id, { servidor: true });
+        asegurarRutinas();
+        pintarRutina();
       });
       if (!activo) return;
       if (!aplicarContenido(c)) return;
@@ -1814,12 +2073,16 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
           pararPerfil = escucharPerfil(usuario.uid, (pf) => {
             const igual = mismo(pf.favoritos, favoritos) && mismo(pf.equipoNoDisponible, equipoNo) &&
               pf.nombreVisible === nombreVisible && pf.grupoId === grupoId && pf.migracionV1 === migracionV1 &&
-              pf.fechaInicio === fechaInicio;
+              pf.fechaInicio === fechaInicio && JSON.stringify(pf.historialRutinas) === JSON.stringify(historial);
             favoritos = pf.favoritos;
             equipoNo = pf.equipoNoDisponible;
             nombreVisible = pf.nombreVisible;
             migracionV1 = pf.migracionV1;
             fechaInicio = pf.fechaInicio;
+            if (pf.historialRutinas.length || !historial.length) historial = pf.historialRutinas;
+            // La rutina pudo cambiar en otro teléfono (H8.1).
+            if (pf.rutinaId && contenido?.rutina && pf.rutinaId !== contenido.rutinaId) seguirRutina(pf.rutinaId);
+            asegurarRutinas();
             // El grupo pudo cambiar en otro teléfono (H5.1).
             if (pf.grupoId !== grupoId) { grupoId = pf.grupoId; escucharMiGrupo(grupoId); }
             perfilConfirmado = pf.confirmado;
@@ -1830,19 +2093,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
             if (primera) { primera = false; listo(); }
           });
         }),
-        primeraLectura((listo) => {
-          let primera = true;
-          pararElecciones = escucharElecciones(usuario.uid, rutinaId, (x) => {
-            const igual = JSON.stringify([elecciones, soloHoy]) === JSON.stringify([x.mapa, x.soloHoy]);
-            elecciones = x.mapa;
-            soloHoy = x.soloHoy;
-            if (primera) { primera = false; listo(); }
-            else if (!igual && activo && contenido?.rutina) repintarPanel();
-          }, () => {
-            if (primera) { primera = false; listo(); }
-            aviso("No se pudieron leer tus elecciones. Se muestran las opciones por defecto.");
-          });
-        }),
+        primeraLectura((listo) => escucharMisElecciones(contenido.rutinaId, listo)),
         primeraLectura((listo) => {
           let primera = true;
           pararRegistros = escucharRegistros(usuario.uid, (lista, meta) => {
@@ -1866,6 +2117,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       if (!activo) return;
       pintarRutina();
       pintado = true;
+      asegurarRutinas();
       actualizarPantalla();
       revisarInvitacion();
     } catch (e) {
@@ -1891,6 +2143,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     dialogo?.remove();
     if (dialogoDet?.open) dialogoDet.close();
     dialogoDet?.remove();
+    if (dialogoRut?.open) dialogoRut.close();
+    dialogoRut?.remove();
+    clearTimeout(repintarRutinas);
     ocultar();
   };
 }

@@ -8,6 +8,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 import { db } from "./firebase.js";
 import { almacen } from "./util.js";
+import { limpiarHistorial, historialInicial } from "./rutinas.js";
 
 // Rutina que se asigna a quien entra por primera vez.
 export const RUTINA_POR_DEFECTO = "rutina-5-dias";
@@ -18,7 +19,8 @@ const sinError = (e) => console.warn("Firestore:", e?.code || e);
 
 /**
  * Crea o actualiza usuarios/{uid} sin borrar campos que ya existan.
- * Devuelve { rutinaId, grupoId } de la persona.
+ * Devuelve { rutinaId, grupoId, historialRutinas } de la persona.
+ * H8.1: si falta historialRutinas, se crea con la rutina actual y su fechaInicio.
  */
 export async function guardarPerfil(usuario) {
   const ref = doc(db, "usuarios", usuario.uid);
@@ -43,17 +45,23 @@ export async function guardarPerfil(usuario) {
   if (!snap) {
     // No sabemos si existe: merge solo con datos que no pisan nada importante.
     setDoc(ref, base, { merge: true }).catch(sinError);
-    return { rutinaId: RUTINA_POR_DEFECTO, grupoId: null };
+    return { rutinaId: RUTINA_POR_DEFECTO, grupoId: null, historialRutinas: [] };
   }
 
   const actual = snap.exists() ? snap.data() : {};
   const cambios = {};
   for (const k of Object.keys(base)) if (actual[k] !== base[k]) cambios[k] = base[k];
-  if (!actual.rutinaId) cambios.rutinaId = RUTINA_POR_DEFECTO;
+  const rutinaId = actual.rutinaId || RUTINA_POR_DEFECTO;
+  if (!actual.rutinaId) cambios.rutinaId = rutinaId;
   if (!actual.creado) cambios.creado = serverTimestamp();
+  let historialRutinas = limpiarHistorial(actual.historialRutinas);
+  if (!Array.isArray(actual.historialRutinas)) {
+    historialRutinas = historialInicial(rutinaId, actual.fechaInicio);
+    cambios.historialRutinas = historialRutinas;
+  }
   // Las escrituras no se esperan: sin señal quedan en cola y se suben solas.
   if (Object.keys(cambios).length) setDoc(ref, cambios, { merge: true }).catch(sinError);
-  return { rutinaId: actual.rutinaId || RUTINA_POR_DEFECTO, grupoId: actual.grupoId || null };
+  return { rutinaId, grupoId: actual.grupoId || null, historialRutinas };
 }
 
 // ---------- Perfil en vivo: usuarios/{uid} ----------
@@ -63,11 +71,13 @@ export async function guardarPerfil(usuario) {
 //  - equipoNoDisponible (H5, F-22): valores de `equipo` que no hay en su gimnasio
 //  - migracionV1 (H6): si ya trajo sus datos de la v1.2 (solo se mira si existe)
 //  - fechaInicio (H8): inicio del programa, "AAAA-MM-DD"
+//  - rutinaId e historialRutinas (H8.1): la rutina que sigue y las que usó
 // Las listas se escriben con arrayUnion/arrayRemove y el resto con merge,
 // sin pisar los demás campos del perfil.
 
 /**
- * Llama a fn({favoritos: Set, nombreVisible, equipoNoDisponible: Set, grupoId, migracionV1, fechaInicio, confirmado})
+ * Llama a fn({favoritos: Set, nombreVisible, equipoNoDisponible: Set, grupoId, migracionV1, fechaInicio,
+ * rutinaId, historialRutinas, confirmado})
  * al inicio y con cada cambio. `confirmado` = el dato viene del servidor y no
  * hay escrituras pendientes (H5.1: solo entonces se corrigen los registros).
  */
@@ -85,6 +95,9 @@ export function escucharPerfil(uid, fn, alFallar) {
         migracionV1: !!d.migracionV1,
         // H8: fecha de inicio del programa ("AAAA-MM-DD"); null = sin confirmar.
         fechaInicio: typeof d.fechaInicio === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.fechaInicio) ? d.fechaInicio : null,
+        // H8.1: rutina que sigue (null = aún no se sabe) y su historial.
+        rutinaId: typeof d.rutinaId === "string" && d.rutinaId ? d.rutinaId : null,
+        historialRutinas: limpiarHistorial(d.historialRutinas),
         confirmado: !s.metadata.fromCache && !s.metadata.hasPendingWrites
       });
     },
@@ -104,9 +117,22 @@ export function guardarNombreVisible(uid, nombre) {
   return setDoc(ref, { nombreVisible: nombre ? nombre : deleteField() }, { merge: true }).catch(sinError);
 }
 
-/** Guarda la fecha de inicio del programa ("AAAA-MM-DD"). No se espera: sin señal queda en cola. */
-export function guardarFechaInicio(uid, fecha) {
-  return setDoc(doc(db, "usuarios", uid), { fechaInicio: fecha }, { merge: true }).catch(sinError);
+/**
+ * Guarda la fecha de inicio del programa ("AAAA-MM-DD") y, si se pasa, el
+ * historial con la fecha de la rutina actual ajustada (H8.1). No se espera.
+ */
+export function guardarFechaInicio(uid, fecha, historialRutinas = null) {
+  const datos = historialRutinas ? { fechaInicio: fecha, historialRutinas } : { fechaInicio: fecha };
+  return setDoc(doc(db, "usuarios", uid), datos, { merge: true }).catch(sinError);
+}
+
+/**
+ * Cambia de rutina (H8.1): rutinaId, fechaInicio e historialRutinas en una
+ * sola escritura. No toca registros ni elecciones. No se espera: sin señal
+ * queda en cola y se sube sola.
+ */
+export function cambiarRutina(uid, { rutinaId, fechaInicio, historialRutinas }) {
+  return setDoc(doc(db, "usuarios", uid), { rutinaId, fechaInicio, historialRutinas }, { merge: true }).catch(sinError);
 }
 
 /** Marca un tipo de equipo como no disponible (no = true) o disponible otra vez. */
@@ -136,7 +162,7 @@ async function leerColeccion(ref, { servidor = false } = {}) {
 }
 
 async function leerTodo(rutinaId, op) {
-  const [r, ej, mu, cl, pr] = await Promise.all([
+  const [r, ej, mu, cl, pr, rs] = await Promise.all([
     leerDoc(doc(db, "rutinas", rutinaId), op),
     leerColeccion(collection(db, "ejercicios"), op),
     leerDoc(doc(db, "config", "musculos"), op).catch((e) => {
@@ -146,8 +172,11 @@ async function leerTodo(rutinaId, op) {
     // Claves (H5): si no está cargada todavía, la pestaña lo avisa.
     leerDoc(doc(db, "config", "claves"), op).catch((e) => { sinError(e); return null; }),
     // Programa (H8): fases, RPE y calentamiento. Sin él, la vista de día sigue sin esas partes.
-    leerDoc(doc(db, "config", "programa"), op).catch((e) => { sinError(e); return null; })
+    leerDoc(doc(db, "config", "programa"), op).catch((e) => { sinError(e); return null; }),
+    // Rutina recomendada (H8.1). Sin ella no se ofrece "Rutina nueva".
+    leerDoc(doc(db, "config", "rutinas"), op).catch((e) => { sinError(e); return null; })
   ]);
+  const rec = rs && rs.exists() ? rs.data()?.recomendada : null;
   const ejercicios = new Map();
   ej.forEach((d) => ejercicios.set(d.id, { id: d.id, ...d.data() }));
   const musculos = new Map();
@@ -161,6 +190,7 @@ async function leerTodo(rutinaId, op) {
     grupos: Array.isArray(dm?.grupos) ? dm.grupos : [],
     claves: cl && cl.exists() ? cl.data() : null,
     programa: pr && pr.exists() ? pr.data() : null,
+    recomendada: typeof rec === "string" && rec ? rec : null,
     desdeCache: !!(r.metadata?.fromCache || ej.metadata?.fromCache)
   };
 }
@@ -173,15 +203,18 @@ const sello = (s) => (s && s.exists() ? s.data()?.cargadoEn?.toMillis?.() ?? nul
  * ya los tiene (abre rápido y sin señal). En segundo plano revisa
  * config/semilla: si el admin cargó datos nuevos, los vuelve a leer del
  * servidor y llama a `alActualizar(contenido)`.
+ * `rutinaId` puede ser una función (H8.1): la relectura usa la rutina que la
+ * persona tenga EN ESE MOMENTO (pudo cambiarla mientras tanto).
  */
 export async function cargarContenido(rutinaId, alActualizar) {
-  const contenido = await leerTodo(rutinaId);
+  const idActual = () => (typeof rutinaId === "function" ? rutinaId() : rutinaId);
+  const contenido = await leerTodo(idActual());
   getDocFromServer(doc(db, "config", "semilla"))
     .then(async (s) => {
       const nuevo = sello(s);
       const guardado = almacen.leer(CLAVE_SEMILLA);
       if (!contenido.desdeCache || nuevo === guardado) { almacen.guardar(CLAVE_SEMILLA, nuevo); return; }
-      const fresco = await leerTodo(rutinaId, { servidor: true });
+      const fresco = await leerTodo(idActual(), { servidor: true });
       almacen.guardar(CLAVE_SEMILLA, nuevo);
       alActualizar?.(fresco);
     })
@@ -324,13 +357,16 @@ export function ponerGrupoEnRegistros(ids, grupoId) {
   }
 }
 
-/** Perfiles de las personas del grupo (where grupoId == …). fn(Map uid → {nombre, nombreVisible, foto}). */
+/** Perfiles de las personas del grupo (where grupoId == …). fn(Map uid → {nombre, nombreVisible, foto, rutinaId}). */
 export function escucharPerfilesGrupo(grupoId, fn, alFallar) {
   const q = query(collection(db, "usuarios"), where("grupoId", "==", grupoId));
   return onSnapshot(q, (s) => {
     const m = new Map();
-    // Solo se toman el nombre y la foto: la vista Grupo no muestra nada más.
-    s.forEach((d) => { const x = d.data(); m.set(d.id, { nombre: x.nombre || "", nombreVisible: x.nombreVisible || "", foto: x.foto || "" }); });
+    // Solo se toman el nombre, la foto y (H8.1) su rutina, para sus días previstos.
+    s.forEach((d) => {
+      const x = d.data();
+      m.set(d.id, { nombre: x.nombre || "", nombreVisible: x.nombreVisible || "", foto: x.foto || "", rutinaId: typeof x.rutinaId === "string" ? x.rutinaId : null });
+    });
     fn(m);
   }, (e) => { sinError(e); alFallar?.(e); });
 }
@@ -367,9 +403,9 @@ export async function leerParaMigrar(uid, rutinaId) {
   return { existentes, elecciones };
 }
 
-/** Lee un documento de rutina (primero la caché). null si no existe. */
-export async function leerRutina(rutinaId) {
-  const s = await leerDoc(doc(db, "rutinas", rutinaId));
+/** Lee un documento de rutina (primero la caché; con `servidor`, del servidor). null si no existe. */
+export async function leerRutina(rutinaId, op) {
+  const s = await leerDoc(doc(db, "rutinas", rutinaId), op);
   return s.exists() ? { id: s.id, ...s.data() } : null;
 }
 

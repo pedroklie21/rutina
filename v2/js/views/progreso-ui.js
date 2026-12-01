@@ -111,17 +111,29 @@ export function yoHTML({ p, rutina, hoy, irA }) {
 
 // ---------- Detalle de un ejercicio (F-16) ----------
 
-/** @param {object} t tarjeta de progresoDe() */
-export function detalleHTML({ t, rutina, hoy, nombreFase = () => "Descarga" }) {
+/**
+ * @param {object} op
+ * @param {object} op.t        tarjeta de progresoDe()
+ * @param {object} op.rutina   rutina actual
+ * @param {Map} [op.rutinas]   id → rutina cargada (H8.1): el día de cada
+ *   registro sale de SU rutina; si no está cargada, se muestra sin día.
+ */
+export function detalleHTML({ t, rutina, rutinas = new Map(), hoy, nombreFase = () => "Descarga" }) {
   const k = discoDe(t.e?.equipo);
   const dia = (s) => {
-    const r = s.registros.find((x) => x.diaId && (!x.rutinaId || x.rutinaId === rutina.id));
-    const i = r ? (rutina.dias || []).findIndex((d) => d.id === r.diaId) : -1;
-    return i >= 0 ? `D${i + 1} ${rutina.dias[i].corto || rutina.dias[i].nombre}` : "—";
+    for (const r of s.registros) {
+      if (!r.diaId) continue;
+      const rr = !r.rutinaId || r.rutinaId === rutina.id ? rutina : rutinas.get(r.rutinaId);
+      const i = rr ? (rr.dias || []).findIndex((d) => d.id === r.diaId) : -1;
+      if (i < 0) continue;
+      const txt = esc(`D${i + 1} ${rr.dias[i].corto || rr.dias[i].nombre}`);
+      return rr === rutina ? txt : `${txt}<span class="small det-rut">${esc(rr.nombre || rr.id)}</span>`;
+    }
+    return "—";
   };
   const filas = [...t.sesiones].reverse().map((s) => `<tr>
       <td class="nw">${esc(fechaTabla(s.fecha, hoy))}</td>
-      <td>${esc(dia(s))}</td>
+      <td>${dia(s)}</td>
       <td>${esc(textoSeries(s.series, t.tipo))}${s.soloHoy ? ` <span class="tag hoy">Solo hoy</span>` : ""}${s.descarga ? ` <span class="tag desc">${esc(nombreFase(s))}</span>` : ""}</td>
     </tr>`).join("");
   return `<div class="ficha-c">
@@ -155,8 +167,9 @@ export function detalleHTML({ t, rutina, hoy, nombreFase = () => "Descarga" }) {
  * @param {string} op.grupo         HTML de la sección Grupo (H5.1)
  * @param {boolean} op.migrado      ya trajo sus datos de la v1.2 (H6)
  * @param {string} op.programa      HTML de "Programa" y "Durante el entrenamiento" (H8)
+ * @param {string} op.miRutina      HTML de "Mi rutina" (H8.1)
  */
-export function ajustesHTML({ nombreCampo, nombreGoogle, nombre, equipoNo, usuario, esAdmin, version, avatar, grupo = "", migrado = false, programa = "" }) {
+export function ajustesHTML({ nombreCampo, nombreGoogle, nombre, equipoNo, usuario, esAdmin, version, avatar, grupo = "", migrado = false, programa = "", miRutina = "" }) {
   const casillas = EQUIPO_AJUSTES.map((q) => `<label class="eq">
       <input type="checkbox" data-equipo="${esc(q.id)}"${equipoNo.has(q.id) ? "" : " checked"}>
       <span>${esc(q.txt)}</span>
@@ -170,6 +183,7 @@ export function ajustesHTML({ nombreCampo, nombreGoogle, nombre, equipoNo, usuar
         <button class="btn primary" type="button" data-accion="guardar-nombre">Guardar</button>
       </div>
     </section>
+    ${miRutina}
     ${programa}
     ${grupo}
     <section class="panel ajuste">
