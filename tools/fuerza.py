@@ -4,13 +4,15 @@ Cada ejercicio con tipoRegistro "peso" pertenece a una FAMILIA (mismo tipo de mo
 y músculo) que tiene un ejercicio ANCLA de peso libre. Para un registro:
 
     carga real       = carga total (discos + peso base, F-29) × multiplicador
-    kg equivalentes  = carga real × factor          (kg del ancla de su familia)
+    kg equivalentes  = carga real ÷ relativa        (kg del ancla de su familia)
 
 - multiplicador = 2 cuando el peso anotado es por mancuerna ("kg c/u", salvo los de
   una sola mancuerna: "unaMancuerna" en la librería) o por lado
   (ejercicios a una mano o a una pierna); si no, 1.
-- factor: estimación INICIAL (aproximada) de cuánto del ancla equivale a ese ejercicio.
-  La app la corrige con los datos reales del usuario y del grupo (calibración, H10).
+- relativa: estimación INICIAL (aproximada) de cuánta carga real se mueve en ese ejercicio
+  comparada con el ancla, con el mismo esfuerzo. 0,85 = el 85 % del ancla (mancuernas en
+  press); 2,0 = el doble (prensa). La app la corrige con los datos reales del usuario y del
+  grupo (calibración, H10).
 - confianza: "alta" (mismo implemento que el ancla), "media" (hay estudios o el cambio es
   pequeño) o "baja" (máquinas y poleas: dependen de la marca y la relación de poleas).
 
@@ -79,14 +81,14 @@ ANCLA = {
     "abdomen": "crunch-polea-alta",
 }
 
-# Factor por equipo cuando el ancla es de otro implemento: (factor, confianza).
+# Relativa por equipo cuando el ancla es de otro implemento: (relativa, confianza).
 POR_EQUIPO = {
     "barra": (1.0, "alta"), "barra_z": (1.0, "media"), "smith": (0.9, "media"),
     "mancuernas": (0.85, "media"), "kettlebell": (0.85, "media"),
     "maquina_discos": (1.0, "baja"), "maquina_selector": (1.0, "baja"), "polea": (1.0, "baja"),
 }
 
-# Ajustes por ejercicio: (factor, confianza, nota).
+# Ajustes por ejercicio: (relativa, confianza, nota).
 AJUSTES = {
     "press-banca-smith": (0.9, "media", "Smith ≈ 0,95 × banca libre − 6,8 kg (Cotterman 2005)"),
     "press-inclinado-barra": (0.82, "media", "inclinado ≈ 80–85 % del plano (aproximado)"),
@@ -103,11 +105,11 @@ AJUSTES = {
     "press-hombros-smith": (0.95, "media", "aproximado"),
     "sentadilla-smith": (1.0, "media", "en Smith la sentadilla suele ser igual o mayor que libre (Cotterman 2005)"),
     "sentadilla-frontal-barra": (0.82, "media", "frontal ≈ 80–85 % de la trasera (aproximado)"),
-    "sentadilla-hack": (0.8, "baja", "depende de la máquina (aproximado)"),
-    "prensa-piernas": (0.5, "baja", "prensa a 45°: se mueve mucho más peso que en sentadilla (aproximado)"),
-    "sentadilla-goblet": (0.6, "media", "una sola mancuerna al pecho (aproximado)"),
-    "sentadilla-goblet-talones-elevados": (0.55, "media", "una sola mancuerna (aproximado)"),
-    "sentadilla-bulgara-smith": (0.95, "media", "aproximado"),
+    "sentadilla-hack": (1.2, "baja", "con el trineo incluido se mueve algo más que en sentadilla; depende de la máquina (aproximado)"),
+    "prensa-piernas": (2.0, "baja", "prensa a 45°: se mueve alrededor del doble que en sentadilla (aproximado)"),
+    "sentadilla-goblet": (0.4, "baja", "una sola mancuerna al pecho: limita el peso (aproximado)"),
+    "sentadilla-goblet-talones-elevados": (0.38, "baja", "una sola mancuerna (aproximado)"),
+    "sentadilla-bulgara-smith": (1.1, "baja", "barra del Smith frente a dos mancuernas (aproximado)"),
     "step-up-cajon": (0.85, "media", "aproximado"),
     "zancada-inversa": (0.95, "media", ""),
     "zancadas-mancuernas": (0.95, "media", ""),
@@ -143,10 +145,14 @@ AJUSTES = {
     "extension-cuadriceps-una-pierna": (0.9, "media", "a una pierna, × 2"),
     "curl-femoral-de-pie": (0.9, "baja", "a una pierna, × 2"),
     "gemelos-una-pierna-escalon": (0.9, "baja", "a una pierna, × 2"),
-    "gemelos-prensa": (0.8, "baja", "aproximado"),
+    "gemelos-prensa": (1.3, "baja", "en la prensa se mueve más peso (aproximado)"),
     "gemelos-sentado-maquina": (0.7, "baja", "sentado trabaja más el sóleo (aproximado)"),
     "gemelos-sentado-mancuernas": (0.7, "baja", "aproximado"),
     "patada-gluteo-maquina": (1.0, "baja", ""),
+    "hip-thrust-mancuerna": (0.4, "baja", "una sola mancuerna sobre la cadera: limita el peso (aproximado)"),
+    "curl-femoral-mancuerna": (0.4, "baja", "una mancuerna entre los pies (aproximado)"),
+    "crunch-suelo-mancuerna": (0.3, "baja", "aproximado"),
+    "crunch-banco-declinado": (0.3, "baja", "aproximado"),
 }
 
 def main():
@@ -177,11 +183,13 @@ def main():
             else:
                 f, c = POR_EQUIPO.get(e["equipo"], (1.0, "baja"))
                 nota = "aproximado"
-        tabla[e["id"]] = {"familia": fam, "ancla": ancla, "multiplicador": mult, "factor": f, "confianza": c, **({"nota": nota} if nota else {})}
+        assert 0.2 <= f <= 3, (e["id"], f)
+        tabla[e["id"]] = {"familia": fam, "ancla": ancla, "multiplicador": mult, "relativa": f, "confianza": c, **({"nota": nota} if nota else {})}
     out = {
         "version": 1,
         "descripcion": "Equivalencias entre ejercicios (kg equivalentes). Valores iniciales aproximados: la app los corrige con los datos del usuario y del grupo.",
-        "formula": "kgEquivalentes = cargaTotal × multiplicador × factor (kg del ancla de su familia)",
+        "formula": "kgEquivalentes = cargaTotal × multiplicador ÷ relativa (kg del ancla de su familia)",
+        "relativa": "Carga real que se mueve en el ejercicio comparada con el ancla, con el mismo esfuerzo (0,85 = 85 %; 2,0 = el doble)",
         "pesoConfianza": {"alta": 1.0, "media": 0.7, "baja": 0.4},
         "margenSeguridad": {"alta": 0.1, "media": 0.1, "baja": 0.15},
         "calibracion": {"ventanaDias": 28, "pesoValorInicial": 3},
