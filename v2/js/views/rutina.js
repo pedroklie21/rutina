@@ -9,7 +9,7 @@ import {
   ponerGrupoEnPerfil, renombrarGrupo, ponerGrupoEnRegistros, escucharPerfilesGrupo, escucharRegistrosGrupo,
   guardarFechaInicio, leerRutina, cambiarRutina,
   escucharPrivado, guardarPrivado, escucharEquipo, guardarEquipo, leerEquipoDe, escucharNotas, guardarNota,
-  escucharMedidas, escucharMedidasGrupo, guardarMedida, borrarMedida, ponerCompartidoEnMedidas, restaurarRegistros
+  escucharMedidas, guardarMedida, borrarMedida, guardarCuerpoCompartido, borrarCuerpoCompartido, escucharCuerpoGrupo, restaurarRegistros
 } from "../db.js";
 import { mapaCorporal } from "../mapa.js";
 import { aviso, ocultar } from "../aviso.js";
@@ -27,7 +27,7 @@ import { historialDe, idsDeFecha } from "../historial.js";
 import { historialHTML, fechaConDia } from "./historial-ui.js";
 import { resumenSesion, textoCorto, textoDetallado } from "../resumen.js";
 import { resumenHTML } from "./resumen-ui.js";
-import { resumenCuerpo, cambioCorporal, leerMedida, f1 } from "../cuerpo.js";
+import { resumenCuerpo, cambioCorporal, resumenCompartido, textoCambio, leerMedida, f1 } from "../cuerpo.js";
 import { cuerpoHTML } from "./cuerpo-ui.js";
 import {
   usaPesoBase, tipoBase, cargaTotal, conCargaTotal, pesoBaseActual, etiquetaBase, pesoBaseValido, hayQuePreguntarAnteriores
@@ -192,7 +192,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   let notaEditando = null;    // bloqueId con la nota en edición
   let notaBorrador = null;    // lo tecleado en la nota (para que un repintado no lo borre)
   let medidas = [];           // medidas propias (F-05)
-  let medidasGrupo = [];      // medidas compartidas del grupo
+  let cuerpoGrupo = new Map(); // uid → cambio corporal que comparte cada miembro (cuerpoCompartido)
   let borradorMedida = { fecha: null, peso: "", cintura: "" };
   const molestiasAbiertas = new Set(); // bloques con "Me molesta…" desplegado (F-23)
   let histLimite = HIST_PASO; // sesiones visibles en Historial
@@ -886,8 +886,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     // H9: progreso corporal de quien lo comparte: SOLO el cambio, nunca el peso ni la cintura.
     const cuerpo = new Map();
     for (const m of ms) {
-      const lista = m.esYo ? (medidasCompartidas() ? medidas : []) : medidasGrupo.filter((x) => x.uid === m.uid);
-      const txt = lista.length ? cambioCorporal(lista, hoy) : null;
+      // El propio se calcula aquí (sale al momento, también sin señal); el de los
+      // demás sale de su cuerpoCompartido, solo si es de este grupo.
+      const doc = cuerpoGrupo.get(m.uid);
+      const txt = m.esYo ? (medidasCompartidas() ? cambioCorporal(medidas, hoy) : null)
+        : doc?.grupoId === grupo.id ? textoCambio(doc) : null;
       if (txt) cuerpo.set(m.uid, txt);
     }
     const opciones = ejerciciosDelGrupo(porUid, ejercicios);
@@ -1466,7 +1469,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     pararDatos();
     perfilesGrupo = new Map();
     registrosGrupo = [];
-    medidasGrupo = [];
+    cuerpoGrupo = new Map();
     datosGrupoListos = false;
     linkManual = null;
     borradorGrupoNombre = null;
@@ -1489,9 +1492,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     };
     const p1 = escucharPerfilesGrupo(id, (m) => { perfilesGrupo = m; asegurarRutinas(); repintarGrupo(); }, alFallar);
     const p2 = escucharRegistrosGrupo(id, (lista) => { registrosGrupo = lista; datosGrupoListos = true; repintarGrupo(); }, alFallar);
-    // H9: medidas que los miembros comparten (solo se muestra el cambio). Si
+    // H9: el cambio corporal que comparten los miembros (nunca las medidas). Si
     // falla, no corta lo demás: el grupo sigue sin la línea "Cuerpo".
-    const p3 = escucharMedidasGrupo(id, (lista) => { medidasGrupo = lista; repintarGrupo(); }, () => { medidasGrupo = []; });
+    const p3 = escucharCuerpoGrupo(id, (m) => { cuerpoGrupo = m; repintarGrupo(); }, () => { cuerpoGrupo = new Map(); });
     pararDatosGrupo = () => { vivo = false; p1(); p2(); p3(); };
   }
 
@@ -1515,7 +1518,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       grupoPendiente = meta.pendientes;
       if (!grupo) pararDatos();
       else arrancarDatosGrupo();
-      if (grupo !== undefined && perfilConfirmado) { alinearRegistros(); alinearMedidas(); }
+      if (grupo !== undefined && perfilConfirmado) { alinearRegistros(); sincronizarCuerpo(); }
       fin();
       repintarGrupo();
     }, () => { fin(); });
@@ -1580,7 +1583,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     ponerGrupoEnPerfil(usuario.uid, id);
     grupoId = id;
     alinearRegistros(id);
-    alinearMedidas({ destino: id, forzar: true });
+    sincronizarCuerpo({ destino: id, forzar: true });
     escucharMiGrupo(id);
     enfocarCompartir = true;
     repintarPanel();
@@ -1631,7 +1634,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     escucharMiGrupo(null); // primero se cortan las escuchas: después ya no hay permiso
     // Orden: registros y perfil a null; al final, quitarse de miembros.
     alinearRegistros(null);
-    alinearMedidas({ destino: null, forzar: true });
+    sincronizarCuerpo({ destino: null, forzar: true }); // antes de salir de miembros: después ya no habría permiso de grupo
     ponerGrupoEnPerfil(usuario.uid, null);
     grupoId = null;
     quitarmeDeGrupo(usuario.uid, g.id);
@@ -1670,7 +1673,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     ponerGrupoEnPerfil(usuario.uid, g.id);
     grupoId = g.id;
     alinearRegistros(g.id);
-    alinearMedidas({ destino: g.id, forzar: true });
+    sincronizarCuerpo({ destino: g.id, forzar: true });
     if (anterior) quitarmeDeGrupo(usuario.uid, anterior);
     escucharMiGrupo(g.id);
     repintarPanel();
@@ -2117,32 +2120,32 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   }
 
   // ---------- Cuerpo (H9, F-05) ----------
-  /** ¿Las medidas propias se comparten con el grupo ahora? */
+  /** ¿El progreso corporal se comparte con el grupo ahora? */
   const medidasCompartidas = () => privado.compartirCuerpo && !!grupoEfectivo();
   let privadoConfirmado = false; // el perfil privado llegó del servidor (no solo de la caché)
-  const intentadosMed = new Set();
+  let ultimoCuerpo;              // lo último publicado en cuerpoCompartido: firma, null = borrado, undefined = no se sabe
 
   /**
-   * Deja `compartido` y `grupoId` de las medidas propias según el ajuste y el
-   * grupo confirmado (mismo orden de escrituras que los registros). `forzar` =
-   * la persona acaba de cambiar el ajuste en este teléfono.
+   * Publica en cuerpoCompartido/{uid} SOLO el cambio corporal (lo calcula este
+   * teléfono), o lo borra si no se comparte, no hay grupo o faltan datos. Las
+   * medidas exactas nunca salen de medidas/, que solo lee su dueño.
+   * `destino` = grupo recién confirmado (crear, unirse) o null (salir).
+   * `forzar` = la persona acaba de cambiar algo en este teléfono.
    */
-  function alinearMedidas({ destino, forzar = false } = {}) {
+  function sincronizarCuerpo({ destino, forzar = false } = {}) {
     if (!forzar && (!privadoConfirmado || (destino === undefined && grupo === undefined))) return;
     const g = destino === undefined ? grupoEfectivo() : destino;
-    const objetivo = privado.compartirCuerpo && g ? g : null;
-    const ids = [];
-    for (const m of medidas) {
-      if ((m.compartido && m.grupoId ? m.grupoId : null) === objetivo) continue;
-      const k = `${m.id}|${objetivo}`;
-      if (!forzar && intentadosMed.has(k)) continue;
-      intentadosMed.add(k);
-      ids.push(m.id);
+    const r = privado.compartirCuerpo && g ? resumenCompartido(medidas, hoyStr()) : null;
+    if (r) {
+      const datos = { grupoId: g, ...r };
+      const f = JSON.stringify(datos);
+      if (f === ultimoCuerpo) return;
+      ultimoCuerpo = f;
+      guardarCuerpoCompartido(usuario.uid, datos);
+    } else if (ultimoCuerpo !== null) {
+      ultimoCuerpo = null;
+      borrarCuerpoCompartido(usuario.uid);
     }
-    if (!ids.length) return;
-    ponerCompartidoEnMedidas(ids, objetivo);
-    const set = new Set(ids);
-    medidas = medidas.map((m) => (set.has(m.id) ? { ...m, compartido: !!objetivo, grupoId: objetivo } : m));
   }
 
   function guardarMedidaUI() {
@@ -2159,9 +2162,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const id = `${usuario.uid}_${f}`;
     const prev = medidas.find((m) => m.id === id);
     const datos = { fecha: f, pesoKg: peso ?? prev?.pesoKg ?? null, cinturaCm: cint ?? prev?.cinturaCm ?? null };
-    const g = medidasCompartidas() ? grupoEfectivo() : null;
-    guardarMedida(usuario.uid, datos, g);
-    medidas = [...medidas.filter((m) => m.id !== id), { id, uid: usuario.uid, ...datos, compartido: !!g, grupoId: g }];
+    guardarMedida(usuario.uid, datos);
+    medidas = [...medidas.filter((m) => m.id !== id), { id, uid: usuario.uid, ...datos }];
+    sincronizarCuerpo({ forzar: true });
     borradorMedida = { fecha: null, peso: "", cintura: "" };
     repintarPanel();
     vista.querySelector('[data-accion="guardar-medida"]')?.focus({ preventScroll: true });
@@ -2175,13 +2178,14 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (!ok || !activo) return;
     borrarMedida(id);
     medidas = medidas.filter((x) => x.id !== id);
+    sincronizarCuerpo({ forzar: true });
     repintarPanel();
     aviso(`Borraste la medida del ${fechaCorta(m.fecha)}.`, {
       accion: "Deshacer", ms: MS_DESHACER,
       alTocar: () => {
-        const g = medidasCompartidas() ? grupoEfectivo() : null;
-        guardarMedida(usuario.uid, { fecha: m.fecha, pesoKg: m.pesoKg, cinturaCm: m.cinturaCm }, g);
-        medidas = [...medidas.filter((x) => x.id !== id), { ...m, compartido: !!g, grupoId: g }];
+        guardarMedida(usuario.uid, { fecha: m.fecha, pesoKg: m.pesoKg, cinturaCm: m.cinturaCm });
+        medidas = [...medidas.filter((x) => x.id !== id), m];
+        sincronizarCuerpo({ forzar: true });
         repintarPanel();
       }
     });
@@ -2192,7 +2196,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (privado.compartirCuerpo === on) return;
     privado = { ...privado, compartirCuerpo: on };
     guardarPrivado(usuario.uid, { compartirCuerpo: on });
-    alinearMedidas({ forzar: true });
+    sincronizarCuerpo({ forzar: true });
     aviso(on ? "Tu grupo verá solo el cambio de tu peso y tu cintura." : "Tu progreso corporal ya no se comparte.");
   }
 
@@ -2842,7 +2846,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       const clave = (x) => JSON.stringify([x.anioNacimiento, x.sexo, x.estaturaCm, [...x.molestias].sort(), x.compartirCuerpo]);
       const igual = clave(privado) === clave(pv);
       privado = pv;
-      if (pv.confirmado) { privadoConfirmado = true; alinearMedidas(); }
+      if (pv.confirmado) { privadoConfirmado = true; sincronizarCuerpo(); }
       if (!igual) repintar();
     });
     // Solo se repinta si cambió algo: el eco de una escritura propia no repinta.
@@ -2851,11 +2855,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       notas = m;
       if (!igual) repintar();
     });
-    const claveMedidas = (l) => JSON.stringify([...l].map((m) => [m.id, m.pesoKg, m.cinturaCm, m.compartido, m.grupoId ?? null]).sort());
+    const claveMedidas = (l) => JSON.stringify([...l].map((m) => [m.id, m.pesoKg, m.cinturaCm]).sort());
     pararMedidas = escucharMedidas(usuario.uid, (l) => {
       const igual = claveMedidas(l) === claveMedidas(medidas);
       medidas = l;
-      alinearMedidas();
+      sincronizarCuerpo();
       if (!igual) repintar();
     });
   }

@@ -127,17 +127,26 @@ service cloud.firestore {
     }
 
     // Medida: solo estos campos, fecha AAAA-MM-DD, peso 20–400 kg y cintura
-    // 30–250 cm (o null). grupoId solo si se comparte, y de un grupo propio.
+    // 30–250 cm (o null). Las medidas nunca llevan grupo: son solo del dueño.
     function medidaValida(d, medidaId) {
-      return d.keys().hasOnly(['uid', 'fecha', 'pesoKg', 'cinturaCm', 'compartido', 'grupoId', 'actualizado'])
+      return d.keys().hasOnly(['uid', 'fecha', 'pesoKg', 'cinturaCm', 'actualizado'])
         && d.uid == request.auth.uid
         && d.fecha is string && d.fecha.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && medidaId == request.auth.uid + '_' + d.fecha
         && numeroOpcional(d, 'pesoKg', 20, 400)
-        && numeroOpcional(d, 'cinturaCm', 30, 250)
-        && d.compartido is bool
-        && (d.compartido == true || !('grupoId' in d) || d.grupoId == null)
-        && grupoIdValido(d);
+        && numeroOpcional(d, 'cinturaCm', 30, 250);
+    }
+
+    // Progreso corporal compartido: solo el CAMBIO (nunca el peso ni la cintura).
+    function cuerpoValido(d, uid) {
+      return d.keys().hasOnly(['uid', 'grupoId', 'cambioPesoKg', 'cambioCinturaCm', 'semanas', 'desde', 'actualizado'])
+        && d.uid == uid
+        && d.grupoId is string
+        && grupoIdValido(d)
+        && numeroOpcional(d, 'cambioPesoKg', -100, 100)
+        && numeroOpcional(d, 'cambioCinturaCm', -100, 100)
+        && d.semanas is number && d.semanas >= 1 && d.semanas <= 520
+        && d.desde is string && d.desde.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
     }
 
     // ---------- Grupos ----------
@@ -211,17 +220,22 @@ service cloud.firestore {
     }
 
     // ---------- Peso corporal y cintura (H9, F-05) ----------
-    // Privadas por defecto. Si la persona comparte su progreso corporal, los
-    // miembros de SU grupo pueden leerlas (la app solo les muestra el cambio).
+    // Las medidas exactas son SOLO del dueño: nadie del grupo puede leerlas.
 
     match /medidas/{medidaId} {
-      allow read: if conSesion()
-        && (resource.data.uid == request.auth.uid
-          || (resource.data.compartido == true && miembroDe(resource.data.grupoId)));
+      allow read: if conSesion() && resource.data.uid == request.auth.uid;
       allow create: if conSesion() && medidaValida(request.resource.data, medidaId);
       allow update: if conSesion() && resource.data.uid == request.auth.uid
         && medidaValida(request.resource.data, medidaId);
       allow delete: if conSesion() && resource.data.uid == request.auth.uid;
+    }
+
+    // Lo que ve el grupo si la persona comparte su progreso corporal: el
+    // cambio que calculó su teléfono ("−1,2 kg y −2 cm en 4 semanas").
+    match /cuerpoCompartido/{uid} {
+      allow read: if esYo(uid) || miembroDe(resource.data.grupoId);
+      allow create, update: if esYo(uid) && cuerpoValido(request.resource.data, uid);
+      allow delete: if esYo(uid);
     }
 
     // Todo lo que no aparece arriba queda bloqueado.

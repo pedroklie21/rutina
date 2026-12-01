@@ -521,16 +521,15 @@ export function guardarNota(uid, ejercicioId, texto) {
 }
 
 // ---------- Medidas: medidas/{uid}_{fecha} ----------
-// Privadas por defecto. Con "Compartir mi progreso corporal" llevan
-// compartido = true y el grupoId; los miembros solo ven el CAMBIO en la app.
+// SOLO del dueño (las reglas no dejan leerlas a nadie más). Lo que ve el grupo
+// va aparte, en cuerpoCompartido/{uid}: solo el cambio.
 
 const datosMedida = (d) => {
-  const x = d.data({ serverTimestamps: "estimate" });
+  const x = d.data();
   return {
     id: d.id, uid: x.uid, fecha: x.fecha,
     pesoKg: typeof x.pesoKg === "number" ? x.pesoKg : null,
-    cinturaCm: typeof x.cinturaCm === "number" ? x.cinturaCm : null,
-    compartido: x.compartido === true, grupoId: x.grupoId ?? null
+    cinturaCm: typeof x.cinturaCm === "number" ? x.cinturaCm : null
   };
 };
 
@@ -541,35 +540,47 @@ export function escucharMedidas(uid, fn, alFallar) {
     (e) => { sinError(e); alFallar?.(e); });
 }
 
-/** Medidas compartidas del grupo (where grupoId == … y compartido == true). fn(Array). */
-export function escucharMedidasGrupo(grupoId, fn, alFallar) {
-  const q = query(collection(db, "medidas"), where("grupoId", "==", grupoId), where("compartido", "==", true));
-  return onSnapshot(q, (s) => { const l = []; s.forEach((d) => l.push(datosMedida(d))); fn(l); },
-    (e) => { sinError(e); alFallar?.(e); });
-}
-
-/**
- * Crea o reemplaza la medida de una fecha. `grupoId` = el grupo con el que se
- * comparte, o null = privada. No se espera: sin señal queda en cola.
- */
-export function guardarMedida(uid, { fecha, pesoKg, cinturaCm }, grupoId) {
-  const datos = { uid, fecha, pesoKg, cinturaCm, compartido: !!grupoId, actualizado: serverTimestamp() };
-  if (grupoId) datos.grupoId = grupoId;
-  return setDoc(doc(db, "medidas", `${uid}_${fecha}`), datos).catch(sinError);
+/** Crea o reemplaza la medida de una fecha. No se espera: sin señal queda en cola. */
+export function guardarMedida(uid, { fecha, pesoKg, cinturaCm }) {
+  return setDoc(doc(db, "medidas", `${uid}_${fecha}`), { uid, fecha, pesoKg, cinturaCm, actualizado: serverTimestamp() }).catch(sinError);
 }
 
 export function borrarMedida(id) {
   return deleteDoc(doc(db, "medidas", id)).catch(sinError);
 }
 
-/** Comparte (grupoId) o deja privadas (null) las medidas indicadas, en lotes de hasta 400. */
-export function ponerCompartidoEnMedidas(ids, grupoId) {
-  const cambio = grupoId ? { compartido: true, grupoId } : { compartido: false, grupoId: deleteField() };
-  for (let i = 0; i < ids.length; i += 400) {
-    const lote = writeBatch(db);
-    ids.slice(i, i + 400).forEach((id) => lote.update(doc(db, "medidas", id), cambio));
-    lote.commit().catch(sinError);
-  }
+// ---------- Progreso corporal compartido: cuerpoCompartido/{uid} ----------
+// {uid, grupoId, cambioPesoKg, cambioCinturaCm, semanas, desde, actualizado}.
+// Lo escribe el teléfono del dueño (ver cuerpo.js → resumenCompartido) y lo
+// leen los miembros de su grupo. Nunca lleva el peso ni la cintura exactos.
+
+/** Publica el cambio (set completo). No se espera: sin señal queda en cola. */
+export function guardarCuerpoCompartido(uid, { grupoId, cambioPesoKg, cambioCinturaCm, semanas, desde }) {
+  return setDoc(doc(db, "cuerpoCompartido", uid),
+    { uid, grupoId, cambioPesoKg, cambioCinturaCm, semanas, desde, actualizado: serverTimestamp() }).catch(sinError);
+}
+
+/** Deja de compartir: borra el documento. No se espera. */
+export function borrarCuerpoCompartido(uid) {
+  return deleteDoc(doc(db, "cuerpoCompartido", uid)).catch(sinError);
+}
+
+/** Cambios corporales que comparten los miembros del grupo (where grupoId == …). fn(Map uid → datos). */
+export function escucharCuerpoGrupo(grupoId, fn, alFallar) {
+  const q = query(collection(db, "cuerpoCompartido"), where("grupoId", "==", grupoId));
+  return onSnapshot(q, (s) => {
+    const m = new Map();
+    s.forEach((d) => {
+      const x = d.data();
+      m.set(d.id, {
+        grupoId: x.grupoId,
+        cambioPesoKg: typeof x.cambioPesoKg === "number" ? x.cambioPesoKg : null,
+        cambioCinturaCm: typeof x.cambioCinturaCm === "number" ? x.cambioCinturaCm : null,
+        semanas: typeof x.semanas === "number" ? x.semanas : 1
+      });
+    });
+    fn(m);
+  }, (e) => { sinError(e); alFallar?.(e); });
 }
 
 /**
