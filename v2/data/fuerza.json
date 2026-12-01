@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "descripcion": "Equivalencias entre ejercicios (kg equivalentes). Valores iniciales aproximados: la app los corrige con los datos del usuario y del grupo.",
   "formula": "kgEquivalentes = cargaTotal × multiplicador ÷ relativa (kg del ancla de su familia)",
   "relativa": "Carga real que se mueve en el ejercicio comparada con el ancla, con el mismo esfuerzo (0,85 = 85 %; 2,0 = el doble)",
@@ -86,6 +86,159 @@
     },
     "zancada": {
       "ancla": "sentadilla-bulgara"
+    }
+  },
+  "puntos": {
+    "descripcion": "Puntos de fuerza (H11): 100 = intermedio para tu peso corporal (y tu sexo, si lo diste). puntos = 100 × (kgEquivalentes ÷ peso^exponente) ÷ (referencia × pesoReferencia ÷ pesoReferencia^exponente). Sin sexo: promedio de las dos referencias.",
+    "exponente": 0.67,
+    "pesoReferencia": {
+      "hombre": 80,
+      "mujer": 60
+    },
+    "ventanaDias": 56,
+    "niveles": [
+      {
+        "id": "principiante",
+        "nombre": "Principiante",
+        "desde": 0
+      },
+      {
+        "id": "novato",
+        "nombre": "Novato",
+        "desde": 50
+      },
+      {
+        "id": "intermedio",
+        "nombre": "Intermedio",
+        "desde": 100
+      },
+      {
+        "id": "avanzado",
+        "nombre": "Avanzado",
+        "desde": 150
+      },
+      {
+        "id": "elite",
+        "nombre": "Élite",
+        "desde": 200
+      }
+    ],
+    "referencias": {
+      "abdomen": {
+        "hombre": 0.65,
+        "mujer": 0.42,
+        "confianza": "baja"
+      },
+      "antebrazo": {
+        "hombre": 0.35,
+        "mujer": 0.23,
+        "confianza": "baja"
+      },
+      "aperturas": {
+        "hombre": 0.4,
+        "mujer": 0.26,
+        "confianza": "baja"
+      },
+      "bisagra-isquios": {
+        "hombre": 1.15,
+        "mujer": 0.86,
+        "confianza": "baja"
+      },
+      "curl": {
+        "hombre": 0.45,
+        "mujer": 0.29,
+        "confianza": "baja"
+      },
+      "curl-femoral": {
+        "hombre": 0.55,
+        "mujer": 0.41,
+        "confianza": "baja"
+      },
+      "dorsal-aislado": {
+        "hombre": 0.4,
+        "mujer": 0.26,
+        "confianza": "baja"
+      },
+      "elevacion-frontal": {
+        "hombre": 0.25,
+        "mujer": 0.16,
+        "confianza": "baja"
+      },
+      "elevacion-lateral": {
+        "hombre": 0.2,
+        "mujer": 0.13,
+        "confianza": "baja"
+      },
+      "empuje-cadera": {
+        "hombre": 1.5,
+        "mujer": 1.12,
+        "confianza": "baja"
+      },
+      "encogimientos": {
+        "hombre": 1.3,
+        "mujer": 0.85,
+        "confianza": "baja"
+      },
+      "extension-cuadriceps": {
+        "hombre": 0.85,
+        "mujer": 0.64,
+        "confianza": "baja"
+      },
+      "extension-triceps": {
+        "hombre": 0.45,
+        "mujer": 0.29,
+        "confianza": "baja"
+      },
+      "gemelos": {
+        "hombre": 1.3,
+        "mujer": 0.98,
+        "confianza": "baja"
+      },
+      "gluteo-aislado": {
+        "hombre": 0.4,
+        "mujer": 0.3,
+        "confianza": "baja"
+      },
+      "hombro-posterior": {
+        "hombre": 0.2,
+        "mujer": 0.13,
+        "confianza": "baja"
+      },
+      "peso-muerto": {
+        "hombre": 1.6,
+        "mujer": 1.2,
+        "confianza": "media"
+      },
+      "press-horizontal": {
+        "hombre": 1.0,
+        "mujer": 0.65,
+        "confianza": "media"
+      },
+      "press-vertical": {
+        "hombre": 0.65,
+        "mujer": 0.42,
+        "confianza": "baja"
+      },
+      "remo": {
+        "hombre": 0.85,
+        "mujer": 0.55,
+        "confianza": "baja"
+      },
+      "sentadilla": {
+        "hombre": 1.35,
+        "mujer": 1.01,
+        "confianza": "media"
+      },
+      "tiron-vertical": {
+        "hombre": 0.85,
+        "mujer": 0.55,
+        "confianza": "baja"
+      },
+      "zancada": {
+        "hombre": 0.6,
+        "mujer": 0.45,
+        "confianza": "baja"
+      }
     }
   },
   "ejercicios": {
@@ -1153,6 +1306,9 @@
     }
   },
   "fuentes": [
+    "Barbell Medicine, Strength Standards (rangos recreativos tras ~1 año de entrenamiento). https://www.barbellmedicine.com/blog/strength-standards/",
+    "van den Hoek DJ et al. Normative data for the squat, bench press and deadlift exercises in powerlifting. J Sci Med Sport. 2024 (CC BY 4.0). https://pubmed.ncbi.nlm.nih.gov/39060209/",
+    "NSCA, Normalizing Fitness Data (escalado alométrico). https://www.nsca.com/education/articles/kinetic-select/normalizing-fitness-data/",
     "Cotterman ML, Darby LA, Skelly WA. Comparison of muscle force production using the Smith machine and free weights for bench press and squat exercises. J Strength Cond Res. 2005. https://pubmed.ncbi.nlm.nih.gov/15705030/"
   ]
 }

@@ -155,6 +155,36 @@ AJUSTES = {
     "crunch-banco-declinado": (0.3, "baja", "aproximado"),
 }
 
+# Referencias para "Puntos de fuerza" (H11): 1RM estimado del ANCLA (en carga real:
+# anotado × multiplicador) dividido por el peso corporal, para alguien de nivel
+# INTERMEDIO (1–2 años de entrenamiento constante) = 100 puntos, con el peso de
+# referencia de abajo. La app escala por peso corporal^0,67 (escalado alométrico).
+# Grandes básicos: a partir de rangos publicados (Barbell Medicine, ~1 año: sentadilla
+# 1–1,5, banca 0,7–1,1, peso muerto 1,25–1,75 × peso corporal) y la diferencia entre
+# sexos de los datos de van den Hoek 2024. El resto: estimaciones propias, aproximadas.
+PESO_REF = {"hombre": 80, "mujer": 60}
+MUJER_TREN_SUP, MUJER_TREN_INF = 0.65, 0.75
+INFERIOR = {"sentadilla", "zancada", "bisagra-isquios", "peso-muerto", "empuje-cadera", "gemelos",
+            "extension-cuadriceps", "curl-femoral", "gluteo-aislado"}
+REF_HOMBRE = {  # familia: (ratio intermedio, confianza de la referencia)
+    "press-horizontal": (1.0, "media"), "sentadilla": (1.35, "media"), "peso-muerto": (1.6, "media"),
+    "bisagra-isquios": (1.15, "baja"), "press-vertical": (0.65, "baja"), "remo": (0.85, "baja"),
+    "tiron-vertical": (0.85, "baja"), "zancada": (0.6, "baja"), "empuje-cadera": (1.5, "baja"),
+    "gemelos": (1.3, "baja"), "curl": (0.45, "baja"), "extension-triceps": (0.45, "baja"),
+    "elevacion-lateral": (0.2, "baja"), "hombro-posterior": (0.2, "baja"), "elevacion-frontal": (0.25, "baja"),
+    "aperturas": (0.4, "baja"), "extension-cuadriceps": (0.85, "baja"), "curl-femoral": (0.55, "baja"),
+    "antebrazo": (0.35, "baja"), "encogimientos": (1.3, "baja"), "dorsal-aislado": (0.4, "baja"),
+    "gluteo-aislado": (0.4, "baja"), "abdomen": (0.65, "baja"),
+}
+
+def referencias():
+    assert set(REF_HOMBRE) == set(ANCLA), set(ANCLA) ^ set(REF_HOMBRE)
+    out = {}
+    for fam, (r, c) in sorted(REF_HOMBRE.items()):
+        m = MUJER_TREN_INF if fam in INFERIOR else MUJER_TREN_SUP
+        out[fam] = {"hombre": r, "mujer": round(r * m, 2), "confianza": c}
+    return out
+
 def main():
     E = json.load(open(DATA + "ejercicios.json"))
     lista = E["ejercicios"] if isinstance(E, dict) else E
@@ -186,7 +216,7 @@ def main():
         assert 0.2 <= f <= 3, (e["id"], f)
         tabla[e["id"]] = {"familia": fam, "ancla": ancla, "multiplicador": mult, "relativa": f, "confianza": c, **({"nota": nota} if nota else {})}
     out = {
-        "version": 1,
+        "version": 2,
         "descripcion": "Equivalencias entre ejercicios (kg equivalentes). Valores iniciales aproximados: la app los corrige con los datos del usuario y del grupo.",
         "formula": "kgEquivalentes = cargaTotal × multiplicador ÷ relativa (kg del ancla de su familia)",
         "relativa": "Carga real que se mueve en el ejercicio comparada con el ancla, con el mismo esfuerzo (0,85 = 85 %; 2,0 = el doble)",
@@ -194,8 +224,23 @@ def main():
         "margenSeguridad": {"alta": 0.1, "media": 0.1, "baja": 0.15},
         "calibracion": {"ventanaDias": 28, "pesoValorInicial": 3},
         "familias": {fam: {"ancla": a} for fam, a in sorted(ANCLA.items())},
+        "puntos": {
+            "descripcion": "Puntos de fuerza (H11): 100 = intermedio para tu peso corporal (y tu sexo, si lo diste). puntos = 100 × (kgEquivalentes ÷ peso^exponente) ÷ (referencia × pesoReferencia ÷ pesoReferencia^exponente). Sin sexo: promedio de las dos referencias.",
+            "exponente": 0.67,
+            "pesoReferencia": PESO_REF,
+            "ventanaDias": 56,
+            "niveles": [{"id": "principiante", "nombre": "Principiante", "desde": 0},
+                        {"id": "novato", "nombre": "Novato", "desde": 50},
+                        {"id": "intermedio", "nombre": "Intermedio", "desde": 100},
+                        {"id": "avanzado", "nombre": "Avanzado", "desde": 150},
+                        {"id": "elite", "nombre": "Élite", "desde": 200}],
+            "referencias": referencias(),
+        },
         "ejercicios": dict(sorted(tabla.items())),
-        "fuentes": ["Cotterman ML, Darby LA, Skelly WA. Comparison of muscle force production using the Smith machine and free weights for bench press and squat exercises. J Strength Cond Res. 2005. https://pubmed.ncbi.nlm.nih.gov/15705030/"],
+        "fuentes": ["Barbell Medicine, Strength Standards (rangos recreativos tras ~1 año de entrenamiento). https://www.barbellmedicine.com/blog/strength-standards/",
+                    "van den Hoek DJ et al. Normative data for the squat, bench press and deadlift exercises in powerlifting. J Sci Med Sport. 2024 (CC BY 4.0). https://pubmed.ncbi.nlm.nih.gov/39060209/",
+                    "NSCA, Normalizing Fitness Data (escalado alométrico). https://www.nsca.com/education/articles/kinetic-select/normalizing-fitness-data/",
+                    "Cotterman ML, Darby LA, Skelly WA. Comparison of muscle force production using the Smith machine and free weights for bench press and squat exercises. J Strength Cond Res. 2005. https://pubmed.ncbi.nlm.nih.gov/15705030/"],
     }
     with open(DATA + "fuerza.json", "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, indent=2)
