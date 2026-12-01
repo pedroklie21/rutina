@@ -1,78 +1,119 @@
 {
+ "regiones": [
+  {
+   "id": "pecho",
+   "nombre": "Pecho"
+  },
+  {
+   "id": "espalda",
+   "nombre": "Espalda"
+  },
+  {
+   "id": "hombros",
+   "nombre": "Hombros"
+  },
+  {
+   "id": "brazos",
+   "nombre": "Brazos"
+  },
+  {
+   "id": "piernas",
+   "nombre": "Piernas"
+  },
+  {
+   "id": "core",
+   "nombre": "Core"
+  }
+ ],
  "grupos": [
   {
    "id": "pecho",
    "nombre": "Pecho",
+   "region": "pecho",
    "recuperacionHoras": 72
   },
   {
    "id": "espalda",
    "nombre": "Espalda",
+   "region": "espalda",
    "recuperacionHoras": 72
   },
   {
    "id": "hombro_frontal",
    "nombre": "Hombro frontal",
+   "region": "hombros",
    "recuperacionHoras": 48
   },
   {
    "id": "hombro_lateral",
    "nombre": "Hombro lateral",
+   "region": "hombros",
    "recuperacionHoras": 48
   },
   {
    "id": "hombro_posterior",
    "nombre": "Hombro posterior",
+   "region": "hombros",
    "recuperacionHoras": 48
   },
   {
    "id": "biceps",
    "nombre": "Bíceps",
+   "region": "brazos",
    "recuperacionHoras": 48
   },
   {
    "id": "triceps",
    "nombre": "Tríceps",
+   "region": "brazos",
    "recuperacionHoras": 48
   },
   {
    "id": "cuadriceps",
    "nombre": "Cuádriceps",
+   "region": "piernas",
    "recuperacionHoras": 72
   },
   {
    "id": "isquios",
    "nombre": "Isquios",
+   "region": "piernas",
    "recuperacionHoras": 72
   },
   {
    "id": "gluteos",
    "nombre": "Glúteos",
+   "region": "piernas",
    "recuperacionHoras": 72
   },
   {
    "id": "gemelos",
    "nombre": "Gemelos",
+   "region": "piernas",
    "recuperacionHoras": 48
   },
   {
    "id": "abdomen",
    "nombre": "Abdomen",
+   "region": "core",
    "recuperacionHoras": 48
   },
   {
    "id": "aductores",
    "nombre": "Aductores",
+   "region": "piernas",
    "recuperacionHoras": 48
   },
   {
    "id": "lumbar",
    "nombre": "Lumbar",
+   "region": "espalda",
    "recuperacionHoras": 72
   },
   {
    "id": "antebrazo",
    "nombre": "Antebrazo",
+   "region": "brazos",
    "recuperacionHoras": 48
   }
  ],
