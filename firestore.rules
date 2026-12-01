@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Reglas de seguridad de Firestore · Gymbrosio v2 (última revisión: H9)
+// Reglas de seguridad de Firestore · Gymbrosio v2 (última revisión: H11)
 // Se pegan en la consola de Firebase: Firestore Database → Reglas → Publicar.
 // Cada vez que este archivo cambie, hay que volver a pegarlo.
 
@@ -75,8 +75,8 @@ service cloud.firestore {
         allow read, write: if esYo(uid);
       }
 
-      // Perfil privado (H9): año de nacimiento, sexo, estatura, molestias y
-      // "compartir progreso corporal". Solo la propia persona; los miembros del
+      // Perfil privado (H9): año de nacimiento, sexo, estatura, molestias,
+      // "compartir progreso corporal" y (H11) "compartir puntos de fuerza". Solo la propia persona; los miembros del
       // grupo NO lo leen (por eso no va en usuarios/{uid}).
       match /privado/{docId} {
         allow read, delete: if esYo(uid);
@@ -111,13 +111,14 @@ service cloud.firestore {
     }
 
     function privadoValido(d) {
-      return d.keys().hasOnly(['anioNacimiento', 'sexo', 'estaturaCm', 'molestias', 'compartirCuerpo', 'actualizado'])
+      return d.keys().hasOnly(['anioNacimiento', 'sexo', 'estaturaCm', 'molestias', 'compartirCuerpo', 'compartirFuerza', 'actualizado'])
         && numeroOpcional(d, 'anioNacimiento', 1900, 2100)
         && numeroOpcional(d, 'estaturaCm', 50, 260)
         && (!('sexo' in d) || d.sexo in ['hombre', 'mujer', 'nd'])
         && (!('molestias' in d) || (d.molestias is list && d.molestias.size() <= 6
           && d.molestias.toSet().difference(['hombro', 'codo', 'muneca', 'lumbar', 'cadera', 'rodilla'].toSet()).size() == 0))
-        && (!('compartirCuerpo' in d) || d.compartirCuerpo is bool);
+        && (!('compartirCuerpo' in d) || d.compartirCuerpo is bool)
+        && (!('compartirFuerza' in d) || d.compartirFuerza is bool);
     }
 
     function equipoValido(d) {
@@ -147,6 +148,33 @@ service cloud.firestore {
         && numeroOpcional(d, 'cambioCinturaCm', -100, 100)
         && d.semanas is number && d.semanas >= 1 && d.semanas <= 520
         && d.desde is string && d.desde.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // ---------- Validaciones del H11 ----------
+
+    // Un valor de la lista de puntos: no existe (lista más corta) o es un
+    // entero entre 0 y 1000. Las reglas no tienen bucles: se revisa por índice.
+    function puntoOk(l, i) {
+      return l.size() <= i || (l[i] is int && l[i] >= 0 && l[i] <= 1000);
+    }
+
+    function puntosOk(p) {
+      return p is map && p.size() <= 20
+        && puntoOk(p.values(), 0) && puntoOk(p.values(), 1) && puntoOk(p.values(), 2) && puntoOk(p.values(), 3)
+        && puntoOk(p.values(), 4) && puntoOk(p.values(), 5) && puntoOk(p.values(), 6) && puntoOk(p.values(), 7)
+        && puntoOk(p.values(), 8) && puntoOk(p.values(), 9) && puntoOk(p.values(), 10) && puntoOk(p.values(), 11)
+        && puntoOk(p.values(), 12) && puntoOk(p.values(), 13) && puntoOk(p.values(), 14) && puntoOk(p.values(), 15)
+        && puntoOk(p.values(), 16) && puntoOk(p.values(), 17) && puntoOk(p.values(), 18) && puntoOk(p.values(), 19);
+    }
+
+    // Puntos de fuerza compartidos: puntos enteros por grupo muscular y el nivel.
+    function fuerzaValida(d, uid) {
+      return d.keys().hasOnly(['uid', 'grupoId', 'puntos', 'nivel', 'actualizado'])
+        && d.uid == uid
+        && d.grupoId is string
+        && grupoIdValido(d)
+        && puntosOk(d.puntos)
+        && d.nivel is string && d.nivel.size() >= 1 && d.nivel.size() <= 20;
     }
 
     // ---------- Grupos ----------
@@ -235,6 +263,15 @@ service cloud.firestore {
     match /cuerpoCompartido/{uid} {
       allow read: if esYo(uid) || miembroDe(resource.data.grupoId);
       allow create, update: if esYo(uid) && cuerpoValido(request.resource.data, uid);
+      allow delete: if esYo(uid);
+    }
+
+    // Puntos de fuerza que comparte la persona (H11). Los puntos dejan adivinar
+    // el peso corporal: solo existe si la persona activa "Compartir mis puntos
+    // de fuerza con el grupo". Leen el dueño y los miembros de ese grupo.
+    match /fuerzaCompartida/{uid} {
+      allow read: if esYo(uid) || miembroDe(resource.data.grupoId);
+      allow create, update: if esYo(uid) && fuerzaValida(request.resource.data, uid);
       allow delete: if esYo(uid);
     }
 

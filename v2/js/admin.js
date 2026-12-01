@@ -127,6 +127,48 @@ function revisarFuerza(fuerza, lista) {
   const cal = fuerza.calibracion;
   if (!(Number.isInteger(cal?.ventanaDias) && cal.ventanaDias > 0)) problemas.push("Fuerza: calibracion.ventanaDias debe ser un número entero de días");
   if (!(typeof cal?.pesoValorInicial === "number" && cal.pesoValorInicial > 0)) problemas.push("Fuerza: calibracion.pesoValorInicial debe ser mayor que 0");
+  if (fuerza.puntos != null) problemas.push(...revisarPuntos(fuerza.puntos, fuerza.familias));
+  return problemas;
+}
+
+// Revisa el bloque puntos de fuerza.json (H11): puntos de fuerza por grupo muscular.
+function revisarPuntos(p, familias) {
+  const problemas = [];
+  if (!esObjeto(p)) return ["Fuerza: puntos debe ser un objeto"];
+  const num = (v) => typeof v === "number" && Number.isFinite(v);
+  if (!(num(p.exponente) && p.exponente >= 0.3 && p.exponente <= 1)) problemas.push("Puntos: exponente debe estar entre 0,3 y 1");
+  for (const s of ["hombre", "mujer"])
+    if (!(num(p.pesoReferencia?.[s]) && p.pesoReferencia[s] >= 30 && p.pesoReferencia[s] <= 200)) problemas.push(`Puntos: pesoReferencia.${s} debe estar entre 30 y 200 kg`);
+  if (!(Number.isInteger(p.ventanaDias) && p.ventanaDias > 0)) problemas.push("Puntos: ventanaDias debe ser un número entero de días mayor que 0");
+  if (!Array.isArray(p.niveles) || !p.niveles.length) problemas.push("Puntos: niveles[] no puede estar vacío");
+  else {
+    p.niveles.forEach((n, i) => {
+      if (!n?.id || !n.nombre) problemas.push(`Puntos: el nivel #${i + 1} necesita id y nombre`);
+      if (!num(n?.desde)) problemas.push(`Puntos: el nivel ${n?.id ?? `#${i + 1}`} necesita "desde" (número)`);
+      else if (i > 0 && num(p.niveles[i - 1]?.desde) && !(n.desde > p.niveles[i - 1].desde)) problemas.push(`Puntos: los niveles deben ir ordenados por "desde" (${n.id})`);
+    });
+  }
+  if (!esObjeto(p.referencias)) problemas.push("Puntos: falta referencias{}");
+  else {
+    for (const fam of Object.keys(familias || {})) {
+      const r = p.referencias[fam];
+      if (!r) { problemas.push(`Puntos: falta la referencia de la familia ${fam}`); continue; }
+      if (!(num(r.hombre) && r.hombre > 0) || !(num(r.mujer) && r.mujer > 0)) problemas.push(`Puntos: la referencia de ${fam} necesita hombre y mujer mayores que 0`);
+      if (!CONFIANZAS.includes(r.confianza)) problemas.push(`Puntos: la referencia de ${fam} tiene confianza "${r.confianza ?? ""}" (alta, media o baja)`);
+    }
+    for (const fam of Object.keys(p.referencias)) if (!familias?.[fam]) problemas.push(`Puntos: hay una referencia para "${fam}", que no es una familia`);
+  }
+  return problemas;
+}
+
+// Revisa las horas de recuperación de cada grupo de musculos.json (H11; si falta, la app usa 48).
+function revisarRecuperacion(musculos) {
+  const problemas = [];
+  for (const g of Array.isArray(musculos?.grupos) ? musculos.grupos : []) {
+    if (g?.recuperacionHoras == null) continue;
+    const h = g.recuperacionHoras;
+    if (!(typeof h === "number" && h >= 12 && h <= 168)) problemas.push(`Músculos: recuperacionHoras de ${g.id} debe ser un número entre 12 y 168`);
+  }
   return problemas;
 }
 
@@ -181,6 +223,7 @@ function revisarSemilla({ ejercicios, indice, rutinas, musculos, claves, program
   if (ejercicios.total !== lista.length) problemas.push(`ejercicios.json dice total ${ejercicios.total} pero trae ${lista.length}`);
   problemas.push(...revisarRutinas(indice, rutinas, ids));
   if (!Array.isArray(musculos.musculos) || !Array.isArray(musculos.grupos)) problemas.push("musculos.json no tiene musculos[] y grupos[]");
+  problemas.push(...revisarRecuperacion(musculos));
   if (!Array.isArray(claves.secciones) || !claves.secciones.length) problemas.push("claves.json no tiene secciones[]");
   for (const [i, x] of (claves.secciones || []).entries()) {
     const nombre = x?.id || `#${i + 1}`;
@@ -216,14 +259,19 @@ const textoPrograma = (p) =>
   `${(p.fases || []).length} fases${p.ciclo?.desdeSemana ? ` · ciclo desde la semana ${p.ciclo.desdeSemana}` : ""} · v${p.version}`;
 
 // Fuerza (H10): familias, ejercicios con equivalencia y versión.
-const textoFuerza = (f) => `${Object.keys(f.familias || {}).length} familias · ${Object.keys(f.ejercicios || {}).length} ejercicios · v${f.version}`;
+const textoFuerza = (f) => `${Object.keys(f.familias || {}).length} familias · ${Object.keys(f.ejercicios || {}).length} ejercicios` +
+  `${f.puntos ? ` · puntos (${Object.keys(f.puntos.referencias || {}).length} referencias)` : " · sin puntos"} · v${f.version}`;
+
+// Músculos: cuántos, cuántos grupos y (H11) cuántos traen horas de recuperación.
+const textoMusculos = (m) => `${(m.musculos || []).length} músculos · ${(m.grupos || []).length} grupos` +
+  ` · recuperación en ${(m.grupos || []).filter((g) => typeof g?.recuperacionHoras === "number").length}`;
 
 function resumenSemilla({ ejercicios, indice, rutinas, musculos, claves, programa, fuerza }) {
   return {
     ejercicios: (ejercicios.ejercicios || []).length,
     rutinas: new Map(rutinas.map((r) => [r.id, { nombre: r.nombre || r.id, texto: textoRutina(r) }])),
     recomendada: indice.recomendada,
-    musculos: `${(musculos.musculos || []).length} músculos · ${(musculos.grupos || []).length} grupos`,
+    musculos: textoMusculos(musculos),
     claves: textoClaves(claves),
     programa: textoPrograma(programa),
     fuerza: textoFuerza(fuerza)
@@ -253,7 +301,7 @@ async function leerEstadoFirestore() {
     ejercicios: cuenta.data().count,
     rutinas: lista,
     recomendada: recomendada.exists() ? recomendada.data().recomendada || "—" : "—",
-    musculos: m ? `${(m.musculos || []).length} músculos · ${(m.grupos || []).length} grupos` : "—",
+    musculos: m ? textoMusculos(m) : "—",
     claves: c ? textoClaves(c) : "—",
     programa: p ? textoPrograma(p) : "—",
     fuerza: fuerza.exists() ? textoFuerza(fuerza.data()) : "—",
