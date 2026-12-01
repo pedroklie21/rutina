@@ -33,28 +33,29 @@ function rangoSemana(ini, fin, hoy) {
  * @param {Array} op.miembros          de miembrosDe()
  * @param {Map} op.resumenes           uid → resumenMiembro()
  * @param {boolean} op.cargando        aún no llegaron los datos del grupo
- * @param {object} op.rutina
+ * @param {(uid: string) => object|null} op.rutinaDe  rutina de cada miembro (H8.1:
+ *   sus días previstos y sus chips salen de SU rutina; null = no está en el teléfono)
  * @param {string} op.hoy
  * @param {{ini, fin}} op.semana
  * @param {Array<{id, nombre}>} op.opciones   ejercicios para comparar
  * @param {string|null} op.compararId
  * @param {object|null} op.comparacion        de compararEjercicio()
  */
-export function grupoHTML({ grupo, miembros, resumenes, cargando, rutina, hoy, semana, opciones, compararId, comparacion }) {
-  const dias = rutina.dias || [];
+export function grupoHTML({ grupo, miembros, resumenes, cargando, rutinaDe, hoy, semana, opciones, compararId, comparacion }) {
   const tarjetas = miembros.map((m) => {
     const s = resumenes.get(m.uid);
+    const dias = rutinaDe(m.uid)?.dias || [];
     const chips = dias.map((d, i) => {
       const on = !!s?.dias.has(d.id);
       return `<span class="chip${on ? " on" : ""}">${on ? '<span class="sr">Hecho: </span>' : ""}D${i + 1} ${esc(d.corto || d.nombre)}</span>`;
     }).join("");
     const datos = s
       ? `<div class="gdat">
-          <span><b>${s.sesiones}<small>/${s.previstos}</small></b> sesiones</span>
+          <span><b>${s.sesiones}${s.previstos ? `<small>/${s.previstos}</small>` : ""}</b> sesiones</span>
           <span><b>${s.series}</b> series</span>
           <span><b>${s.mejoraron}${s.comparados ? `<small>/${s.comparados}</small>` : ""}</b> mejoraron</span>
         </div>
-        <div class="chips">${chips}</div>`
+        ${chips ? `<div class="chips">${chips}</div>` : ""}`
       : `<p class="small">${cargando ? "Cargando…" : "Sin datos todavía."}</p>`;
     return `<li class="gcard${m.esYo ? " yo" : ""}">
         <div class="ghead">${avatarDe(m.nombre, m.foto)}<span class="mname">${esc(m.nombre)}${tu(m)}</span></div>

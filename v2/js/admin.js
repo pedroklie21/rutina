@@ -2,7 +2,7 @@
 // Solo el administrador puede escribir: lo garantizan las reglas (firestore.rules).
 import {
   collection, doc, writeBatch, serverTimestamp,
-  getCountFromServer, getDocFromServer
+  getCountFromServer, getDocFromServer, getDocsFromServer
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 import { db } from "./firebase.js";
 import { alCambiarSesion, entrarConGoogle, cerrarSesion } from "./auth.js";
@@ -28,13 +28,24 @@ async function leerJSON(nombre) {
   return r.json();
 }
 
+// Rutinas (H8.1): data/rutinas/index.json = {recomendada, rutinas: [ids]} y un
+// archivo por rutina, data/rutinas/{id}.json. (data/rutina.json queda como
+// histórico: ya no se lee.)
 async function leerSemilla() {
-  const [ejercicios, rutina, musculos, claves, programa] = await Promise.all([
-    leerJSON("ejercicios.json"), leerJSON("rutina.json"), leerJSON("musculos.json"), leerJSON("claves.json"),
+  const [ejercicios, indice, musculos, claves, programa] = await Promise.all([
+    leerJSON("ejercicios.json"), leerJSON("rutinas/index.json"), leerJSON("musculos.json"), leerJSON("claves.json"),
     leerJSON("programa.json")
   ]);
-  return { ejercicios, rutina, musculos, claves, programa };
+  const ids = Array.isArray(indice?.rutinas) ? indice.rutinas : [];
+  const rutinas = await Promise.all(ids.map((id) => {
+    if (typeof id !== "string" || !/^[a-z0-9-]+$/.test(id)) throw new Error(`rutinas/index.json tiene un id no válido: "${id}"`);
+    return leerJSON(`rutinas/${id}.json`).then((r) => ({ ...r, _archivo: id }));
+  }));
+  return { ejercicios, indice, rutinas, musculos, claves, programa };
 }
+
+/** La rutina tal como se sube (sin el nombre del archivo, que solo sirve para revisar). */
+const sinArchivo = ({ _archivo, ...r }) => r;
 
 const TIPOS_CLAVES = ["tabla", "lista", "pasos"];
 
@@ -48,8 +59,8 @@ function clavesParaFirestore(claves) {
   };
 }
 
-// Revisa programa.json (H8): fases, ciclo y calentamiento.
-function revisarPrograma(programa, rutina) {
+// Revisa programa.json (H8): fases, ciclo y calentamiento (de los días de todas las rutinas).
+function revisarPrograma(programa, rutinas) {
   const problemas = [];
   const fases = Array.isArray(programa?.fases) ? programa.fases : [];
   if (!fases.length) problemas.push("programa.json no tiene fases[]");
@@ -78,15 +89,53 @@ function revisarPrograma(programa, rutina) {
     if (!Array.isArray(cal.aproximacion?.primerEjercicio) || !cal.aproximacion.primerEjercicio.every((p) => typeof p?.porcentaje === "number"))
       problemas.push("Programa: calentamiento.aproximacion.primerEjercicio necesita {porcentaje, reps}");
     const mov = cal.movilidad || {};
-    for (const d of rutina.dias || [])
+    for (const r of rutinas) for (const d of r.dias || [])
       if (d.calentamiento && !Array.isArray(mov[d.calentamiento]))
-        problemas.push(`El día ${d.id} usa el calentamiento "${d.calentamiento}", que no está en programa.json`);
+        problemas.push(`El día ${d.id} (${r.id}) usa el calentamiento "${d.calentamiento}", que no está en programa.json`);
+  }
+  return problemas;
+}
+
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+// Revisa las rutinas (H8.1): índice, ids, días, opciones y campos del bloque.
+function revisarRutinas(indice, rutinas, idsEjercicios) {
+  const problemas = [];
+  const ids = new Set(rutinas.map((r) => r._archivo));
+  if (!rutinas.length) problemas.push("rutinas/index.json no tiene rutinas[]");
+  if (ids.size !== rutinas.length) problemas.push("rutinas/index.json repite una rutina");
+  if (!indice?.recomendada || !ids.has(indice.recomendada))
+    problemas.push(`rutinas/index.json: la recomendada "${indice?.recomendada ?? ""}" no está en la lista de rutinas`);
+  const bloquesVistos = new Map(); // bloqueId → rutina
+  for (const r of rutinas) {
+    const n = r._archivo;
+    if (r.id !== n) problemas.push(`rutinas/${n}.json tiene id "${r.id}" (debe ser "${n}")`);
+    if (!r.nombre) problemas.push(`La rutina ${n} no tiene nombre`);
+    if (r.disponibleDesde != null && !FECHA.test(String(r.disponibleDesde))) problemas.push(`La rutina ${n}: disponibleDesde debe ser AAAA-MM-DD`);
+    if (r.semanas != null && !(Number.isInteger(r.semanas) && r.semanas > 0)) problemas.push(`La rutina ${n}: semanas debe ser un número entero`);
+    if (r.reemplaza != null && !ids.has(r.reemplaza)) problemas.push(`La rutina ${n} reemplaza a "${r.reemplaza}", que no está en el índice`);
+    if (!Array.isArray(r.dias) || !r.dias.length) problemas.push(`La rutina ${n} no tiene días`);
+    const dias = new Set();
+    for (const d of r.dias || []) {
+      if (!d.id) problemas.push(`La rutina ${n} tiene un día sin id`);
+      if (dias.has(d.id)) problemas.push(`La rutina ${n} repite el día ${d.id}`);
+      dias.add(d.id);
+      for (const b of d.bloques || []) {
+        if (!b.id) { problemas.push(`El día ${d.id} (${n}) tiene un bloque sin id`); continue; }
+        if (bloquesVistos.has(b.id)) problemas.push(`El bloque ${b.id} está en ${bloquesVistos.get(b.id)} y en ${n}`);
+        bloquesVistos.set(b.id, n);
+        for (const o of b.opciones || [])
+          if (!idsEjercicios.has(o)) problemas.push(`El bloque ${b.id} (${n}) usa "${o}", que no está en la librería`);
+      }
+    }
+    for (const x of r.semanaTipo || [])
+      if (x != null && !dias.has(x)) problemas.push(`La rutina ${n}: semanaTipo usa el día "${x}", que no existe`);
   }
   return problemas;
 }
 
 // Revisa la semilla antes de subirla. Devuelve una lista de problemas (vacía = todo bien).
-function revisarSemilla({ ejercicios, rutina, musculos, claves, programa }) {
+function revisarSemilla({ ejercicios, indice, rutinas, musculos, claves, programa }) {
   const problemas = [];
   const lista = ejercicios.ejercicios || [];
   const ids = new Set();
@@ -96,9 +145,7 @@ function revisarSemilla({ ejercicios, rutina, musculos, claves, programa }) {
     ids.add(e.id);
   }
   if (ejercicios.total !== lista.length) problemas.push(`ejercicios.json dice total ${ejercicios.total} pero trae ${lista.length}`);
-  if (!rutina.id) problemas.push("rutina.json no tiene id");
-  for (const d of rutina.dias || []) for (const b of d.bloques || []) for (const o of b.opciones || [])
-    if (!ids.has(o)) problemas.push(`El bloque ${b.id} usa "${o}", que no está en la librería`);
+  problemas.push(...revisarRutinas(indice, rutinas, ids));
   if (!Array.isArray(musculos.musculos) || !Array.isArray(musculos.grupos)) problemas.push("musculos.json no tiene musculos[] y grupos[]");
   if (!Array.isArray(claves.secciones) || !claves.secciones.length) problemas.push("claves.json no tiene secciones[]");
   for (const [i, x] of (claves.secciones || []).entries()) {
@@ -109,28 +156,35 @@ function revisarSemilla({ ejercicios, rutina, musculos, claves, programa }) {
       problemas.push(`Claves: la tabla ${nombre} necesita columnas[] y filas[[...]]`);
     else if (x.tipo !== "tabla" && (!Array.isArray(x.items) || !x.items.length)) problemas.push(`Claves: la sección ${nombre} necesita items[]`);
   }
-  problemas.push(...revisarPrograma(programa, rutina));
+  problemas.push(...revisarPrograma(programa, rutinas));
   return problemas;
 }
 
 const textoClaves = (c) => `${(c.secciones || []).length} secciones · v${c.version}`;
 
-// Rutina: días, bloques, versión y (H8) en cuántos días hay calentamiento.
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const fechaCorta = (f) => { const [, m, d] = String(f).split("-").map(Number); return `${d} ${MESES[m - 1] || ""}`; };
+
+// Rutina: días, bloques, versión, (H8) en cuántos días hay calentamiento y
+// (H8.1) semanas y fecha desde la que está disponible.
 function textoRutina(r) {
   const dias = r.dias || [];
   const bloques = dias.reduce((n, d) => n + (d.bloques || []).length, 0);
   const cal = dias.filter((d) => d.calentamiento).length;
-  return `${dias.length} días · ${bloques} bloques · v${r.version} · calentamiento en ${cal}/${dias.length} días`;
+  return `${dias.length} días · ${bloques} bloques · v${r.version}` +
+    `${r.semanas ? ` · ${r.semanas} semanas` : ""}${r.disponibleDesde ? ` · desde ${fechaCorta(r.disponibleDesde)}` : ""}` +
+    ` · calentamiento en ${cal}/${dias.length} días`;
 }
 
 // Programa (H8): fases, desde qué semana se repite el ciclo y versión.
 const textoPrograma = (p) =>
   `${(p.fases || []).length} fases${p.ciclo?.desdeSemana ? ` · ciclo desde la semana ${p.ciclo.desdeSemana}` : ""} · v${p.version}`;
 
-function resumenSemilla({ ejercicios, rutina, musculos, claves, programa }) {
+function resumenSemilla({ ejercicios, indice, rutinas, musculos, claves, programa }) {
   return {
     ejercicios: (ejercicios.ejercicios || []).length,
-    rutina: textoRutina(rutina),
+    rutinas: new Map(rutinas.map((r) => [r.id, { nombre: r.nombre || r.id, texto: textoRutina(r) }])),
+    recomendada: indice.recomendada,
     musculos: `${(musculos.musculos || []).length} músculos · ${(musculos.grupos || []).length} grupos`,
     claves: textoClaves(claves),
     programa: textoPrograma(programa)
@@ -139,23 +193,26 @@ function resumenSemilla({ ejercicios, rutina, musculos, claves, programa }) {
 
 // ---------- Firestore ----------
 
-async function leerEstadoFirestore(rutinaId) {
-  const [cuenta, rutina, musculos, claves, programa, semilla] = await Promise.all([
+async function leerEstadoFirestore() {
+  const [cuenta, rutinas, recomendada, musculos, claves, programa, semilla] = await Promise.all([
     getCountFromServer(collection(db, "ejercicios")),
-    getDocFromServer(doc(db, "rutinas", rutinaId)),
+    getDocsFromServer(collection(db, "rutinas")),
+    getDocFromServer(doc(db, "config", "rutinas")),
     getDocFromServer(doc(db, "config", "musculos")),
     getDocFromServer(doc(db, "config", "claves")),
     getDocFromServer(doc(db, "config", "programa")),
     getDocFromServer(doc(db, "config", "semilla"))
   ]);
-  const r = rutina.exists() ? rutina.data() : null;
+  const lista = new Map();
+  rutinas.forEach((d) => { const r = d.data(); lista.set(d.id, { nombre: r.nombre || d.id, texto: textoRutina(r) }); });
   const m = musculos.exists() ? musculos.data() : null;
   const c = claves.exists() ? claves.data() : null;
   const p = programa.exists() ? programa.data() : null;
   const s = semilla.exists() ? semilla.data() : null;
   return {
     ejercicios: cuenta.data().count,
-    rutina: r ? textoRutina(r) : "—",
+    rutinas: lista,
+    recomendada: recomendada.exists() ? recomendada.data().recomendada || "—" : "—",
     musculos: m ? `${(m.musculos || []).length} músculos · ${(m.grupos || []).length} grupos` : "—",
     claves: c ? textoClaves(c) : "—",
     programa: p ? textoPrograma(p) : "—",
@@ -165,11 +222,13 @@ async function leerEstadoFirestore(rutinaId) {
 }
 
 // Sube todo en una sola operación (todo o nada). Sobrescribe lo que haya
-// con el mismo id; no borra ejercicios que ya no estén en la semilla.
-async function cargarEnFirestore({ ejercicios, rutina, musculos, claves, programa }, email) {
+// con el mismo id; no borra ejercicios ni rutinas que ya no estén en la semilla.
+async function cargarEnFirestore({ ejercicios, indice, rutinas, musculos, claves, programa }, email) {
   const lote = writeBatch(db);
   for (const e of ejercicios.ejercicios) lote.set(doc(db, "ejercicios", e.id), e);
-  lote.set(doc(db, "rutinas", rutina.id), rutina);
+  // Rutinas (H8.1): todas las del índice y cuál es la recomendada.
+  for (const r of rutinas) lote.set(doc(db, "rutinas", r.id), sinArchivo(r));
+  lote.set(doc(db, "config", "rutinas"), { recomendada: indice.recomendada });
   lote.set(doc(db, "config", "musculos"), musculos);
   lote.set(doc(db, "config", "claves"), clavesParaFirestore(claves));
   // Programa (H8). No tiene listas dentro de listas (semanas va dentro de cada fase).
@@ -177,8 +236,8 @@ async function cargarEnFirestore({ ejercicios, rutina, musculos, claves, program
   lote.set(doc(db, "config", "semilla"), {
     ejerciciosVersion: ejercicios.version,
     ejerciciosTotal: ejercicios.ejercicios.length,
-    rutinaId: rutina.id,
-    rutinaVersion: rutina.version,
+    rutinas: Object.fromEntries(rutinas.map((r) => [r.id, r.version ?? null])),
+    recomendada: indice.recomendada,
     clavesVersion: claves.version ?? null,
     programaVersion: programa.version ?? null,
     cargadoEn: serverTimestamp(),
@@ -262,7 +321,7 @@ async function vistaAdmin(usuario) {
     </section>
     <section class="panel">
       <h3>Cargar en Firestore</h3>
-      <p class="small">Sube la librería, la rutina, los músculos, las claves y el programa en una sola operación (todo o nada). Sobrescribe lo que haya con el mismo nombre y no borra nada más. Se puede repetir sin duplicar.</p>
+      <p class="small">Sube la librería, las rutinas (y cuál es la recomendada), los músculos, las claves y el programa en una sola operación (todo o nada). Sobrescribe lo que haya con el mismo nombre y no borra nada más. Se puede repetir sin duplicar.</p>
       ${problemas.length ? `<ul class="error">${problemas.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
       <div class="btns col">
         <button class="btn primary grande" id="cargar" type="button" ${problemas.length ? "disabled" : ""}>Cargar en Firestore</button>
@@ -280,10 +339,19 @@ async function vistaAdmin(usuario) {
   const ultima = document.getElementById("ultima");
   async function refrescar() {
     try {
-      const fs = await leerEstadoFirestore(semilla.rutina.id);
+      const fs = await leerEstadoFirestore();
+      // Una fila por rutina: las del índice y, después, las que solo están en Firestore.
+      const ids = [...resumen.rutinas.keys(), ...[...fs.rutinas.keys()].filter((id) => !resumen.rutinas.has(id))];
+      const filasRutinas = ids.map((id) => {
+        const sem = resumen.rutinas.get(id), fir = fs.rutinas.get(id);
+        const nombre = `Rutina: ${(sem || fir).nombre}${id === resumen.recomendada ? " · recomendada" : ""}`;
+        return fila(nombre, sem ? sem.texto : "—", fir ? fir.texto : "—");
+      }).join("");
+      const nombreRec = (id) => resumen.rutinas.get(id)?.nombre || fs.rutinas.get(id)?.nombre || id;
       tabla.innerHTML =
         fila("Ejercicios", resumen.ejercicios, fs.ejercicios) +
-        fila("Rutina", resumen.rutina, fs.rutina) +
+        filasRutinas +
+        fila("Recomendada", nombreRec(resumen.recomendada), fs.recomendada === "—" ? "—" : nombreRec(fs.recomendada)) +
         fila("Músculos", resumen.musculos, fs.musculos) +
         fila("Claves", resumen.claves, fs.claves) +
         fila("Programa", resumen.programa, fs.programa);
@@ -297,7 +365,8 @@ async function vistaAdmin(usuario) {
   const boton = document.getElementById("cargar");
   const estado = document.getElementById("estado");
   boton.onclick = async () => {
-    if (!confirm(`¿Cargar ${resumen.ejercicios} ejercicios, la rutina, los músculos, las claves y el programa en Firestore?`)) return;
+    const nr = resumen.rutinas.size;
+    if (!confirm(`¿Cargar ${resumen.ejercicios} ejercicios, ${nr === 1 ? "la rutina" : `las ${nr} rutinas`}, los músculos, las claves y el programa en Firestore?`)) return;
     boton.disabled = true;
     estado.className = "small";
     estado.textContent = "Guardando…";
