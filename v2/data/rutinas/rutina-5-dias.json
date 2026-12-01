@@ -1,0 +1,596 @@
+{
+  "id": "rutina-5-dias",
+  "nombre": "Rutina 5 Días",
+  "version": 1,
+  "semanaTipo": [
+    "d1",
+    "d2",
+    null,
+    "d3",
+    "d4",
+    "d5",
+    null
+  ],
+  "dias": [
+    {
+      "id": "d1",
+      "v1Id": "dia1",
+      "corto": "Torso",
+      "nombre": "Torso (fuerza)",
+      "desc": "Pecho, espalda, hombros y brazos con pesos pesados.",
+      "tiempo": "65–80 min",
+      "cardio": "25–30 min de caminata inclinada después de las pesas.",
+      "calentamiento": "torso",
+      "bloques": [
+        {
+          "id": "d1-b1",
+          "nombre": "Press horizontal",
+          "grupo": "pecho",
+          "secundarios": [
+            "triceps",
+            "hombro_frontal"
+          ],
+          "series": 3,
+          "repsMin": 6,
+          "repsMax": 8,
+          "descanso": "2–3 min",
+          "nota": null,
+          "opciones": [
+            "press-pecho-maquina",
+            "press-banca-mancuernas",
+            "press-banca-barra"
+          ]
+        },
+        {
+          "id": "d1-b2",
+          "nombre": "Remo pesado",
+          "grupo": "espalda",
+          "secundarios": [
+            "hombro_posterior",
+            "biceps"
+          ],
+          "series": 3,
+          "repsMin": 6,
+          "repsMax": 8,
+          "descanso": "2–3 min",
+          "nota": null,
+          "opciones": [
+            "remo-maquina-apoyo-pecho",
+            "remo-mancuerna-una-mano",
+            "remo-barra"
+          ]
+        },
+        {
+          "id": "d1-b3",
+          "nombre": "Press vertical",
+          "grupo": "hombro_frontal",
+          "secundarios": [
+            "hombro_lateral",
+            "triceps"
+          ],
+          "series": 3,
+          "repsMin": 8,
+          "repsMax": 10,
+          "descanso": "2 min",
+          "nota": null,
+          "opciones": [
+            "press-hombro-maquina",
+            "press-militar-mancuernas-sentado",
+            "landmine-press"
+          ]
+        },
+        {
+          "id": "d1-b4",
+          "nombre": "Tirón vertical",
+          "grupo": "espalda",
+          "secundarios": [
+            "biceps"
+          ],
+          "series": 3,
+          "repsMin": 10,
+          "repsMax": 12,
+          "descanso": "1,5–2 min",
+          "nota": null,
+          "opciones": [
+            "jalon-pecho",
+            "pullover-mancuerna",
+            "dominadas-asistidas"
+          ]
+        },
+        {
+          "id": "d1-b5",
+          "nombre": "Elevación lateral",
+          "grupo": "hombro_lateral",
+          "secundarios": [],
+          "series": 3,
+          "repsMin": 12,
+          "repsMax": 15,
+          "descanso": "1 min",
+          "nota": null,
+          "opciones": [
+            "elevaciones-laterales-maquina",
+            "elevaciones-laterales-mancuernas",
+            "elevacion-lateral-polea"
+          ]
+        },
+        {
+          "id": "d1-b6",
+          "nombre": "Curl",
+          "grupo": "biceps",
+          "secundarios": [
+            "antebrazo"
+          ],
+          "series": 2,
+          "repsMin": 10,
+          "repsMax": 12,
+          "descanso": "1 min",
+          "nota": "Superserie con el siguiente",
+          "opciones": [
+            "curl-predicador-maquina",
+            "curl-mancuernas-alterno",
+            "curl-barra-z"
+          ]
+        },
+        {
+          "id": "d1-b7",
+          "nombre": "Extensión",
+          "grupo": "triceps",
+          "secundarios": [],
+          "series": 2,
+          "repsMin": 10,
+          "repsMax": 12,
+          "descanso": "1 min",
+          "nota": null,
+          "opciones": [
+            "extension-triceps-polea",
+            "extension-acostado-mancuernas",
+            "fondos-entre-bancos"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d2",
+      "v1Id": "dia2",
+      "corto": "Pierna 1",
+      "nombre": "Pierna 1 (cuádriceps)",
+      "desc": "Parte delantera del muslo, isquios, gemelos y abdomen.",
+      "tiempo": "60–75 min",
+      "cardio": "opcional y suave, 15–20 min sin mucha inclinación.",
+      "calentamiento": "pierna",
+      "bloques": [
+        {
+          "id": "d2-b1",
+          "nombre": "Sentadilla",
+          "grupo": "cuadriceps",
+          "secundarios": [
+            "gluteos"
+          ],
+          "series": 3,
+          "repsMin": 6,
+          "repsMax": 8,
+          "descanso": "2–3 min",
+          "nota": null,
+          "opciones": [
+            "sentadilla-hack",
+            "sentadilla-goblet",
+            "sentadilla-trasera-barra"
+          ]
+        },
+        {
+          "id": "d2-b2",
+          "nombre": "Bisagra de cadera",
+          "grupo": "isquios",
+          "secundarios": [
+            "gluteos",
+            "lumbar"
+          ],
+          "series": 3,
+          "repsMin": 8,
+          "repsMax": 10,
+          "descanso": "2 min",
+          "nota": null,
+          "opciones": [
+            "hiperextensiones-45",
+            "peso-muerto-rumano-mancuernas",
+            "peso-muerto-rumano-barra"
+          ]
+        },
+        {
+          "id": "d2-b3",
+          "nombre": "Prensa",
+          "grupo": "cuadriceps",
+          "secundarios": [
+            "gluteos"
+          ],
+          "series": 2,
+          "repsMin": 10,
+          "repsMax": 12,
+          "descanso": "2 min",
+          "nota": null,
+          "opciones": [
+            "prensa-piernas",
+            "sentadilla-bulgara",
+            "step-up-cajon"
+          ]
+        },
+        {
+          "id": "d2-b4",
+          "nombre": "Curl femoral",
+          "grupo": "isquios",
+          "secundarios": [],
+          "series": 3,
+          "repsMin": 10,
+          "repsMax": 12,
+          "descanso": "1,5 min",
+          "nota": null,
+          "opciones": [
+            "curl-femoral-sentado",
+            "curl-femoral-mancuerna",
+            "curl-nordico-asistido"
+          ]
+        },
+        {
+          "id": "d2-b5",
+          "nombre": "Gemelos de pie",
+          "grupo": "gemelos",
+          "secundarios": [],
+          "series": 3,
+          "repsMin": 10,
+          "repsMax": 15,
+          "descanso": "1 min",
+          "nota": null,
+          "opciones": [
+            "gemelos-de-pie-maquina",
+            "gemelos-una-pierna-escalon",
+            "gemelos-prensa"
+          ]
+        },
+        {
+          "id": "d2-b6",
+          "nombre": "Flexión de tronco",
+          "grupo": "abdomen",
+          "secundarios": [],
+          "series": 2,
+          "repsMin": 10,
+          "repsMax": 15,
+          "descanso": "1 min",
+          "nota": null,
+          "opciones": [
+            "crunch-polea-alta",
+            "crunch-suelo-mancuerna",
+            "dead-bug"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d3",
+      "v1Id": "dia3",
+      "corto": "Empuje",
+      "nombre": "Empuje",
+      "desc": "Pecho, hombros y tríceps.",
+      "tiempo": "60–70 min",
+      "cardio": "25–30 min de caminata inclinada después de las pesas.",
+      "calentamiento": "torso",
+      "bloques": [
+        {
+          "id": "d3-b1",
+          "nombre": "Press inclinado",
+          "grupo": "pecho",
+          "secundarios": [
+            "hombro_frontal",
+            "triceps"
+          ],
+          "series": 3,
+          "repsMin": 8,
+          "repsMax": 10,
+          "descanso": "2 min",
+          "nota": null,
+          "opciones": [
+            "press-inclinado-maquina",
+            "press-inclinado-mancuernas",
+            "press-inclinado-smith"
+          ]
+        },
+        {
+          "id": "d3-b2",
+          "nombre": "Press plano",
+          "grupo": "pecho",
+          "secundarios": [
+            "triceps"
+          ],
+          "series": 2,
+          "repsMin": 8,
+          "repsMax": 12,
+          "descanso": "2 min",
+          "nota": null,
+          "opciones": [
+            "press-pecho-maquina",
+            "press-banca-mancuernas",
+            "fondos-asistidos-paralelas"
+          ]
+        },
+        {
+          "id": "d3-b3",
+          "nombre": "Aperturas",
+          "grupo": "pecho",
+          "secundarios": [],
+          "series": 2,
+          "repsMin": 12,
+          "repsMax": 15,
+          "descanso": "1–1,5 min",
+          "nota": null,
+          "opciones": [
+            "aperturas-maquina",
+            "aperturas-mancuernas",
+            "cruces-polea"
+          ]
+        },
+        {
+          "id": "d3-b4",
+          "nombre": "Elevación lateral",
+          "grupo": "hombro_lateral",
+          "secundarios": [],
+          "series": 3,
+          "repsMin": 12,
+          "repsMax": 15,
+          "descanso": "1 min",
+          "nota": null,
+          "opciones": [
+            "elevaciones-laterales-maquina",
+            "elevaciones-laterales-mancuernas",
+            "elevacion-lateral-polea"
+          ]
+        },
+        {
+          "id": "d3-b5",
+          "nombre": "Extensión tras nuca",
+          "grupo": "triceps",
+          "secundarios": [],
+          "series": 3,
+          "repsMin": 10,
+          "repsMax": 12,
+          "descanso": "1–1,5 min",
+          "nota": null,
+          "opciones": [
+            "extension-triceps-tras-nuca-polea",
+            "extension-tras-nuca-mancuerna",
+            "press-frances-barra-z"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d4",
+      "v1Id": "dia4",
+      "corto": "Tirón",
+      "nombre": "Tirón",
+      "desc": "Espalda, parte trasera del hombro y bíceps.",
+      "tiempo": "60–70 min",
+      "cardio": "25–30 min de caminata inclinada después de las pesas.",
+      "calentamiento": "torso",
+      "bloques": [
+        {
+          "id": "d4-b1",
+          "nombre": "Tirón vertical",
+          "grupo": "espalda",
+          "secundarios": [
+            "biceps"
+          ],
+          "series": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "descanso": "2 min",
+          "nota": null,
+          "opciones": [
+            "jalon-agarre-neutro",
+            "pullover-mancuerna",
+            "dominadas-asistidas"
+          ]
+        },
+        {
+          "id": "d4-b2",
+          "nombre": "Remo con apoyo",
+          "grupo": "espalda",
+          "secundarios": [
+            "hombro_posterior",
+            "biceps"
+          ],
+          "series": 3,
+          "repsMin": 8,
+          "repsMax": 10,
+          "descanso": "2 min",
+          "nota": null,
+          "opciones": [
+            "remo-maquina-apoyo-pecho",
+            "remo-mancuernas-banco-inclinado",
+            "remo-t"
+          ]
+        },
+        {
+          "id": "d4-b3",
+          "nombre": "Remo en polea",
+          "grupo": "espalda",
+          "secundarios": [
+            "biceps"
+          ],
+          "series": 2,
+          "repsMin": 10,
+          "repsMax": 12,
+          "descanso": "1,5–2 min",
+          "nota": null,
+          "opciones": [
+            "remo-polea-baja",
+            "remo-mancuerna-una-mano",
+            "remo-invertido-smith"
+          ]
+        },
+        {
+          "id": "d4-b4",
+          "nombre": "Hombro posterior",
+          "grupo": "hombro_posterior",
+          "secundarios": [
+            "espalda"
+          ],
+          "series": 3,
+          "repsMin": 12,
+          "repsMax": 15,
+          "descanso": "1 min",
+          "nota": null,
+          "opciones": [
+            "pajaros-maquina",
+            "pajaros-mancuernas",
+            "face-pull"
+          ]
+        },
+        {
+          "id": "d4-b5",
+          "nombre": "Curl con bíceps estirado",
+          "grupo": "biceps",
+          "secundarios": [],
+          "series": 3,
+          "repsMin": 10,
+          "repsMax": 12,
+          "descanso": "1–1,5 min",
+          "nota": null,
+          "opciones": [
+            "curl-bayesian-polea",
+            "curl-banco-inclinado",
+            "curl-barra-z"
+          ]
+        },
+        {
+          "id": "d4-b6",
+          "nombre": "Curl martillo",
+          "grupo": "biceps",
+          "secundarios": [
+            "antebrazo"
+          ],
+          "series": 2,
+          "repsMin": 10,
+          "repsMax": 12,
+          "descanso": "1 min",
+          "nota": null,
+          "opciones": [
+            "curl-martillo-polea",
+            "curl-martillo-mancuernas",
+            "curl-invertido-barra-z"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d5",
+      "v1Id": "dia5",
+      "corto": "Pierna 2",
+      "nombre": "Pierna 2 (glúteo e isquios)",
+      "desc": "Glúteos, parte trasera del muslo, cuádriceps, gemelos y abdomen.",
+      "tiempo": "60–75 min",
+      "cardio": "opcional y suave. El domingo, caminata libre de 30 min ayuda a recuperar.",
+      "calentamiento": "pierna",
+      "bloques": [
+        {
+          "id": "d5-b1",
+          "nombre": "Unilateral / hack",
+          "grupo": "cuadriceps",
+          "secundarios": [
+            "gluteos"
+          ],
+          "series": 3,
+          "repsMin": 8,
+          "repsMax": 10,
+          "descanso": "2 min",
+          "nota": null,
+          "opciones": [
+            "sentadilla-hack",
+            "sentadilla-bulgara",
+            "zancada-inversa"
+          ]
+        },
+        {
+          "id": "d5-b2",
+          "nombre": "Empuje de cadera",
+          "grupo": "gluteos",
+          "secundarios": [
+            "isquios"
+          ],
+          "series": 3,
+          "repsMin": 8,
+          "repsMax": 10,
+          "descanso": "2 min",
+          "nota": null,
+          "opciones": [
+            "hip-thrust-maquina",
+            "hip-thrust-mancuerna",
+            "hip-thrust-barra"
+          ]
+        },
+        {
+          "id": "d5-b3",
+          "nombre": "Extensión de cuádriceps",
+          "grupo": "cuadriceps",
+          "secundarios": [],
+          "series": 3,
+          "repsMin": 10,
+          "repsMax": 15,
+          "descanso": "1–1,5 min",
+          "nota": null,
+          "opciones": [
+            "extension-cuadriceps",
+            "sentadilla-goblet-talones-elevados",
+            "sentadilla-sissy-asistida"
+          ]
+        },
+        {
+          "id": "d5-b4",
+          "nombre": "Curl femoral",
+          "grupo": "isquios",
+          "secundarios": [],
+          "series": 3,
+          "repsMin": 10,
+          "repsMax": 12,
+          "descanso": "1,5 min",
+          "nota": null,
+          "opciones": [
+            "curl-femoral-acostado",
+            "peso-muerto-rumano-una-pierna",
+            "curl-femoral-fitball"
+          ]
+        },
+        {
+          "id": "d5-b5",
+          "nombre": "Gemelos sentado",
+          "grupo": "gemelos",
+          "secundarios": [],
+          "series": 3,
+          "repsMin": 12,
+          "repsMax": 15,
+          "descanso": "1 min",
+          "nota": null,
+          "opciones": [
+            "gemelos-sentado-maquina",
+            "gemelos-sentado-mancuernas",
+            "gemelos-prensa"
+          ]
+        },
+        {
+          "id": "d5-b6",
+          "nombre": "Elevación de piernas",
+          "grupo": "abdomen",
+          "secundarios": [],
+          "series": 2,
+          "repsMin": 10,
+          "repsMax": 15,
+          "descanso": "1 min",
+          "nota": null,
+          "opciones": [
+            "elevaciones-piernas-silla-romana",
+            "crunch-banco-declinado",
+            "elevaciones-piernas-colgado"
+          ]
+        }
+      ]
+    }
+  ]
+}

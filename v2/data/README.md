@@ -27,3 +27,10 @@ Se agrega por tandas en `tools/build_data.py`. Cada ejercicio nuevo indica su `f
 | 3 | Piernas, glúteos, gemelos, core | 35 |
 
 Total: 182 ejercicios (77 de la v1.2 + 105 nuevos).
+
+## Rutinas por bloques (`rutinas/`)
+Desde el H8.1, cada rutina es un archivo en `v2/data/rutinas/{id}.json` y `rutinas/index.json` dice cuáles se cargan y cuál es la **recomendada** (la que se ofrece con "Rutina nueva · Empezar").
+- `rutina-5-dias.json`: la rutina original (copia de `rutina.json`, que queda como histórico).
+- `bloque-2.json`: Bloque 2, disponible desde el 7 de diciembre de 2026, 8 semanas. Campos nuevos: `nombre`, `descripcion`, `disponibleDesde`, `semanas`, `reemplaza`.
+- Se generan con `python3 tools/rutina_bloque_2.py .`, que valida las opciones contra la librería y muestra las series semanales por músculo frente a la rutina anterior.
+- Los ids de días y bloques llevan el prefijo del bloque (`b2-d1-b1`), para que no se mezclen con los de otras rutinas.
