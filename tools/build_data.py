@@ -542,6 +542,14 @@ def main():
     for n, i in V1.items():          # conserva el nombre de la v1 como alias si cambió
         if by_id[i]["nombre"] != n and n not in by_id[i]["alias"]:
             by_id[i]["alias"].append(n)
+    # Ejercicios con UNA sola mancuerna (se anota su peso, no "kg c/u"). H10.
+    UNA_MANCUERNA = {"pullover-mancuerna", "extension-tras-nuca-mancuerna", "sentadilla-goblet",
+                     "sentadilla-goblet-talones-elevados", "curl-femoral-mancuerna", "hip-thrust-mancuerna",
+                     "crunch-suelo-mancuerna", "crunch-banco-declinado", "sentadilla-sumo-mancuerna"}
+    assert UNA_MANCUERNA <= ids, UNA_MANCUERNA - ids
+    for e in EX:
+        if e["id"] in UNA_MANCUERNA:
+            e["unaMancuerna"] = True
     for e in EX:
         assert e["musculoPrincipal"] in MUSCULOS and all(m in MUSCULOS for m in e["musculosSecundarios"]), e["id"]
 

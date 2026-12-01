@@ -1,0 +1,1158 @@
+{
+  "version": 1,
+  "descripcion": "Equivalencias entre ejercicios (kg equivalentes). Valores iniciales aproximados: la app los corrige con los datos del usuario y del grupo.",
+  "formula": "kgEquivalentes = cargaTotal × multiplicador ÷ relativa (kg del ancla de su familia)",
+  "relativa": "Carga real que se mueve en el ejercicio comparada con el ancla, con el mismo esfuerzo (0,85 = 85 %; 2,0 = el doble)",
+  "pesoConfianza": {
+    "alta": 1.0,
+    "media": 0.7,
+    "baja": 0.4
+  },
+  "margenSeguridad": {
+    "alta": 0.1,
+    "media": 0.1,
+    "baja": 0.15
+  },
+  "calibracion": {
+    "ventanaDias": 28,
+    "pesoValorInicial": 3
+  },
+  "familias": {
+    "abdomen": {
+      "ancla": "crunch-polea-alta"
+    },
+    "antebrazo": {
+      "ancla": "curl-muneca-mancuernas"
+    },
+    "aperturas": {
+      "ancla": "aperturas-mancuernas"
+    },
+    "bisagra-isquios": {
+      "ancla": "peso-muerto-rumano-barra"
+    },
+    "curl": {
+      "ancla": "curl-barra"
+    },
+    "curl-femoral": {
+      "ancla": "curl-femoral-acostado"
+    },
+    "dorsal-aislado": {
+      "ancla": "jalon-brazos-rectos"
+    },
+    "elevacion-frontal": {
+      "ancla": "elevaciones-frontales-mancuernas"
+    },
+    "elevacion-lateral": {
+      "ancla": "elevaciones-laterales-mancuernas"
+    },
+    "empuje-cadera": {
+      "ancla": "hip-thrust-barra"
+    },
+    "encogimientos": {
+      "ancla": "encogimientos-barra"
+    },
+    "extension-cuadriceps": {
+      "ancla": "extension-cuadriceps"
+    },
+    "extension-triceps": {
+      "ancla": "extension-triceps-polea"
+    },
+    "gemelos": {
+      "ancla": "gemelos-smith"
+    },
+    "gluteo-aislado": {
+      "ancla": "patada-gluteo-polea"
+    },
+    "hombro-posterior": {
+      "ancla": "pajaros-mancuernas"
+    },
+    "peso-muerto": {
+      "ancla": "peso-muerto-barra"
+    },
+    "press-horizontal": {
+      "ancla": "press-banca-barra"
+    },
+    "press-vertical": {
+      "ancla": "press-militar-barra-de-pie"
+    },
+    "remo": {
+      "ancla": "remo-barra"
+    },
+    "sentadilla": {
+      "ancla": "sentadilla-trasera-barra"
+    },
+    "tiron-vertical": {
+      "ancla": "jalon-pecho"
+    },
+    "zancada": {
+      "ancla": "sentadilla-bulgara"
+    }
+  },
+  "ejercicios": {
+    "aperturas-inclinadas-mancuernas": {
+      "familia": "aperturas",
+      "ancla": "aperturas-mancuernas",
+      "multiplicador": 2,
+      "relativa": 1.0,
+      "confianza": "media"
+    },
+    "aperturas-mancuernas": {
+      "familia": "aperturas",
+      "ancla": "aperturas-mancuernas",
+      "multiplicador": 2,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "aperturas-maquina": {
+      "familia": "aperturas",
+      "ancla": "aperturas-mancuernas",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "aperturas-polea-banco": {
+      "familia": "aperturas",
+      "ancla": "aperturas-mancuernas",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "buenos-dias-barra": {
+      "familia": "bisagra-isquios",
+      "ancla": "peso-muerto-rumano-barra",
+      "multiplicador": 1,
+      "relativa": 0.6,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "cruces-polea": {
+      "familia": "aperturas",
+      "ancla": "aperturas-mancuernas",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "cruces-polea-baja": {
+      "familia": "aperturas",
+      "ancla": "aperturas-mancuernas",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "crunch-banco-declinado": {
+      "familia": "abdomen",
+      "ancla": "crunch-polea-alta",
+      "multiplicador": 1,
+      "relativa": 0.3,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "crunch-maquina": {
+      "familia": "abdomen",
+      "ancla": "crunch-polea-alta",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "crunch-polea-alta": {
+      "familia": "abdomen",
+      "ancla": "crunch-polea-alta",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "crunch-suelo-mancuerna": {
+      "familia": "abdomen",
+      "ancla": "crunch-polea-alta",
+      "multiplicador": 1,
+      "relativa": 0.3,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "curl-arana": {
+      "familia": "curl",
+      "ancla": "curl-barra",
+      "multiplicador": 1,
+      "relativa": 0.8,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "curl-banco-inclinado": {
+      "familia": "curl",
+      "ancla": "curl-barra",
+      "multiplicador": 2,
+      "relativa": 0.75,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "curl-barra": {
+      "familia": "curl",
+      "ancla": "curl-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "curl-barra-z": {
+      "familia": "curl",
+      "ancla": "curl-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "curl-bayesian-polea": {
+      "familia": "curl",
+      "ancla": "curl-barra",
+      "multiplicador": 2,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "curl-concentrado": {
+      "familia": "curl",
+      "ancla": "curl-barra",
+      "multiplicador": 2,
+      "relativa": 0.75,
+      "confianza": "media",
+      "nota": "a una mano, × 2 (aproximado)"
+    },
+    "curl-femoral-acostado": {
+      "familia": "curl-femoral",
+      "ancla": "curl-femoral-acostado",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "curl-femoral-de-pie": {
+      "familia": "curl-femoral",
+      "ancla": "curl-femoral-acostado",
+      "multiplicador": 2,
+      "relativa": 0.9,
+      "confianza": "baja",
+      "nota": "a una pierna, × 2"
+    },
+    "curl-femoral-mancuerna": {
+      "familia": "curl-femoral",
+      "ancla": "curl-femoral-acostado",
+      "multiplicador": 1,
+      "relativa": 0.4,
+      "confianza": "baja",
+      "nota": "una mancuerna entre los pies (aproximado)"
+    },
+    "curl-femoral-sentado": {
+      "familia": "curl-femoral",
+      "ancla": "curl-femoral-acostado",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "media"
+    },
+    "curl-invertido-barra-z": {
+      "familia": "antebrazo",
+      "ancla": "curl-muneca-mancuernas",
+      "multiplicador": 1,
+      "relativa": 0.75,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "curl-mancuernas-alterno": {
+      "familia": "curl",
+      "ancla": "curl-barra",
+      "multiplicador": 2,
+      "relativa": 0.85,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "curl-martillo-cruzado": {
+      "familia": "curl",
+      "ancla": "curl-barra",
+      "multiplicador": 2,
+      "relativa": 0.85,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "curl-martillo-mancuernas": {
+      "familia": "curl",
+      "ancla": "curl-barra",
+      "multiplicador": 2,
+      "relativa": 0.85,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "curl-martillo-polea": {
+      "familia": "curl",
+      "ancla": "curl-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "curl-muneca-invertido": {
+      "familia": "antebrazo",
+      "ancla": "curl-muneca-mancuernas",
+      "multiplicador": 2,
+      "relativa": 1.0,
+      "confianza": "media"
+    },
+    "curl-muneca-mancuernas": {
+      "familia": "antebrazo",
+      "ancla": "curl-muneca-mancuernas",
+      "multiplicador": 2,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "curl-polea": {
+      "familia": "curl",
+      "ancla": "curl-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "curl-polea-alta": {
+      "familia": "curl",
+      "ancla": "curl-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "curl-predicador-barra-z": {
+      "familia": "curl",
+      "ancla": "curl-barra",
+      "multiplicador": 1,
+      "relativa": 0.85,
+      "confianza": "media",
+      "nota": "predicador ≈ 85 % del curl de pie (aproximado)"
+    },
+    "curl-predicador-mancuerna": {
+      "familia": "curl",
+      "ancla": "curl-barra",
+      "multiplicador": 2,
+      "relativa": 0.75,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "curl-predicador-maquina": {
+      "familia": "curl",
+      "ancla": "curl-barra",
+      "multiplicador": 1,
+      "relativa": 0.9,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "curl-zottman": {
+      "familia": "curl",
+      "ancla": "curl-barra",
+      "multiplicador": 2,
+      "relativa": 0.8,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "elevacion-frontal-polea": {
+      "familia": "elevacion-frontal",
+      "ancla": "elevaciones-frontales-mancuernas",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "elevacion-lateral-inclinada": {
+      "familia": "elevacion-lateral",
+      "ancla": "elevaciones-laterales-mancuernas",
+      "multiplicador": 2,
+      "relativa": 0.9,
+      "confianza": "media",
+      "nota": "a una mano, × 2"
+    },
+    "elevacion-lateral-polea": {
+      "familia": "elevacion-lateral",
+      "ancla": "elevaciones-laterales-mancuernas",
+      "multiplicador": 2,
+      "relativa": 0.9,
+      "confianza": "baja",
+      "nota": "a una mano, × 2"
+    },
+    "elevaciones-frontales-mancuernas": {
+      "familia": "elevacion-frontal",
+      "ancla": "elevaciones-frontales-mancuernas",
+      "multiplicador": 2,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "elevaciones-laterales-mancuernas": {
+      "familia": "elevacion-lateral",
+      "ancla": "elevaciones-laterales-mancuernas",
+      "multiplicador": 2,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "elevaciones-laterales-maquina": {
+      "familia": "elevacion-lateral",
+      "ancla": "elevaciones-laterales-mancuernas",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "elevaciones-laterales-sentado": {
+      "familia": "elevacion-lateral",
+      "ancla": "elevaciones-laterales-mancuernas",
+      "multiplicador": 2,
+      "relativa": 0.95,
+      "confianza": "media"
+    },
+    "encogimientos-barra": {
+      "familia": "encogimientos",
+      "ancla": "encogimientos-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "encogimientos-mancuernas": {
+      "familia": "encogimientos",
+      "ancla": "encogimientos-barra",
+      "multiplicador": 2,
+      "relativa": 0.85,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "encogimientos-maquina": {
+      "familia": "encogimientos",
+      "ancla": "encogimientos-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "extension-acostado-mancuernas": {
+      "familia": "extension-triceps",
+      "ancla": "extension-triceps-polea",
+      "multiplicador": 2,
+      "relativa": 0.85,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "extension-cuadriceps": {
+      "familia": "extension-cuadriceps",
+      "ancla": "extension-cuadriceps",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "extension-cuadriceps-una-pierna": {
+      "familia": "extension-cuadriceps",
+      "ancla": "extension-cuadriceps",
+      "multiplicador": 2,
+      "relativa": 0.9,
+      "confianza": "media",
+      "nota": "a una pierna, × 2"
+    },
+    "extension-tras-nuca-mancuerna": {
+      "familia": "extension-triceps",
+      "ancla": "extension-triceps-polea",
+      "multiplicador": 1,
+      "relativa": 0.85,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "extension-triceps-maquina": {
+      "familia": "extension-triceps",
+      "ancla": "extension-triceps-polea",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "extension-triceps-polea": {
+      "familia": "extension-triceps",
+      "ancla": "extension-triceps-polea",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "extension-triceps-polea-cuerda": {
+      "familia": "extension-triceps",
+      "ancla": "extension-triceps-polea",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "media"
+    },
+    "extension-triceps-polea-supino": {
+      "familia": "extension-triceps",
+      "ancla": "extension-triceps-polea",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "media"
+    },
+    "extension-triceps-polea-una-mano": {
+      "familia": "extension-triceps",
+      "ancla": "extension-triceps-polea",
+      "multiplicador": 2,
+      "relativa": 0.9,
+      "confianza": "baja",
+      "nota": "a una mano, × 2"
+    },
+    "extension-triceps-tras-nuca-polea": {
+      "familia": "extension-triceps",
+      "ancla": "extension-triceps-polea",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "media"
+    },
+    "gemelos-de-pie-mancuernas": {
+      "familia": "gemelos",
+      "ancla": "gemelos-smith",
+      "multiplicador": 2,
+      "relativa": 0.85,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "gemelos-de-pie-maquina": {
+      "familia": "gemelos",
+      "ancla": "gemelos-smith",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "gemelos-prensa": {
+      "familia": "gemelos",
+      "ancla": "gemelos-smith",
+      "multiplicador": 1,
+      "relativa": 1.3,
+      "confianza": "baja",
+      "nota": "en la prensa se mueve más peso (aproximado)"
+    },
+    "gemelos-sentado-mancuernas": {
+      "familia": "gemelos",
+      "ancla": "gemelos-smith",
+      "multiplicador": 2,
+      "relativa": 0.7,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "gemelos-sentado-maquina": {
+      "familia": "gemelos",
+      "ancla": "gemelos-smith",
+      "multiplicador": 1,
+      "relativa": 0.7,
+      "confianza": "baja",
+      "nota": "sentado trabaja más el sóleo (aproximado)"
+    },
+    "gemelos-smith": {
+      "familia": "gemelos",
+      "ancla": "gemelos-smith",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "gemelos-una-pierna-escalon": {
+      "familia": "gemelos",
+      "ancla": "gemelos-smith",
+      "multiplicador": 2,
+      "relativa": 0.9,
+      "confianza": "baja",
+      "nota": "a una pierna, × 2"
+    },
+    "hip-thrust-barra": {
+      "familia": "empuje-cadera",
+      "ancla": "hip-thrust-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "hip-thrust-mancuerna": {
+      "familia": "empuje-cadera",
+      "ancla": "hip-thrust-barra",
+      "multiplicador": 1,
+      "relativa": 0.4,
+      "confianza": "baja",
+      "nota": "una sola mancuerna sobre la cadera: limita el peso (aproximado)"
+    },
+    "hip-thrust-maquina": {
+      "familia": "empuje-cadera",
+      "ancla": "hip-thrust-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "jalon-agarre-neutro": {
+      "familia": "tiron-vertical",
+      "ancla": "jalon-pecho",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "media"
+    },
+    "jalon-brazos-rectos": {
+      "familia": "dorsal-aislado",
+      "ancla": "jalon-brazos-rectos",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "jalon-pecho": {
+      "familia": "tiron-vertical",
+      "ancla": "jalon-pecho",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "jalon-supino": {
+      "familia": "tiron-vertical",
+      "ancla": "jalon-pecho",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "media"
+    },
+    "jalon-una-mano": {
+      "familia": "tiron-vertical",
+      "ancla": "jalon-pecho",
+      "multiplicador": 2,
+      "relativa": 0.9,
+      "confianza": "baja",
+      "nota": "a una mano, × 2 (aproximado)"
+    },
+    "landmine-press": {
+      "familia": "press-vertical",
+      "ancla": "press-militar-barra-de-pie",
+      "multiplicador": 2,
+      "relativa": 0.7,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "pajaros-mancuernas": {
+      "familia": "hombro-posterior",
+      "ancla": "pajaros-mancuernas",
+      "multiplicador": 2,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "pajaros-maquina": {
+      "familia": "hombro-posterior",
+      "ancla": "pajaros-mancuernas",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "pajaros-polea": {
+      "familia": "hombro-posterior",
+      "ancla": "pajaros-mancuernas",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "patada-gluteo-maquina": {
+      "familia": "gluteo-aislado",
+      "ancla": "patada-gluteo-polea",
+      "multiplicador": 2,
+      "relativa": 1.0,
+      "confianza": "baja"
+    },
+    "patada-gluteo-polea": {
+      "familia": "gluteo-aislado",
+      "ancla": "patada-gluteo-polea",
+      "multiplicador": 2,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "patada-triceps": {
+      "familia": "extension-triceps",
+      "ancla": "extension-triceps-polea",
+      "multiplicador": 2,
+      "relativa": 0.6,
+      "confianza": "baja",
+      "nota": "a una mano, × 2 (aproximado)"
+    },
+    "peso-muerto-barra": {
+      "familia": "peso-muerto",
+      "ancla": "peso-muerto-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "peso-muerto-rumano-barra": {
+      "familia": "bisagra-isquios",
+      "ancla": "peso-muerto-rumano-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "peso-muerto-rumano-mancuernas": {
+      "familia": "bisagra-isquios",
+      "ancla": "peso-muerto-rumano-barra",
+      "multiplicador": 2,
+      "relativa": 0.85,
+      "confianza": "media"
+    },
+    "peso-muerto-rumano-smith": {
+      "familia": "bisagra-isquios",
+      "ancla": "peso-muerto-rumano-barra",
+      "multiplicador": 1,
+      "relativa": 0.95,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "peso-muerto-rumano-una-pierna": {
+      "familia": "bisagra-isquios",
+      "ancla": "peso-muerto-rumano-barra",
+      "multiplicador": 2,
+      "relativa": 0.7,
+      "confianza": "baja",
+      "nota": "a una pierna, × 2 (aproximado)"
+    },
+    "peso-muerto-sumo": {
+      "familia": "peso-muerto",
+      "ancla": "peso-muerto-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta"
+    },
+    "prensa-piernas": {
+      "familia": "sentadilla",
+      "ancla": "sentadilla-trasera-barra",
+      "multiplicador": 1,
+      "relativa": 2.0,
+      "confianza": "baja",
+      "nota": "prensa a 45°: se mueve alrededor del doble que en sentadilla (aproximado)"
+    },
+    "press-arnold": {
+      "familia": "press-vertical",
+      "ancla": "press-militar-barra-de-pie",
+      "multiplicador": 2,
+      "relativa": 0.85,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "press-banca-agarre-cerrado": {
+      "familia": "press-horizontal",
+      "ancla": "press-banca-barra",
+      "multiplicador": 1,
+      "relativa": 0.9,
+      "confianza": "media",
+      "nota": "agarre cerrado ≈ 90 % del normal (aproximado)"
+    },
+    "press-banca-barra": {
+      "familia": "press-horizontal",
+      "ancla": "press-banca-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "press-banca-mancuernas": {
+      "familia": "press-horizontal",
+      "ancla": "press-banca-barra",
+      "multiplicador": 2,
+      "relativa": 0.85,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "press-banca-smith": {
+      "familia": "press-horizontal",
+      "ancla": "press-banca-barra",
+      "multiplicador": 1,
+      "relativa": 0.9,
+      "confianza": "media",
+      "nota": "Smith ≈ 0,95 × banca libre − 6,8 kg (Cotterman 2005)"
+    },
+    "press-declinado-mancuernas": {
+      "familia": "press-horizontal",
+      "ancla": "press-banca-barra",
+      "multiplicador": 2,
+      "relativa": 0.9,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "press-frances-barra-z": {
+      "familia": "extension-triceps",
+      "ancla": "extension-triceps-polea",
+      "multiplicador": 1,
+      "relativa": 0.9,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "press-hombro-maquina": {
+      "familia": "press-vertical",
+      "ancla": "press-militar-barra-de-pie",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "press-hombros-mancuernas-de-pie": {
+      "familia": "press-vertical",
+      "ancla": "press-militar-barra-de-pie",
+      "multiplicador": 2,
+      "relativa": 0.85,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "press-hombros-maquina-discos": {
+      "familia": "press-vertical",
+      "ancla": "press-militar-barra-de-pie",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "press-hombros-smith": {
+      "familia": "press-vertical",
+      "ancla": "press-militar-barra-de-pie",
+      "multiplicador": 1,
+      "relativa": 0.95,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "press-inclinado-barra": {
+      "familia": "press-horizontal",
+      "ancla": "press-banca-barra",
+      "multiplicador": 1,
+      "relativa": 0.82,
+      "confianza": "media",
+      "nota": "inclinado ≈ 80–85 % del plano (aproximado)"
+    },
+    "press-inclinado-mancuernas": {
+      "familia": "press-horizontal",
+      "ancla": "press-banca-barra",
+      "multiplicador": 2,
+      "relativa": 0.72,
+      "confianza": "media",
+      "nota": "inclinado con mancuernas, suma de las dos (aproximado)"
+    },
+    "press-inclinado-maquina": {
+      "familia": "press-horizontal",
+      "ancla": "press-banca-barra",
+      "multiplicador": 1,
+      "relativa": 0.85,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "press-inclinado-maquina-discos": {
+      "familia": "press-horizontal",
+      "ancla": "press-banca-barra",
+      "multiplicador": 1,
+      "relativa": 0.85,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "press-inclinado-smith": {
+      "familia": "press-horizontal",
+      "ancla": "press-banca-barra",
+      "multiplicador": 1,
+      "relativa": 0.75,
+      "confianza": "baja",
+      "nota": "inclinado en Smith (aproximado)"
+    },
+    "press-mancuerna-un-brazo": {
+      "familia": "press-horizontal",
+      "ancla": "press-banca-barra",
+      "multiplicador": 2,
+      "relativa": 0.8,
+      "confianza": "media",
+      "nota": "a una mano, × 2 (aproximado)"
+    },
+    "press-militar-barra-de-pie": {
+      "familia": "press-vertical",
+      "ancla": "press-militar-barra-de-pie",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "press-militar-barra-sentado": {
+      "familia": "press-vertical",
+      "ancla": "press-militar-barra-de-pie",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta"
+    },
+    "press-militar-mancuernas-sentado": {
+      "familia": "press-vertical",
+      "ancla": "press-militar-barra-de-pie",
+      "multiplicador": 2,
+      "relativa": 0.85,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "press-pecho-maquina": {
+      "familia": "press-horizontal",
+      "ancla": "press-banca-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "press-pecho-maquina-discos": {
+      "familia": "press-horizontal",
+      "ancla": "press-banca-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "press-pecho-polea-de-pie": {
+      "familia": "press-horizontal",
+      "ancla": "press-banca-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "press-suelo-mancuernas": {
+      "familia": "press-horizontal",
+      "ancla": "press-banca-barra",
+      "multiplicador": 2,
+      "relativa": 0.85,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "puente-gluteo-barra": {
+      "familia": "empuje-cadera",
+      "ancla": "hip-thrust-barra",
+      "multiplicador": 1,
+      "relativa": 0.9,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "pull-through-polea": {
+      "familia": "empuje-cadera",
+      "ancla": "hip-thrust-barra",
+      "multiplicador": 1,
+      "relativa": 0.6,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "pullover-mancuerna": {
+      "familia": "dorsal-aislado",
+      "ancla": "jalon-brazos-rectos",
+      "multiplicador": 1,
+      "relativa": 0.85,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "remo-alto-maquina": {
+      "familia": "tiron-vertical",
+      "ancla": "jalon-pecho",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja"
+    },
+    "remo-barra": {
+      "familia": "remo",
+      "ancla": "remo-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "remo-barra-supino": {
+      "familia": "remo",
+      "ancla": "remo-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta"
+    },
+    "remo-landmine-una-mano": {
+      "familia": "remo",
+      "ancla": "remo-barra",
+      "multiplicador": 2,
+      "relativa": 0.8,
+      "confianza": "baja",
+      "nota": "a una mano, × 2 (aproximado)"
+    },
+    "remo-mancuerna-una-mano": {
+      "familia": "remo",
+      "ancla": "remo-barra",
+      "multiplicador": 2,
+      "relativa": 0.9,
+      "confianza": "media",
+      "nota": "a una mano, × 2 (aproximado)"
+    },
+    "remo-mancuernas-banco-inclinado": {
+      "familia": "remo",
+      "ancla": "remo-barra",
+      "multiplicador": 2,
+      "relativa": 0.85,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "remo-mancuernas-inclinado": {
+      "familia": "remo",
+      "ancla": "remo-barra",
+      "multiplicador": 2,
+      "relativa": 0.85,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "remo-maquina-apoyo-pecho": {
+      "familia": "remo",
+      "ancla": "remo-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "remo-maquina-discos": {
+      "familia": "remo",
+      "ancla": "remo-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "remo-polea-baja": {
+      "familia": "remo",
+      "ancla": "remo-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "remo-polea-una-mano": {
+      "familia": "remo",
+      "ancla": "remo-barra",
+      "multiplicador": 2,
+      "relativa": 0.9,
+      "confianza": "baja",
+      "nota": "a una mano, × 2 (aproximado)"
+    },
+    "remo-t": {
+      "familia": "remo",
+      "ancla": "remo-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
+    "rotacion-externa-polea": {
+      "familia": "hombro-posterior",
+      "ancla": "pajaros-mancuernas",
+      "multiplicador": 2,
+      "relativa": 0.5,
+      "confianza": "baja",
+      "nota": "músculos pequeños del hombro (aproximado)"
+    },
+    "sentadilla-bulgara": {
+      "familia": "zancada",
+      "ancla": "sentadilla-bulgara",
+      "multiplicador": 2,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "sentadilla-bulgara-smith": {
+      "familia": "zancada",
+      "ancla": "sentadilla-bulgara",
+      "multiplicador": 2,
+      "relativa": 1.1,
+      "confianza": "baja",
+      "nota": "barra del Smith frente a dos mancuernas (aproximado)"
+    },
+    "sentadilla-frontal-barra": {
+      "familia": "sentadilla",
+      "ancla": "sentadilla-trasera-barra",
+      "multiplicador": 1,
+      "relativa": 0.82,
+      "confianza": "media",
+      "nota": "frontal ≈ 80–85 % de la trasera (aproximado)"
+    },
+    "sentadilla-goblet": {
+      "familia": "sentadilla",
+      "ancla": "sentadilla-trasera-barra",
+      "multiplicador": 1,
+      "relativa": 0.4,
+      "confianza": "baja",
+      "nota": "una sola mancuerna al pecho: limita el peso (aproximado)"
+    },
+    "sentadilla-goblet-talones-elevados": {
+      "familia": "sentadilla",
+      "ancla": "sentadilla-trasera-barra",
+      "multiplicador": 1,
+      "relativa": 0.38,
+      "confianza": "baja",
+      "nota": "una sola mancuerna (aproximado)"
+    },
+    "sentadilla-hack": {
+      "familia": "sentadilla",
+      "ancla": "sentadilla-trasera-barra",
+      "multiplicador": 1,
+      "relativa": 1.2,
+      "confianza": "baja",
+      "nota": "con el trineo incluido se mueve algo más que en sentadilla; depende de la máquina (aproximado)"
+    },
+    "sentadilla-smith": {
+      "familia": "sentadilla",
+      "ancla": "sentadilla-trasera-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "media",
+      "nota": "en Smith la sentadilla suele ser igual o mayor que libre (Cotterman 2005)"
+    },
+    "sentadilla-split-mancuernas": {
+      "familia": "zancada",
+      "ancla": "sentadilla-bulgara",
+      "multiplicador": 2,
+      "relativa": 1.0,
+      "confianza": "media"
+    },
+    "sentadilla-trasera-barra": {
+      "familia": "sentadilla",
+      "ancla": "sentadilla-trasera-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "alta",
+      "nota": "ancla"
+    },
+    "step-up-cajon": {
+      "familia": "zancada",
+      "ancla": "sentadilla-bulgara",
+      "multiplicador": 2,
+      "relativa": 0.85,
+      "confianza": "media",
+      "nota": "aproximado"
+    },
+    "zancada-inversa": {
+      "familia": "zancada",
+      "ancla": "sentadilla-bulgara",
+      "multiplicador": 2,
+      "relativa": 0.95,
+      "confianza": "media"
+    },
+    "zancadas-mancuernas": {
+      "familia": "zancada",
+      "ancla": "sentadilla-bulgara",
+      "multiplicador": 2,
+      "relativa": 0.95,
+      "confianza": "media"
+    }
+  },
+  "fuentes": [
+    "Cotterman ML, Darby LA, Skelly WA. Comparison of muscle force production using the Smith machine and free weights for bench press and squat exercises. J Strength Cond Res. 2005. https://pubmed.ncbi.nlm.nih.gov/15705030/"
+  ]
+}
