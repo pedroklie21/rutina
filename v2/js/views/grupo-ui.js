@@ -4,6 +4,7 @@
 // de su peso y cintura: nunca el peso ni la cintura exactos ni otros datos personales.
 import { esc } from "../util.js";
 import { fechaTabla } from "../progreso.js";
+import { puntosSemanas } from "./progreso-ui.js";
 
 export function iniciales(nombre) {
   return (nombre || "?").trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
@@ -42,8 +43,10 @@ function rangoSemana(ini, fin, hoy) {
  * @param {string|null} op.compararId
  * @param {object|null} op.comparacion        de compararEjercicio()
  * @param {Map} [op.cuerpo]   uid → cambio corporal (H9: solo si la persona lo comparte; nunca el peso exacto)
+ * @param {{porUid: Map, racha: number|null}|null} [op.constancia]  (H11, F-14) uid → constanciaDe() (null = sin
+ *   su rutina) y la racha del grupo
  */
-export function grupoHTML({ grupo, miembros, resumenes, cargando, rutinaDe, hoy, semana, opciones, compararId, comparacion, cuerpo = new Map() }) {
+export function grupoHTML({ grupo, miembros, resumenes, cargando, rutinaDe, hoy, semana, opciones, compararId, comparacion, cuerpo = new Map(), constancia = null }) {
   const tarjetas = miembros.map((m) => {
     const s = resumenes.get(m.uid);
     const dias = rutinaDe(m.uid)?.dias || [];
@@ -80,8 +83,29 @@ export function grupoHTML({ grupo, miembros, resumenes, cargando, rutinaDe, hoy,
     </section>
     ${solo}
     <ul class="ggrid">${tarjetas}</ul>
+    ${constancia && !cargando ? constanciaGrupoHTML({ miembros, constancia, hoy }) : ""}
     <h3 class="sect">Comparar un ejercicio</h3>
     ${compararHTML({ opciones, compararId, comparacion, hoy })}`;
+}
+
+// ---------- Constancia del grupo (H11, F-14) ----------
+// Solo días entrenados frente a los previstos de la rutina de cada uno: sin pesos ni rankings.
+
+function constanciaGrupoHTML({ miembros, constancia, hoy }) {
+  const sem = (n) => `${n} ${n === 1 ? "semana" : "semanas"}`;
+  const filas = miembros.map((m) => {
+    const c = constancia.porUid.get(m.uid);
+    return `<li class="cst-fila${m.esYo ? " yo" : ""}">
+        <span class="cst-cab">${avatarDe(m.nombre, m.foto)}<span class="mname">${esc(m.nombre)}${tu(m)}</span>
+          <span class="small cst-racha">${c ? `Racha: ${esc(sem(c.racha))}` : "—"}</span></span>
+        ${c ? puntosSemanas(c, hoy) : `<span class="small">Sin su rutina en este teléfono.</span>`}
+      </li>`;
+  }).join("");
+  const r = constancia.racha;
+  return `<h3 class="sect">Constancia</h3>
+    <p class="small">Una semana se cumple al entrenar los días previstos en la rutina de cada uno. Últimas 8 semanas.</p>
+    <p class="cst-grupo"><b>Racha del grupo: ${r == null ? "—" : `${esc(sem(r))} en que todos cumplieron`}</b></p>
+    <ul class="cst-lista">${filas}</ul>`;
 }
 
 function compararHTML({ opciones, compararId, comparacion, hoy }) {

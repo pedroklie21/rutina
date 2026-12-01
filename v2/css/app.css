@@ -701,3 +701,68 @@ select.field{appearance:auto}
 .cu-empezar{border-color:var(--accent)}
 .cu-empezar h4{margin:0 0 10px;font-size:15px;line-height:1.3}
 .cu-ini{margin:8px 0 0;color:var(--muted)}
+
+/* H11: Progreso → Fuerza (gráfico de araña) */
+.prog-h .seg{max-width:100%;flex-wrap:wrap}
+.prog-h .segb{padding:6px 12px}
+.arana{display:grid;gap:8px;min-width:0}
+.arana > h3.sect{margin:6px 0 0}
+.ar-vistas{margin:0}
+.ar-vistas .chip-f{min-height:40px;padding-inline:14px}
+.ar-exp,.ar-notas,.ar-aviso{margin:0}
+.ar-seg{justify-self:start;max-width:100%;flex-wrap:wrap}
+.ar-seg .segb{font-size:14px;padding:6px 12px;min-height:36px}
+.ar-comp{justify-self:start}
+.ar-fig{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px}
+.ar-svg{width:100%;height:auto;display:block;overflow:visible}
+.ar-eje{cursor:pointer}
+.ar-ley{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
+.ar-ley li{display:flex;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere}
+.ar-ley svg{flex:none}
+.ar-det{margin:0;min-height:2.6em;color:var(--ink)}
+.ar-bajo{margin:0;color:var(--plate-d)}
+.ar-chips-t{margin:4px 0 0}
+.ar-chips{margin:0}
+.ar-chips .chip-f:disabled{opacity:.6;cursor:not-allowed}
+.ar-tabla{font-size:13.5px}
+.ar-tabla th[scope="row"]{white-space:normal}
+.ar-tabla .enlace{font-size:13.5px;padding:2px 0;overflow-wrap:anywhere}
+.ar-tabla td{overflow-wrap:anywhere}
+.ar-vacio p{margin:0 0 6px}
+.ar-lista{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
+.ar-aviso{font-style:italic}
+
+/* H11: Constancia (rachas) */
+.racha{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}
+.racha p{margin:0}
+.racha-pts{list-style:none;margin:0;padding:0;display:flex;gap:8px;flex-wrap:wrap}
+.rp{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid var(--line);background:transparent;flex:none;vertical-align:-3px}
+.rp-cumplida{background:var(--plate-a);border-color:var(--plate-a)}
+.rp-encurso{border-style:dashed;border-color:var(--muted)}
+.racha-ley .rp{width:11px;height:11px;border-width:1.5px;vertical-align:-1px;margin-left:6px}
+.racha-ley .rp:first-child{margin-left:0}
+.cst-grupo{margin:0}
+.cst-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cst-fila{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:8px;min-width:0}
+.cst-fila.yo{border-color:var(--plate-m)}
+.cst-cab{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.cst-cab .mname{font-weight:600;overflow-wrap:anywhere}
+.cst-racha{margin-left:auto}
+
+/* H11: Músculos listos */
+.listos{display:grid;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.listos p{margin:0}
+.lst-top{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:12px;align-items:center}
+.lst-map .map{width:100%;max-width:170px;height:auto;display:block}
+.lst-ley{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13.5px}
+.lst-ley li{display:flex;align-items:center;gap:8px}
+.lst-dot{display:inline-block;width:14px;height:14px;border-radius:4px;flex:none}
+.lst-lista{list-style:none;margin:0;padding:0;display:grid}
+.lst-fila{display:grid;gap:2px;padding:8px 0;border-top:1px solid var(--line);min-width:0}
+.lst-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.lst-nom{font-weight:600}
+.tag.lst-listo{color:var(--plate-a);border-color:currentColor}
+.tag.lst-casi{color:var(--plate-d);border-color:currentColor}
+.tag.lst-recuperando{color:var(--accent);border-color:currentColor}
+.lst-guia{font-style:italic}
+.mus-hoy{margin:6px 0 0}

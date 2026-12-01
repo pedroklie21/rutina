@@ -117,6 +117,22 @@ export function compartirCuerpoHTML({ on, conGrupo }) {
 }
 
 /**
+ * "Compartir mis puntos de fuerza con el grupo" (H11, apagado por defecto). Los
+ * puntos dejan adivinar el peso corporal: solo los ve el grupo si se activa.
+ * `disponible` = existen los datos de puntos (config/fuerza.puntos).
+ */
+export function compartirFuerzaHTML({ on, conGrupo, disponible = true }) {
+  if (!disponible) return "";
+  return `<div class="aj-cuerpo">
+      <label class="eq toggle"><input type="checkbox" id="aj-fuerza"${on ? " checked" : ""}${conGrupo ? "" : " disabled"}>
+        <span>Compartir mis puntos de fuerza con el grupo</span></label>
+      <p class="small">${conGrupo
+        ? "El grupo verá tus puntos por grupo muscular y tu nivel. Como los puntos dependen de tu peso corporal, solo se comparten si lo activas."
+        : "Disponible cuando estés en un grupo. Los puntos dependen de tu peso corporal: solo se comparten si lo activas."}</p>
+    </div>`;
+}
+
+/**
  * Cuenta: nombre visible, foto y correo, cerrar sesión, v1.2, Administración y versión.
  */
 export function cuentaHTML({ nombreCampo, nombreGoogle, nombre, usuario, esAdmin, version, avatar }) {

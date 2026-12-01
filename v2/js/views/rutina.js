@@ -9,21 +9,28 @@ import {
   ponerGrupoEnPerfil, renombrarGrupo, ponerGrupoEnRegistros, escucharPerfilesGrupo, escucharRegistrosGrupo,
   guardarFechaInicio, leerRutina, cambiarRutina,
   escucharPrivado, guardarPrivado, escucharEquipo, guardarEquipo, leerEquipoDe, escucharNotas, guardarNota,
-  escucharMedidas, guardarMedida, borrarMedida, guardarCuerpoCompartido, borrarCuerpoCompartido, escucharCuerpoGrupo, restaurarRegistros
+  escucharMedidas, guardarMedida, borrarMedida, guardarCuerpoCompartido, borrarCuerpoCompartido, escucharCuerpoGrupo, restaurarRegistros,
+  guardarFuerzaCompartida, borrarFuerzaCompartida, escucharFuerzaGrupo
 } from "../db.js";
 import { mapaCorporal } from "../mapa.js";
 import { aviso, ocultar } from "../aviso.js";
 import {
   esc, formatoSeries, discoDe, etiquetaEquipo, yt, img, ICON_PLAY, ICON_IMG, hoyStr, almacen, equipoDisponible,
-  ARTICULACIONES, nombreArticulacion, cargasMolestas, porUnidad
+  ARTICULACIONES, nombreArticulacion, cargasMolestas, porUnidad, unidadKg
 } from "../util.js";
 import { fuerzaValida, fasesSinFallo, calibrar, sugerenciaParecida, equivalenteVisible, datosDe as datosFuerza, NOMBRE_CONFIANZA } from "../fuerza.js";
 import { VERSION } from "../version.js";
-import { progresoDe, semanaDe } from "../progreso.js";
+import { progresoDe, semanaDe, previstosDe } from "../progreso.js";
+import {
+  fuerzaPorGrupo, progresoPorGrupo, volumenPorGrupo, puntosPorGrupo, puntosParaCompartir, puntosValidos, pesoCorporal, nivelDe, ventanaDe
+} from "../fuerza-grupos.js";
+import { musculosListos, NOMBRE_ESTADO } from "../recuperacion.js";
+import { constanciaDe, rachaGrupo } from "../constancia.js";
+import { fuerzaHTML, modeloArana, vistaEfectiva } from "./arana-ui.js";
 import { progresoCabeza, yoHTML, detalleHTML } from "./progreso-ui.js";
 import { miembrosDe, resumenMiembro, ejerciciosDelGrupo, compararEjercicio } from "../grupo.js";
 import { grupoHTML, grupoAjustesHTML } from "./grupo-ui.js";
-import { ajustesPantallaHTML, perfilHTML, miEquipoSeccionHTML, compartirCuerpoHTML, cuentaHTML as cuentaAjustesHTML, datosHTML } from "./ajustes-ui.js";
+import { ajustesPantallaHTML, perfilHTML, miEquipoSeccionHTML, compartirCuerpoHTML, compartirFuerzaHTML, cuentaHTML as cuentaAjustesHTML, datosHTML } from "./ajustes-ui.js";
 import { historialDe, idsDeFecha } from "../historial.js";
 import { historialHTML, fechaConDia } from "./historial-ui.js";
 import { resumenSesion, textoCorto, textoDetallado } from "../resumen.js";
@@ -59,7 +66,8 @@ import {
 import * as descanso from "../descanso.js";
 
 const CLAVE_PESTANA = "gymbrosio-pestana";
-const CLAVE_PROGRESO = "gymbrosio-progreso"; // "yo", "historial" o "grupo" (H9: Ajustes es una pantalla propia)
+const CLAVE_PROGRESO = "gymbrosio-progreso"; // "yo", "fuerza" (H11), "historial" o "grupo" (H9: Ajustes es una pantalla propia)
+const CLAVE_FUERZA = "gymbrosio-fuerza";     // H11: {vista, kgModo, base, comparar, ocultos[]} del gráfico de araña
 const CLAVE_AVISO_V1 = "gymbrosio-aviso-v1";  // true = se cerró el aviso de la v1.2 (H6)
 const CLAVE_AUTO = "gymbrosio-descanso-auto"; // H8: iniciar el descanso al completar una serie (sí por defecto)
 const CLAVE_PANTALLA = "gymbrosio-pantalla";  // H8: mantener la pantalla encendida (no por defecto)
@@ -150,7 +158,17 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   const borradores = new Map(); // id → { datos, timer }: lo tecleado aún sin guardar
   let fechaElegida = null;   // null = hoy (cambia sola a medianoche)
   let pestana = null;        // id del día o una pestaña fija (P_*)
-  let vistaProgreso = ["historial", "grupo"].includes(almacen.leer(CLAVE_PROGRESO)) ? almacen.leer(CLAVE_PROGRESO) : "yo";
+  let vistaProgreso = ["fuerza", "historial", "grupo"].includes(almacen.leer(CLAVE_PROGRESO)) ? almacen.leer(CLAVE_PROGRESO) : "yo";
+  // H11: estado del gráfico de araña (se guarda en el teléfono, salvo el eje tocado).
+  const arGuardado = almacen.leer(CLAVE_FUERZA, null) || {};
+  const estadoArana = {
+    vista: typeof arGuardado.vista === "string" ? arGuardado.vista : "kg",
+    kgModo: ["estimado", "real", "ambos"].includes(arGuardado.kgModo) ? arGuardado.kgModo : "estimado",
+    base: arGuardado.base === "8sem" ? "8sem" : "inicio",
+    comparar: arGuardado.comparar === true,
+    ocultos: new Set(Array.isArray(arGuardado.ocultos) ? arGuardado.ocultos.filter((x) => typeof x === "string") : []),
+    eje: null
+  };
   const abiertas = new Set(); // bloques con la tarjeta abierta
   const consejosAbiertos = new Set(); // bloques con el consejo completo a la vista
   const verMas = new Set();   // bloques con "Ver más" desplegado
@@ -186,7 +204,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
 
   // Seguimiento y perfil (H9).
   let enAjustes = false;      // la pantalla de Ajustes está abierta (F-38)
-  let privado = { anioNacimiento: null, sexo: null, estaturaCm: null, molestias: new Set(), compartirCuerpo: false, existe: false };
+  let privado = { anioNacimiento: null, sexo: null, estaturaCm: null, molestias: new Set(), compartirCuerpo: false, compartirFuerza: false, existe: false };
   let borradorPerfil = {};    // {anio, sexo, estatura, peso} tecleado en Mi perfil sin guardar
   let equipoBase = new Map(); // ejercicioId → {pesoBaseKg, aplicarAAnteriores} (F-29)
   let notas = new Map();      // ejercicioId → texto (F-06)
@@ -194,6 +212,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   let notaBorrador = null;    // lo tecleado en la nota (para que un repintado no lo borre)
   let medidas = [];           // medidas propias (F-05)
   let cuerpoGrupo = new Map(); // uid → cambio corporal que comparte cada miembro (cuerpoCompartido)
+  let fuerzaGrupo = new Map(); // H11: uid → puntos de fuerza que comparte cada miembro (fuerzaCompartida)
   let borradorMedida = { fecha: null, peso: "", cintura: "" };
   let borradorPesoHoy = "";   // H10: casilla de "Anota tu peso de hoy…" (Cuerpo sin pesos)
   const porQueAbiertos = new Set(); // H10: bloques con la explicación "¿Por qué?" abierta
@@ -797,6 +816,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         <h2>${esc(dia.nombre)}</h2>
         ${dia.desc ? `<p>${esc(dia.desc)}</p>` : ""}
         ${dia.tiempo ? `<p class="small">≈ ${esc(dia.tiempo)}</p>` : ""}
+        ${musculosHoyHTML(dia)}
       </section>
       ${avisoInicio()}
       ${avisoV1HTML()}
@@ -942,9 +962,15 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const opciones = ejerciciosDelGrupo(porUid, ejercicios);
     const cid = opciones.some((o) => o.id === compararId) ? compararId : null;
     const comparacion = cid ? compararEjercicio({ ejercicioId: cid, miembros: ms, registrosPorUid: porUid, ejercicios, hoy, descarga: descargaIds() }) : null;
+    // H11 (F-14): constancia de cada miembro con los días previstos de SU rutina (sin pesos ni rankings).
+    const cst = new Map();
+    for (const m of ms) {
+      const rut = rutinaDe(m.uid);
+      cst.set(m.uid, rut ? constanciaDe({ registros: porUid.get(m.uid) || [], ejercicios, previstos: previstosDe(rut), hoy }) : null);
+    }
     return grupoHTML({
       grupo, miembros: ms, resumenes, cargando: !datosGrupoListos, rutinaDe, hoy, semana: semanaDe(hoy),
-      opciones, compararId: cid, comparacion, cuerpo
+      opciones, compararId: cid, comparacion, cuerpo, constancia: { porUid: cst, racha: rachaGrupo([...cst.values()], hoy) }
     });
   }
 
@@ -962,7 +988,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     return grupoAjustesHTML({
       grupo, sinSenal: !navigator.onLine, miembros: miembros(),
       campoNuevo: borradorGrupoNuevo ?? "", campoNombre: borradorGrupoNombre ?? grupo?.nombre ?? "", link: linkManual,
-      extra: compartirCuerpoHTML({ on: privado.compartirCuerpo, conGrupo: !!grupo })
+      extra: compartirCuerpoHTML({ on: privado.compartirCuerpo, conGrupo: !!grupo }) +
+        compartirFuerzaHTML({ on: privado.compartirFuerza, conGrupo: !!grupo, disponible: puntosValidos(fuerza()) })
     });
   }
 
@@ -1020,6 +1047,100 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     return f?.nombre || "";
   };
 
+  // ---------- Fuerza por grupo muscular (H11, F-17) ----------
+  /** Datos de entrada de fuerza-grupos.js para unos registros (los de otro miembro: sin equipo, usan su pesoBaseKg). */
+  const opFuerza = (regs, equipoFn = () => undefined) => ({
+    registros: regs, ejercicios: contenido.ejercicios, musculos: contenido.musculos, equipoDe: equipoFn,
+    fuerza: fuerza(), calibrada: calibrada(), sinFallo: sinFallo(), hoy: hoyStr()
+  });
+  /** Puntos de fuerza propios (o null sin datos de puntos o sin peso corporal). */
+  function misPuntos(peso = pesoCorporal(medidas, hoyStr())) {
+    if (!puntosValidos(fuerza()) || !peso) return null;
+    return puntosPorGrupo({ ...opFuerza([...registros.values()], equipoDe), peso: peso.kg, sexo: privado.sexo });
+  }
+  function guardarEstadoArana() {
+    const { vista: v, kgModo, base, comparar } = estadoArana;
+    almacen.guardar(CLAVE_FUERZA, { vista: v, kgModo, base, comparar, ocultos: [...estadoArana.ocultos] });
+  }
+
+  /** Progreso → Fuerza: gráfico de araña. */
+  function fuerzaVistaHTML() {
+    const fz = fuerza(), hoy = hoyStr();
+    const conG = !!grupo;
+    const hayP = puntosValidos(fz);
+    const v = vistaEfectiva(estadoArana.vista, { conGrupo: conG, hayFuerza: !!fz, hayPuntos: hayP });
+    const comparar = conG && estadoArana.comparar;
+    const ms = conG ? miembros() : [{ uid: usuario.uid, nombre: nombre(), foto: "", esYo: true }];
+    const porUid = conG ? registrosPorUid(ms) : new Map([[usuario.uid, [...registros.values()]]]);
+    const peso = pesoCorporal(medidas, hoy);
+    const otrosHacenFalta = comparar || v === "ranking";
+    let noComparten = 0;
+    const lista = [];
+    for (const m of ms) {
+      if (!m.esYo && !otrosHacenFalta) continue;
+      const op = opFuerza(porUid.get(m.uid) || [], m.esYo ? equipoDe : () => undefined);
+      const d = { uid: m.uid, nombre: m.nombre, esYo: m.esYo, fuerza: new Map(), progreso: new Map(), volumen: new Map(), puntos: null };
+      if (fz && (v === "kg" || v === "ranking")) d.fuerza = fuerzaPorGrupo(op);
+      if (fz && v === "progreso") d.progreso = progresoPorGrupo({ ...op, base: estadoArana.base });
+      if (v === "volumen") d.volumen = volumenPorGrupo(op);
+      if (v === "puntos") {
+        if (m.esYo) d.puntos = misPuntos(peso)?.porGrupo || null;
+        else {
+          const doc = fuerzaGrupo.get(m.uid);
+          if (doc?.grupoId !== grupo?.id || !Object.keys(doc.puntos || {}).length) { noComparten++; continue; }
+          d.puntos = new Map(Object.entries(doc.puntos).map(([g, x]) => [g, { puntos: x, nivel: nivelDe(x, fz.puntos.niveles), aprox: false }]));
+        }
+      }
+      lista.push(d);
+    }
+    const ej = (id) => {
+      const e = contenido.ejercicios.get(id);
+      const df = fz ? datosFuerza(fz, id) : null;
+      const ancla = df && df.ancla !== id ? contenido.ejercicios.get(df.ancla)?.nombre || df.ancla : null;
+      return { nombre: e?.nombre || id, unidad: unidadKg(e), ancla };
+    };
+    const md = v === "puntos" && !peso ? null : modeloArana({
+      vista: v, kgModo: estadoArana.kgModo, comparar, grupos: contenido.grupos || [], ocultos: estadoArana.ocultos,
+      miembros: lista, ej, multiplicador: (id) => (fz ? datosFuerza(fz, id)?.multiplicador || 1 : 1)
+    });
+    return fuerzaHTML({
+      estado: { ...estadoArana, vista: v }, conGrupo: conG, md, ocultos: estadoArana.ocultos,
+      semanas: Math.round(ventanaDe(fz) / 7), hayFuerza: !!fz, hayPuntos: hayP,
+      puntos: { sinPeso: !peso, sinSexo: privado.sexo !== "hombre" && privado.sexo !== "mujer", pesoViejo: !!peso?.viejo, peso, noComparten }
+    });
+  }
+
+  /** Cambios del gráfico de araña (vista, sub-selector, chips, eje tocado). */
+  function cambiarArana(campo, valor) {
+    if (campo === "chip") {
+      const o = estadoArana.ocultos;
+      o.has(valor) ? o.delete(valor) : o.add(valor);
+    } else if (campo === "eje") estadoArana.eje = estadoArana.eje === valor ? null : valor;
+    else {
+      estadoArana[campo] = valor;
+      if (campo === "vista") estadoArana.eje = null;
+    }
+    if (campo !== "eje") guardarEstadoArana();
+    repintarPanel();
+  }
+
+  // ---------- Músculos listos (H11, F-45) ----------
+  /** Recuperación estimada de cada grupo de config/musculos (solo una guía). */
+  const listos = () => musculosListos({
+    registros: registros.values(), ejercicios: contenido.ejercicios, musculos: contenido.musculos,
+    grupos: contenido.grupos || [], hoy: hoyStr(), ahoraMs: Date.now()
+  });
+
+  /** "Músculos de hoy: Pecho listo · Tríceps casi listo" (grupos principales de los bloques del día). Nunca bloquea nada. */
+  function musculosHoyHTML(dia) {
+    if (fecha() !== hoyStr() || !(contenido.grupos || []).length) return "";
+    const ids = [...new Set((dia.bloques || []).map((b) => b.grupo).filter(Boolean))];
+    if (!ids.length) return "";
+    const est = new Map(listos().map((g) => [g.id, g]));
+    const partes = ids.map((id) => est.get(id)).filter(Boolean).map((g) => `${g.nombre} ${NOMBRE_ESTADO[g.estado].toLocaleLowerCase("es")}`);
+    return partes.length ? `<p class="small mus-hoy">Músculos de hoy: ${esc(partes.join(" · "))}</p>` : "";
+  }
+
   function progresoHTML() {
     const { rutina } = contenido;
     const vg = conGrupo();
@@ -1032,9 +1153,12 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       });
     } else if (v === "grupo") {
       cuerpo = grupoVistaHTML();
+    } else if (v === "fuerza") {
+      cuerpo = fuerzaVistaHTML();
     } else {
       const d = rutina.dias.find((x) => x.id === (diaDeHoy(rutina) || rutina.dias[0].id));
-      cuerpo = yoHTML({ p: progreso(), rutina, hoy: hoyStr(), irA: d ? { id: d.id, txt: d.corto || d.nombre } : null, notaBase: notaBaseCorta }) + cuerpoSeccion();
+      const constancia = constanciaDe({ registros: registros.values(), ejercicios: contenido.ejercicios, previstos: previstosDe(rutina), hoy: hoyStr() });
+      cuerpo = yoHTML({ p: progreso(), rutina, hoy: hoyStr(), irA: d ? { id: d.id, txt: d.corto || d.nombre } : null, notaBase: notaBaseCorta, constancia }) + cuerpoSeccion();
     }
     return progresoCabeza(v, vg) + cuerpo;
   }
@@ -1045,7 +1169,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (enAjustes) return ajustesHTML();
     if (pestana === P_PROGRESO) return fija(progresoHTML());
     if (pestana === P_MUSCULOS) {
-      return fija(musculosHTML({ rutina: contenido.rutina, grupos: contenido.grupos || [], musculos: contenido.musculos, habitualDe }));
+      return fija(musculosHTML({ rutina: contenido.rutina, grupos: contenido.grupos || [], musculos: contenido.musculos, habitualDe, listos: listos() }));
     }
     if (pestana === P_CLAVES) return fija(clavesHTML(contenido.claves, programa()));
     return diaHTML();
@@ -1535,6 +1659,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     perfilesGrupo = new Map();
     registrosGrupo = [];
     cuerpoGrupo = new Map();
+    fuerzaGrupo = new Map();
     datosGrupoListos = false;
     linkManual = null;
     borradorGrupoNombre = null;
@@ -1560,7 +1685,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     // H9: el cambio corporal que comparten los miembros (nunca las medidas). Si
     // falla, no corta lo demás: el grupo sigue sin la línea "Cuerpo".
     const p3 = escucharCuerpoGrupo(id, (m) => { cuerpoGrupo = m; repintarGrupo(); }, () => { cuerpoGrupo = new Map(); });
-    pararDatosGrupo = () => { vivo = false; p1(); p2(); p3(); };
+    // H11: puntos de fuerza de quien los comparte. Si falla, solo se pierde esa comparación.
+    const p4 = escucharFuerzaGrupo(id, (m) => { fuerzaGrupo = m; repintarGrupo(); }, () => { fuerzaGrupo = new Map(); });
+    pararDatosGrupo = () => { vivo = false; p1(); p2(); p3(); p4(); };
   }
 
   /**
@@ -1583,7 +1710,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       grupoPendiente = meta.pendientes;
       if (!grupo) pararDatos();
       else arrancarDatosGrupo();
-      if (grupo !== undefined && perfilConfirmado) { alinearRegistros(); sincronizarCuerpo(); }
+      if (grupo !== undefined && perfilConfirmado) { alinearRegistros(); sincronizarCompartido(); }
       fin();
       repintarGrupo();
     }, () => { fin(); });
@@ -1648,7 +1775,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     ponerGrupoEnPerfil(usuario.uid, id);
     grupoId = id;
     alinearRegistros(id);
-    sincronizarCuerpo({ destino: id, forzar: true });
+    sincronizarCompartido({ destino: id, forzar: true });
     escucharMiGrupo(id);
     enfocarCompartir = true;
     repintarPanel();
@@ -1699,7 +1826,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     escucharMiGrupo(null); // primero se cortan las escuchas: después ya no hay permiso
     // Orden: registros y perfil a null; al final, quitarse de miembros.
     alinearRegistros(null);
-    sincronizarCuerpo({ destino: null, forzar: true }); // antes de salir de miembros: después ya no habría permiso de grupo
+    sincronizarCompartido({ destino: null, forzar: true }); // antes de salir de miembros: después ya no habría permiso de grupo
     ponerGrupoEnPerfil(usuario.uid, null);
     grupoId = null;
     quitarmeDeGrupo(usuario.uid, g.id);
@@ -1738,7 +1865,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     ponerGrupoEnPerfil(usuario.uid, g.id);
     grupoId = g.id;
     alinearRegistros(g.id);
-    sincronizarCuerpo({ destino: g.id, forzar: true });
+    sincronizarCompartido({ destino: g.id, forzar: true });
     if (anterior) quitarmeDeGrupo(usuario.uid, anterior);
     escucharMiGrupo(g.id);
     repintarPanel();
@@ -2223,6 +2350,57 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     }
   }
 
+  /** Lo que el grupo ve si se comparte: el cambio corporal (H9) y los puntos de fuerza (H11). */
+  function sincronizarCompartido(op = {}) {
+    sincronizarCuerpo(op);
+    sincronizarFuerza(op);
+  }
+
+  // ---------- Puntos de fuerza compartidos (H11) ----------
+  let ultimaFuerza;   // lo último publicado en fuerzaCompartida: firma, null = borrado, undefined = no se sabe
+  let timerFuerza = null;
+
+  /**
+   * Publica en fuerzaCompartida/{uid} los puntos por grupo muscular y el nivel
+   * (los calcula este teléfono) o los borra si no se comparten, no hay grupo,
+   * no hay datos de puntos o falta el peso corporal. Mismas reglas de
+   * `destino` y `forzar` que sincronizarCuerpo.
+   */
+  function sincronizarFuerza({ destino, forzar = false } = {}) {
+    if (!contenido?.ejercicios) return;
+    if (!forzar && (!privadoConfirmado || (destino === undefined && grupo === undefined))) return;
+    const g = destino === undefined ? grupoEfectivo() : destino;
+    const c = privado.compartirFuerza && g ? puntosParaCompartir(misPuntos()) : null;
+    if (c) {
+      const datos = { grupoId: g, ...c };
+      const f = JSON.stringify(datos);
+      if (f === ultimaFuerza) return;
+      ultimaFuerza = f;
+      guardarFuerzaCompartida(usuario.uid, datos);
+    } else if (ultimaFuerza !== null) {
+      ultimaFuerza = null;
+      borrarFuerzaCompartida(usuario.uid);
+    }
+  }
+
+  /** Recalcula los puntos compartidos un poco después de anotar (no en cada tecla). */
+  function programarFuerza() {
+    if (!privado.compartirFuerza) return;
+    clearTimeout(timerFuerza);
+    timerFuerza = setTimeout(() => { if (activo) sincronizarFuerza(); }, 3000);
+  }
+
+  /** "Compartir mis puntos de fuerza con el grupo" (apagado por defecto). */
+  function fijarCompartirFuerza(on) {
+    if (privado.compartirFuerza === on) return;
+    privado = { ...privado, compartirFuerza: on };
+    guardarPrivado(usuario.uid, { compartirFuerza: on });
+    sincronizarFuerza({ forzar: true });
+    if (!on) aviso("Tus puntos de fuerza ya no se comparten.");
+    else if (!pesoCorporal(medidas, hoyStr())) aviso("Anota tu peso en Mi perfil para calcular tus puntos; después se compartirán.");
+    else aviso("Tu grupo verá tus puntos de fuerza y tu nivel.");
+  }
+
   function guardarMedidaUI() {
     const hoy = hoyStr();
     const f = vista.querySelector("#cu-fecha")?.value || borradorMedida.fecha || hoy;
@@ -2251,7 +2429,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const datos = { fecha: f, pesoKg: pesoKg ?? prev?.pesoKg ?? null, cinturaCm: cinturaCm ?? prev?.cinturaCm ?? null };
     guardarMedida(usuario.uid, datos);
     medidas = [...medidas.filter((m) => m.id !== id), { id, uid: usuario.uid, ...datos }];
-    sincronizarCuerpo({ forzar: true });
+    sincronizarCompartido({ forzar: true });
     return datos;
   }
 
@@ -2275,14 +2453,14 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (!ok || !activo) return;
     borrarMedida(id);
     medidas = medidas.filter((x) => x.id !== id);
-    sincronizarCuerpo({ forzar: true });
+    sincronizarCompartido({ forzar: true });
     repintarPanel();
     aviso(`Borraste la medida del ${fechaCorta(m.fecha)}.`, {
       accion: "Deshacer", ms: MS_DESHACER,
       alTocar: () => {
         guardarMedida(usuario.uid, { fecha: m.fecha, pesoKg: m.pesoKg, cinturaCm: m.cinturaCm });
         medidas = [...medidas.filter((x) => x.id !== id), m];
-        sincronizarCuerpo({ forzar: true });
+        sincronizarCompartido({ forzar: true });
         repintarPanel();
       }
     });
@@ -2293,7 +2471,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (privado.compartirCuerpo === on) return;
     privado = { ...privado, compartirCuerpo: on };
     guardarPrivado(usuario.uid, { compartirCuerpo: on });
-    sincronizarCuerpo({ forzar: true });
+    sincronizarCompartido({ forzar: true });
     aviso(on ? "Tu grupo verá solo el cambio de tu peso y tu cintura." : "Tu progreso corporal ya no se comparte.");
   }
 
@@ -2535,7 +2713,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   /** Clics en la vista y en la ficha. */
   function alClic(ev) {
     const raiz = ev.currentTarget;
-    const t = ev.target.closest("[data-pestana],[data-pv],[data-detalle],[data-abrir],[data-usar],[data-solohoy],[data-volver],[data-vermas],[data-ficha],[data-siempre],[data-fav],[data-filtro],[data-cerrar],[data-consejo],[data-accion]");
+    const t = ev.target.closest("[data-pestana],[data-pv],[data-av],[data-akg],[data-abase],[data-achip],[data-eje],[data-detalle],[data-abrir],[data-usar],[data-solohoy],[data-volver],[data-vermas],[data-ficha],[data-siempre],[data-fav],[data-filtro],[data-cerrar],[data-consejo],[data-accion]");
     if (!t || !raiz.contains(t)) return;
     const d = t.dataset;
     const enFicha = raiz === dialogo;
@@ -2545,6 +2723,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       if (!t.classList.contains("tab")) vista.querySelector('.tab[aria-selected="true"]')?.focus({ preventScroll: true });
     }
     else if (d.pv) elegirVistaProgreso(d.pv);
+    else if (d.av) cambiarArana("vista", d.av);
+    else if (d.akg) cambiarArana("kgModo", d.akg);
+    else if (d.abase) cambiarArana("base", d.abase);
+    else if (d.achip) { if (!t.disabled) cambiarArana("chip", d.achip); }
+    else if (d.eje) cambiarArana("eje", d.eje);
     else if (d.detalle) abrirDetalle(d.detalle);
     else if (d.abrir) alternar(d.abrir);
     else if (d.consejo) alternarConsejo(t);
@@ -2612,6 +2795,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (d.accion === "que-es-equiv") { equivAbierto = !equivAbierto; pintarDetalle(); dialogoDet?.querySelector('[data-accion="que-es-equiv"]')?.focus({ preventScroll: true }); }
     else if (d.accion === "borrar-medida") borrarMedidaUI(d.id);
     else if (d.accion === "guardar-perfil") guardarPerfilUI();
+    else if (d.accion === "ir-perfil") abrirAjustes("#pf-peso");
     else if (d.accion === "molestias") {
       molestiasAbiertas.has(d.bloqueId) ? molestiasAbiertas.delete(d.bloqueId) : molestiasAbiertas.add(d.bloqueId);
       repintarPanel();
@@ -2676,6 +2860,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (t.id === "cu-fecha") borradorMedida.fecha = t.value || null;
     else if (t.id === "pf-sexo") borradorPerfil.sexo = t.value;
     else if (t.id === "aj-cuerpo") fijarCompartirCuerpo(t.checked);
+    else if (t.id === "aj-fuerza") fijarCompartirFuerza(t.checked);
+    else if (t.id === "ar-comp") { estadoArana.comparar = t.checked; guardarEstadoArana(); repintarPanel(); }
     else if (t.dataset?.campo) {
       const b = bloques.get(t.dataset.reg)?.b;
       if (b) { guardarYa(idDe(b)); descansoAuto(t, b); preguntarBase(t, b); }
@@ -2930,6 +3116,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
             } else {
               alRecibirRegistros(lista, meta);
               if (perfilConfirmado) alinearRegistros();
+              programarFuerza();
             }
           }, () => {
             if (primera) { primera = false; listo(); }
@@ -2958,10 +3145,10 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     pararPrivado?.(); pararNotas?.(); pararMedidas?.();
     const repintar = () => { if (activo && pintado && contenido?.rutina) repintarPanel(); };
     pararPrivado = escucharPrivado(usuario.uid, (pv) => {
-      const clave = (x) => JSON.stringify([x.anioNacimiento, x.sexo, x.estaturaCm, [...x.molestias].sort(), x.compartirCuerpo]);
+      const clave = (x) => JSON.stringify([x.anioNacimiento, x.sexo, x.estaturaCm, [...x.molestias].sort(), x.compartirCuerpo, x.compartirFuerza]);
       const igual = clave(privado) === clave(pv);
       privado = pv;
-      if (pv.confirmado) { privadoConfirmado = true; sincronizarCuerpo(); }
+      if (pv.confirmado) { privadoConfirmado = true; sincronizarCompartido(); }
       if (!igual) repintar();
     });
     // Solo se repinta si cambió algo: el eco de una escritura propia no repinta.
@@ -2974,7 +3161,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     pararMedidas = escucharMedidas(usuario.uid, (l) => {
       const igual = claveMedidas(l) === claveMedidas(medidas);
       medidas = l;
-      sincronizarCuerpo();
+      sincronizarCompartido();
       if (!igual) repintar();
     });
   }
@@ -3003,6 +3190,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (dialogoRut?.open) dialogoRut.close();
     dialogoRut?.remove();
     clearTimeout(repintarRutinas);
+    clearTimeout(timerFuerza);
     ocultar();
   };
 }

@@ -138,6 +138,12 @@ export function tendencia(clase, sesiones, hoy) {
 
 // ---------- Resumen de la semana y tarjetas ----------
 
+/** Días previstos por semana (de semanaTipo; si no hay, todos los días de la rutina). */
+export function previstosDe(rutina) {
+  const ids = new Set((rutina?.dias || []).map((d) => d.id));
+  return (rutina?.semanaTipo || []).filter((x) => ids.has(x)).length || ids.size;
+}
+
 /** Posición de cada bloque en la rutina: bloqueId → [día, bloque]. */
 function posiciones(rutina) {
   const pos = new Map();
@@ -186,9 +192,7 @@ export function progresoDe({ registros, ejercicios, rutina, hoy, descarga = null
     if (comparar(tipoDe(ejercicios.get(id)), ss[k].series, ss[k - 1].series) > 0) mejoraron++;
   }
 
-  // Días previstos por semana (de semanaTipo; si no hay, todos los días).
-  const ids = new Set((rutina?.dias || []).map((d) => d.id));
-  const previstos = (rutina?.semanaTipo || []).filter((x) => ids.has(x)).length || ids.size;
+  const previstos = previstosDe(rutina);
 
   // Tarjetas, en el orden de la rutina (día y bloque) y después el resto.
   const pos = posiciones(rutina);

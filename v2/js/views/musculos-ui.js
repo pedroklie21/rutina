@@ -2,7 +2,9 @@
 // el rango recomendado de 10 a 20 series directas. Los grupos salen de
 // config/musculos y los bloques de la rutina: aquí no hay texto de la rutina.
 import { esc, discoDe } from "../util.js";
-import { mapaCorporal } from "../mapa.js";
+import { mapaCorporal, mapaPorValor } from "../mapa.js";
+import { NOMBRE_ESTADO, ESTADOS } from "../recuperacion.js";
+import { fechaCorta } from "../registro.js";
 
 const MIN = 10, MAX = 20; // rango recomendado de series directas por semana (guía)
 const SIN_DATOS = "El administrador aún no cargó este contenido.";
@@ -13,13 +15,16 @@ const SIN_DATOS = "El administrador aún no cargó este contenido.";
  * @param {Array}  op.grupos      config/musculos.grupos, en su orden
  * @param {Map}    op.musculos    músculos (id → {nombre, grupo, mapaFrente, mapaEspalda})
  * @param {(b) => object|null} op.habitualDe  ejercicio elegido para el bloque
+ * @param {Array|null} [op.listos]  (H11) de musculosListos(): sección "Músculos listos" arriba
  */
-export function musculosHTML({ rutina, grupos, musculos, habitualDe }) {
+export function musculosHTML({ rutina, grupos, musculos, habitualDe, listos = null }) {
   const cabeza = `<section class="dayhead">
       <h2>Por músculo</h2>
-      <p class="small">Series por semana según tu rutina. La marca de la barra está en ${MIN}, el mínimo recomendado; el máximo útil ronda ${MAX}.</p>
     </section>`;
   if (!grupos.length) return cabeza + `<section class="panel"><p class="small">${SIN_DATOS}</p></section>`;
+  const arriba = (listos?.length ? listosHTML(listos, musculos) : "") +
+    `<h3 class="sect">Según tu rutina</h3>
+    <p class="small">Series por semana según tu rutina. La marca de la barra está en ${MIN}, el mínimo recomendado; el máximo útil ronda ${MAX}.</p>`;
 
   const bloques = [];
   (rutina.dias || []).forEach((d, i) => (d.bloques || []).forEach((b) => bloques.push({ b, d, i })));
@@ -59,7 +64,53 @@ export function musculosHTML({ rutina, grupos, musculos, habitualDe }) {
       </article>`;
   }).filter(Boolean);
 
-  return cabeza + (tarjetas.length
+  return cabeza + arriba + (tarjetas.length
     ? `<div class="mgrid">${tarjetas.join("")}</div>`
     : `<section class="panel"><p class="small">La rutina no tiene bloques con grupo muscular.</p></section>`);
+}
+
+// ---------- Músculos listos (H11, F-45) ----------
+
+export const COLOR_ESTADO = { listo: "var(--plate-a)", casi: "var(--plate-d)", recuperando: "var(--accent)" };
+const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const diaSemana = (f) => { const [a, m, d] = String(f).split("-").map(Number); return DIAS[new Date(a, m - 1, d).getDay()]; };
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+/** "6 series directas y 3 indirectas el lun 30 nov, hace 26 h; necesita ~72 h". */
+export function porQueListo(s) {
+  const partes = [];
+  if (s.directas) partes.push(plural(s.directas, "serie directa", "series directas"));
+  if (s.indirectas) partes.push(s.directas ? plural(s.indirectas, "indirecta", "indirectas") : plural(s.indirectas, "serie indirecta", "series indirectas"));
+  return `${partes.join(" y ")} el ${diaSemana(s.fecha)} ${fechaCorta(s.fecha)}, hace ${Math.round(s.horas)} h; necesita ~${Math.round(s.necesarias)} h`;
+}
+
+/**
+ * Sección "Músculos listos": mapa coloreado por estado, leyenda y una fila por
+ * grupo con su estado, el porqué y el volumen de esta semana. Es solo una guía.
+ */
+export function listosHTML(listos, musculos) {
+  const estadoGrupo = new Map(listos.map((g) => [g.id, g.estado]));
+  const porMusculo = new Map();
+  for (const m of musculos.values()) if (estadoGrupo.has(m.grupo)) porMusculo.set(m.id, estadoGrupo.get(m.grupo));
+  const resumen = ESTADOS.map((e) => {
+    const l = listos.filter((g) => g.estado === e).map((g) => g.nombre);
+    return l.length ? `${NOMBRE_ESTADO[e]}: ${l.join(", ")}` : "";
+  }).filter(Boolean).join(". ");
+  const mapa = mapaPorValor(porMusculo, COLOR_ESTADO, ESTADOS, musculos, `Músculos listos. ${resumen}`);
+  const leyenda = [...ESTADOS].reverse().map((e) => `<li><i class="lst-dot" style="background:${COLOR_ESTADO[e]}"></i>${esc(NOMBRE_ESTADO[e])}</li>`).join("");
+  const filas = listos.map((g) => `<li class="lst-fila">
+      <span class="lst-cab"><span class="lst-nom">${esc(g.nombre)}</span><span class="tag lst-${g.estado}">${esc(NOMBRE_ESTADO[g.estado])}</span></span>
+      ${g.sesion ? `<span class="small">${esc(porQueListo(g.sesion))}</span>` : ""}
+      <span class="small">Esta semana: ${esc(plural(g.semana, "serie", "series"))} · meta ${MIN}–${MAX}</span>
+    </li>`).join("");
+  return `<section class="listos" aria-labelledby="lst-t">
+      <h3 class="sect" id="lst-t">Músculos listos</h3>
+      <div class="lst-top">
+        <div class="lst-map">${mapa}</div>
+        <ul class="lst-ley" aria-label="Leyenda">${leyenda}</ul>
+      </div>
+      <p class="small">Recuperación estimada según las series de los últimos 7 días (las de músculos secundarios cuentan la mitad).</p>
+      <ul class="lst-lista">${filas}</ul>
+      <p class="small lst-guia">Es una guía. Si te sientes bien y la técnica sale limpia, entrena; si algo duele, cambia a la alternativa y consulta a un profesional.</p>
+    </section>`;
 }

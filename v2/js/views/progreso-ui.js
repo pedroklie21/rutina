@@ -47,9 +47,9 @@ function grafica(t, hoy) {
 
 // ---------- Cabecera y selector Yo / Historial / Grupo ----------
 
-/** `conGrupo`: la opción Grupo solo aparece si la persona tiene grupo (H5.1). */
+/** `conGrupo`: la opción Grupo solo aparece si la persona tiene grupo (H5.1). H11: Fuerza. */
 export function progresoCabeza(vista, conGrupo = false) {
-  const opciones = [["yo", "Yo"], ["historial", "Historial"], ...(conGrupo ? [["grupo", "Grupo"]] : [])];
+  const opciones = [["yo", "Yo"], ["fuerza", "Fuerza"], ["historial", "Historial"], ...(conGrupo ? [["grupo", "Grupo"]] : [])];
   return `<section class="dayhead prog-h">
       <h2>Progreso</h2>
       <div class="seg" role="group" aria-label="Vista de progreso">${opciones.map(([k, txt]) =>
@@ -66,8 +66,9 @@ export function progresoCabeza(vista, conGrupo = false) {
  * @param {string} op.hoy
  * @param {{id, txt}|null} op.irA  pestaña del día al que invita el mensaje sin registros
  * @param {(id: string) => string} [op.notaBase]  (H9) "incluye la barra (20 kg)" si el ejercicio suma un peso base
+ * @param {object|null} [op.constancia]  (H11, F-14) de constanciaDe()
  */
-export function yoHTML({ p, rutina, hoy, irA, notaBase = () => "" }) {
+export function yoHTML({ p, rutina, hoy, irA, notaBase = () => "", constancia = null }) {
   if (!p.tarjetas.length) {
     return `<section class="panel">
         <h3>Todavía no hay registros</h3>
@@ -105,11 +106,32 @@ export function yoHTML({ p, rutina, hoy, irA, notaBase = () => "" }) {
       <div class="stat"><b>${s.series}</b><span>series anotadas esta semana</span></div>
       <div class="stat"><b>${s.mejoraron}${s.comparados ? `<small>/${s.comparados}</small>` : ""}</b><span>ejercicios mejoraron vs. la vez anterior</span></div>
     </div>
+    ${constancia ? rachaHTML(constancia, hoy) : ""}
     <h3 class="sect">Días hechos esta semana</h3>
     <div class="chips">${chips}</div>
     <h3 class="sect">Por ejercicio</h3>
     <ul class="xgrid">${tarjetas}</ul>
     <p class="small"><b>1RM est.</b>: el peso que podrías levantar una sola vez, calculado con tu mejor serie. Sube si subes peso o repeticiones. Toca un ejercicio para ver todas sus sesiones.</p>`;
+}
+
+// ---------- Constancia (H11, F-14) ----------
+
+const ESTADO_SEM = { cumplida: "cumplida", no: "no cumplida", encurso: "en curso" };
+
+/** Las últimas semanas como puntos (cumplida / no cumplida / en curso). */
+export function puntosSemanas(c, hoy) {
+  return `<ol class="racha-pts">${c.semanas.map((s) =>
+    `<li class="rp rp-${s.estado}" title="${esc(`${fechaTabla(s.ini, hoy)}: ${ESTADO_SEM[s.estado]}`)}"><span class="sr">Semana del ${esc(fechaTabla(s.ini, hoy))}: ${ESTADO_SEM[s.estado]} (${s.dias} de ${c.previstos} días). </span></li>`).join("")}</ol>`;
+}
+
+const semanasTxt = (n) => `${n} ${n === 1 ? "semana" : "semanas"}`;
+
+function rachaHTML(c, hoy) {
+  return `<div class="racha">
+      <p><b>Racha: ${esc(semanasTxt(c.racha))} ${c.racha === 1 ? "cumpliendo" : "seguidas cumpliendo"} tus días</b> <span class="small">(${c.previstos} por semana)</span></p>
+      ${puntosSemanas(c, hoy)}
+      <p class="small racha-ley"><span class="rp rp-cumplida" aria-hidden="true"></span> cumplida <span class="rp rp-no" aria-hidden="true"></span> no cumplida <span class="rp rp-encurso" aria-hidden="true"></span> en curso · últimas 8 semanas</p>
+    </div>`;
 }
 
 // ---------- Detalle de un ejercicio (F-16) ----------

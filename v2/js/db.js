@@ -450,7 +450,7 @@ export async function escribirMigracion(uid, { rutinaId, registros, elecciones, 
 
 /**
  * Perfil privado: usuarios/{uid}/privado/perfil (solo el dueño lo lee).
- * fn({anioNacimiento, sexo, estaturaCm, molestias: Set, compartirCuerpo, existe, confirmado}).
+ * fn({anioNacimiento, sexo, estaturaCm, molestias: Set, compartirCuerpo, compartirFuerza, existe, confirmado}).
  */
 export function escucharPrivado(uid, fn, alFallar) {
   return onSnapshot(doc(db, "usuarios", uid, "privado", "perfil"), { includeMetadataChanges: true }, (s) => {
@@ -462,6 +462,7 @@ export function escucharPrivado(uid, fn, alFallar) {
       estaturaCm: num(d.estaturaCm),
       molestias: new Set(Array.isArray(d.molestias) ? d.molestias.filter((x) => typeof x === "string") : []),
       compartirCuerpo: d.compartirCuerpo === true,
+      compartirFuerza: d.compartirFuerza === true, // H11
       existe: s.exists(),
       // Vino del servidor sin escrituras pendientes (solo entonces se alinean las medidas).
       confirmado: !s.metadata.fromCache && !s.metadata.hasPendingWrites
@@ -581,6 +582,38 @@ export function escucharCuerpoGrupo(grupoId, fn, alFallar) {
         cambioCinturaCm: typeof x.cambioCinturaCm === "number" ? x.cambioCinturaCm : null,
         semanas: typeof x.semanas === "number" ? x.semanas : 1
       });
+    });
+    fn(m);
+  }, (e) => { sinError(e); alFallar?.(e); });
+}
+
+// ---------- Puntos de fuerza compartidos: fuerzaCompartida/{uid} (H11) ----------
+// {uid, grupoId, puntos: {grupoMuscular: entero 0–1000}, nivel, actualizado}.
+// Los puntos dejan adivinar el peso corporal: solo existe si la persona activa
+// "Compartir mis puntos de fuerza con el grupo". Lo calcula y escribe su teléfono.
+
+/** Publica los puntos (set completo). No se espera: sin señal queda en cola. */
+export function guardarFuerzaCompartida(uid, { grupoId, puntos, nivel }) {
+  return setDoc(doc(db, "fuerzaCompartida", uid), { uid, grupoId, puntos, nivel, actualizado: serverTimestamp() }).catch(sinError);
+}
+
+/** Deja de compartir: borra el documento. No se espera. */
+export function borrarFuerzaCompartida(uid) {
+  return deleteDoc(doc(db, "fuerzaCompartida", uid)).catch(sinError);
+}
+
+/** Puntos que comparten los miembros del grupo (where grupoId == …). fn(Map uid → {grupoId, puntos, nivel}). */
+export function escucharFuerzaGrupo(grupoId, fn, alFallar) {
+  const q = query(collection(db, "fuerzaCompartida"), where("grupoId", "==", grupoId));
+  return onSnapshot(q, (s) => {
+    const m = new Map();
+    s.forEach((d) => {
+      const x = d.data();
+      const puntos = {};
+      if (x.puntos && typeof x.puntos === "object") {
+        for (const [g, v] of Object.entries(x.puntos)) if (Number.isInteger(v) && v >= 0 && v <= 1000) puntos[g] = v;
+      }
+      m.set(d.id, { grupoId: x.grupoId, puntos, nivel: typeof x.nivel === "string" ? x.nivel : null });
     });
     fn(m);
   }, (e) => { sinError(e); alFallar?.(e); });

@@ -1,5 +1,5 @@
 // Pruebas de las funciones puras de v2/js/fuerza.js (H10).
-// Se corren con Node, sin npm:  node --test tests/
+// Se corren con Node, sin npm:  node --test tests/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
