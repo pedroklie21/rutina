@@ -580,7 +580,23 @@ def main():
     # H11 (músculos listos): horas de recuperación orientativas por grupo, después de
     # una sesión normal (3–8 series efectivas). Grupos grandes 72 h; pequeños 48 h.
     RECUPERACION = {"pecho":72,"espalda":72,"cuadriceps":72,"isquios":72,"gluteos":72,"lumbar":72}
-    musc = dict(grupos=[dict(id=g, nombre=n, recuperacionHoras=RECUPERACION.get(g, 48)) for g, n in GRUPOS],
+    # H11.1 (vista simple del gráfico de araña): cada grupo pertenece a una región.
+    REGIONES = [("pecho","Pecho"),("espalda","Espalda"),("hombros","Hombros"),
+                ("brazos","Brazos"),("piernas","Piernas"),("core","Core")]
+    REGION = {"pecho":"pecho","espalda":"espalda","lumbar":"espalda",
+              "hombro_frontal":"hombros","hombro_lateral":"hombros","hombro_posterior":"hombros",
+              "biceps":"brazos","triceps":"brazos","antebrazo":"brazos",
+              "cuadriceps":"piernas","isquios":"piernas","gluteos":"piernas","gemelos":"piernas","aductores":"piernas",
+              "abdomen":"core"}
+    assert set(REGION) == {g for g, _ in GRUPOS}, {g for g, _ in GRUPOS} ^ set(REGION)
+    assert set(REGION.values()) == {r for r, _ in REGIONES}
+    # H11.1: cómo se cuenta el volumen semanal. Las series indirectas (el músculo es
+    # secundario del ejercicio) valen media serie (método "fraccional", Pelland 2024).
+    # minimo: por debajo, casi no hay estímulo (Iversen 2021: ≥ 4 series por semana);
+    # rango: lo recomendado para crecer (Schoenfeld 2017; Baz-Valle 2022: 12–20).
+    VOLUMEN = dict(indirectas=0.5, minimo=4, rango=[10, 20])
+    musc = dict(volumen=VOLUMEN, regiones=[dict(id=r, nombre=n) for r, n in REGIONES],
+                grupos=[dict(id=g, nombre=n, region=REGION[g], recuperacionHoras=RECUPERACION.get(g, 48)) for g, n in GRUPOS],
                 musculos=[dict(id=k, nombre=v[0], grupo=v[1], mapaFrente=v[2], mapaEspalda=v[3]) for k, v in MUSCULOS.items()])
 
     import os
