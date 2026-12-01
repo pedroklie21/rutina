@@ -4,15 +4,19 @@
 //
 // Todo son ESTIMACIONES sobre los kg equivalentes del H10 (fuerza.js):
 //   kgEstimado  = el mayor kg equivalente del grupo en la ventana (puntos.ventanaDias)
-//   kgReal      = la serie más pesada de ESE MISMO ejercicio (carga total × multiplicador)
-//   progreso %  = mejor kg equivalente de las últimas 4 semanas frente a una base
-//   volumen     = series válidas por semana (solo directas: grupo del músculo principal)
+//   maximo      = (H11.1) la serie más pesada anotada en CUALQUIER ejercicio del grupo
+//                 (carga total × multiplicador), con su ejercicio y su fecha
+//   progreso %  = (H11.1) cada ejercicio comparado SOLO consigo mismo (peso máximo o
+//                 1RM estimado); el grupo es el promedio de sus ejercicios comparables
+//   volumen     = series válidas por semana: directas + (H11.1) indirectas × 0,5
 //   ranking     = kgEstimado ÷ el mayor del grupo × 100
 //   puntos      = 100 × (kgEq ÷ peso^exp) ÷ (referencia × pesoRef ÷ pesoRef^exp)
 // Grupo de un ejercicio = el grupo de su musculoPrincipal en config/musculos.
-// Los secundarios NO cuentan para la fuerza. Ejercicios sin equivalencia en
-// config/fuerza (peso corporal, lastrados, asistidos, tiempo) quedan fuera de
-// la fuerza, pero sí cuentan en el volumen.
+// Los secundarios NO cuentan para la fuerza (sí, a la mitad, en el volumen).
+// Ejercicios sin equivalencia en config/fuerza (peso corporal, lastrados,
+// asistidos, tiempo) quedan fuera de Kg, Ranking y Puntos.
+// (H11.1) Región = config/musculos.regiones; cada grupo trae su `region`. La
+// vista simple del gráfico agrupa los valores por región (funciones *Region).
 import { e1rmRegistro, kgEquivalentes, confianzaDe, datosDe, cuentaParaCalcular, nivelMin, fuerzaValida } from "./fuerza.js";
 import { cargaTotal, usaPesoBase } from "./carga.js";
 import { seriesValidas, tipoDe } from "./registro.js";
@@ -23,6 +27,23 @@ const VENTANA_DEF = 56;          // días de la ventana de fuerza si config/fuer
 const RECIENTE = 28;             // "últimas 4 semanas" del progreso
 const PESO_VIEJO = 56;           // un peso de hace más de 8 semanas: se sugiere actualizarlo
 const PESO_CONF_DEF = { alta: 1, media: 0.7, baja: 0.4 };
+const VOLUMEN_DEF = { indirectas: 0.5, minimo: 4, rango: [10, 20] };
+
+/**
+ * Forma de contar el volumen (config/musculos.volumen, H11.1). Si falta o no es
+ * válida: indirectas 0,5, mínimo 4 y rango 10–20.
+ */
+export function volumenConfig(v) {
+  const num = (x, a, b) => typeof x === "number" && Number.isFinite(x) && x >= a && x <= b;
+  const ind = num(v?.indirectas, 0, 1) ? v.indirectas : VOLUMEN_DEF.indirectas;
+  const rangoOk = Array.isArray(v?.rango) && v.rango.length === 2 && num(v.rango[0], 0, 100) && num(v.rango[1], 0, 100) && v.rango[0] < v.rango[1];
+  const rango = rangoOk ? [v.rango[0], v.rango[1]] : [...VOLUMEN_DEF.rango];
+  const minimo = num(v?.minimo, 0, 50) && v.minimo <= rango[0] ? v.minimo : Math.min(VOLUMEN_DEF.minimo, rango[0]);
+  return { indirectas: ind, minimo, rango };
+}
+
+/** Lo justo de un registro para abrirlo después ("Ver registro"). */
+export const refDe = (r) => ({ id: r?.id ?? null, fecha: r?.fecha ?? null, diaId: r?.diaId ?? null, rutinaId: r?.rutinaId ?? null });
 
 const aDia = (s) => {
   const [a, m, d] = String(s).split("-").map(Number);
@@ -44,7 +65,9 @@ export function puntosValidos(f) {
 export const ventanaDe = (f) => (Number.isInteger(f?.puntos?.ventanaDias) && f.puntos.ventanaDias > 0 ? f.puntos.ventanaDias : VENTANA_DEF);
 
 /**
- * Registros de fuerza utilizables: un candidato por registro con kg equivalentes.
+ * Registros de fuerza utilizables: un candidato por registro con alguna serie
+ * con peso. `kgEq` es null si no hay series de 1 a 12 reps (no sirve para el
+ * 1RM, pero sí para el peso máximo).
  * @returns {Array<{r, id, ej, d, g, dia, kgEq, x, cuenta}>}
  */
 function candidatos({ registros, ejercicios, musculos, equipoDe = () => undefined, fuerza, calibrada = null, sinFallo = null, hoy }) {
@@ -62,8 +85,9 @@ function candidatos({ registros, ejercicios, musculos, equipoDe = () => undefine
     if (!g) continue;
     const equipo = equipoDe(r.ejercicioId);
     const kgEq = kgEquivalentes(r, ej, equipo, fuerza, calibrada);
-    if (!(kgEq > 0)) continue;
-    out.push({ r, id: r.ejercicioId, ej, d, g, dia, kgEq, x: e1rmRegistro(r, ej, equipo), equipo, cuenta: cuentaParaCalcular(r, sinFallo) });
+    const conPeso = Array.isArray(r.series) && r.series.some((s) => s && s.kg > 0 && s.reps > 0);
+    if (!(kgEq > 0) && !conPeso) continue;
+    out.push({ r, id: r.ejercicioId, ej, d, g, dia, kgEq: kgEq > 0 ? kgEq : null, x: e1rmRegistro(r, ej, equipo), equipo, cuenta: cuentaParaCalcular(r, sinFallo) });
   }
   return out;
 }
@@ -102,79 +126,159 @@ function serieMasPesada(c) {
 }
 
 /**
- * kgEstimado y kgReal por grupo muscular, dentro de la ventana de fuerza.
- * @returns {Map<string, {kgEstimado, ejercicioId, fecha, serie: {kg, reps}, kgReal, serieReal, aprox}>}
+ * kgEstimado (1RM en kg equivalentes) y peso máximo por grupo muscular, dentro
+ * de la ventana de fuerza.
+ *   kgEstimado: solo registros de fases cerca del fallo (si no hay, los otros con `aprox`).
+ *   maximo (H11.1): la serie más pesada anotada en cualquier ejercicio del grupo
+ *     (carga total × multiplicador), de cualquier fase: es un dato real. Ya no
+ *     tiene que salir del mismo ejercicio que el estimado.
+ * `kgReal` y `serieReal` quedan como alias de `maximo`.
+ * @returns {Map<string, {kgEstimado, ejercicioId, fecha, serie: {kg, reps}, registro, aprox,
+ *   maximo: {kg, ejercicioId, kgAnotado, reps, fecha, registro, multiplicador}|null, kgReal, serieReal}>}
  */
 export function fuerzaPorGrupo(op) {
   const out = new Map();
   if (!fuerzaValida(op.fuerza) || !op.hoy) return out;
   const desde = aDia(op.hoy) - ventanaDe(op.fuerza) + 1;
   const cands = candidatos(op).filter((c) => c.dia >= desde);
-  for (const [g, { lista, aprox }] of porGrupo(cands)) {
-    const b = mejorDe(lista);
-    if (!b) continue;
-    // El real sale del MISMO ejercicio que el estimado.
-    let real = null;
-    for (const c of lista) {
-      if (c.id !== b.id) continue;
-      const s = serieMasPesada(c);
-      if (s && (!real || s.kgReal > real.kgReal)) real = s;
+  const maximos = new Map();
+  for (const c of cands) {
+    const s = serieMasPesada(c);
+    if (!s) continue;
+    const p = maximos.get(c.g);
+    if (!p || s.kgReal > p.kg || (s.kgReal === p.kg && (s.reps > p.reps || (s.reps === p.reps && c.dia > p.dia)))) {
+      maximos.set(c.g, { kg: s.kgReal, ejercicioId: c.id, kgAnotado: s.kg, reps: s.reps, fecha: c.r.fecha, registro: refDe(c.r), multiplicador: c.d.multiplicador, dia: c.dia });
     }
+  }
+  const grupos = new Set([...cands.map((c) => c.g)]);
+  const est = porGrupo(cands.filter((c) => c.kgEq > 0));
+  for (const g of grupos) {
+    const mx = maximos.get(g) || null;
+    const e = est.get(g);
+    const b = e ? mejorDe(e.lista) : null;
+    if (!b && !mx) continue;
+    if (mx) delete mx.dia;
     out.set(g, {
-      kgEstimado: b.kgEq, ejercicioId: b.id, fecha: b.r.fecha,
-      serie: b.x ? { kg: b.x.kg, reps: b.x.reps } : null,
-      kgReal: real ? real.kgReal : null, serieReal: real, aprox
+      kgEstimado: b ? b.kgEq : null, ejercicioId: b ? b.id : null, fecha: b ? b.r.fecha : null,
+      serie: b?.x ? { kg: b.x.kg, reps: b.x.reps } : null, registro: b ? refDe(b.r) : null, aprox: e ? e.aprox : false,
+      maximo: mx, kgReal: mx ? mx.kg : null, serieReal: mx ? { kgReal: mx.kg, kg: mx.kgAnotado, reps: mx.reps, fecha: mx.fecha } : null
     });
   }
   return out;
 }
 
+/** Serie destacada de un registro de peso con la carga TOTAL: la más pesada o la de mejor 1RM (1–12 reps). */
+function serieDestacada(r, ej, equipo, modo) {
+  const total = usaPesoBase(ej) ? cargaTotal(r, equipo) : r;
+  let mejor = null;
+  for (const s of total.series || []) {
+    if (!s || !(s.kg > 0) || !(s.reps > 0)) continue;
+    if (modo === "estimado") {
+      if (s.reps > 12) continue;
+      const v = s.kg * (1 + s.reps / 30);
+      if (!mejor || v > mejor.v) mejor = { v, kg: s.kg, reps: s.reps };
+    } else if (!mejor || s.kg > mejor.kg || (s.kg === mejor.kg && s.reps > mejor.reps)) mejor = { v: s.kg, kg: s.kg, reps: s.reps };
+  }
+  return mejor;
+}
+
+const mejorVal = (l) => l.reduce((a, c) => (!a || c.val.v > a.val.v || (c.val.v === a.val.v && (c.val.reps > a.val.reps || (c.val.reps === a.val.reps && c.dia > a.dia))) ? c : a), null);
+const igual = (a, b) => Math.abs(a - b) < 1e-9;
+
 /**
- * Progreso % por grupo: mejor kg equivalente de las últimas 4 semanas frente
- * al mejor de una base.
- *   base "inicio": las primeras 4 semanas con registros de ese grupo (sin pisar
- *                  las 4 recientes)
- *   base "8sem":   las semanas 5 a 8 hacia atrás
- * Sin base o sin datos recientes, el grupo no aparece (eje vacío).
- * @returns {Map<string, {pct, reciente, base, ejercicioId, ejercicioBase, aprox}>}
+ * Progreso por ejercicio (H11.1): cada ejercicio se compara SOLO consigo mismo,
+ * sin equivalencias entre ejercicios. Para cualquier ejercicio de peso (no hace
+ * falta config/fuerza).
+ *   modo "maximo":   serie más pesada (carga total) reciente ÷ la de la base − 1;
+ *                    si el peso es el mismo, `masReps` = reps de más con ese peso
+ *   modo "estimado": mejor 1RM estimado reciente ÷ el de la base − 1
+ *   reciente = últimas 4 semanas; base "inicio" = las primeras 4 semanas con
+ *   registros de ESE ejercicio (sin pisar las recientes); base "8sem" = semanas 5 a 8.
+ * Sin registros de fases sin fallo; si el ejercicio solo tiene de esas, se usan con `aprox`.
+ * Por grupo: promedio de sus ejercicios comparables (con base y con recientes).
+ * Un grupo con registros de peso pero sin ejercicios comparables queda con pct null.
+ * @returns {Map<string, {pct: number|null, aprox, ejercicios: Array<{id, pct, aprox, masReps,
+ *   base: {kg, reps, fecha, registro}, reciente: {kg, reps, fecha, registro}}>}>}
  */
-export function progresoPorGrupo({ base = "inicio", ...op }) {
+export function progresoPorEjercicio({ base = "inicio", modo = "maximo", registros, ejercicios, musculos, equipoDe = () => undefined, sinFallo = null, hoy }) {
   const out = new Map();
-  if (!fuerzaValida(op.fuerza) || !op.hoy) return out;
-  const fin = aDia(op.hoy), iniReciente = fin - RECIENTE + 1;
-  for (const [g, { lista, aprox }] of porGrupo(candidatos(op))) {
-    const rec = mejorDe(lista.filter((c) => c.dia >= iniReciente));
+  if (!hoy) return out;
+  const fin = aDia(hoy), iniRec = fin - RECIENTE + 1, ini8 = fin - 2 * RECIENTE + 1;
+  const porEj = new Map();
+  for (const r of registros || []) {
+    if (!r?.ejercicioId || !r.fecha) continue;
+    const dia = aDia(r.fecha);
+    if (!(dia <= fin)) continue;
+    const ej = ejercicios?.get?.(r.ejercicioId);
+    if (!ej || tipoDe(ej) !== "peso") continue;
+    const g = grupoDeEjercicio(ej, musculos);
+    if (!g) continue;
+    const val = serieDestacada(r, ej, equipoDe(r.ejercicioId), modo);
+    if (!val) continue;
+    if (!porEj.has(r.ejercicioId)) porEj.set(r.ejercicioId, { g, lista: [] });
+    porEj.get(r.ejercicioId).lista.push({ r, dia, val, cuenta: cuentaParaCalcular(r, sinFallo) });
+  }
+  const punto = (c) => ({ kg: c.val.kg, reps: c.val.reps, fecha: c.r.fecha, registro: refDe(c.r) });
+  for (const [id, x] of porEj) {
+    if (base === "8sem" && !x.lista.some((c) => c.dia >= ini8)) continue;
+    if (!out.has(x.g)) out.set(x.g, { pct: null, aprox: false, ejercicios: [] });
+    const buenos = x.lista.filter((c) => c.cuenta);
+    const lista = buenos.length ? buenos : x.lista;
+    const aprox = !buenos.length;
+    const rec = mejorVal(lista.filter((c) => c.dia >= iniRec));
     if (!rec) continue;
     let a, b;
-    if (base === "8sem") { a = fin - 2 * RECIENTE + 1; b = iniReciente - 1; }
+    if (base === "8sem") { a = ini8; b = iniRec - 1; }
     else {
       a = Math.min(...lista.map((c) => c.dia));
-      b = Math.min(a + RECIENTE - 1, iniReciente - 1);
+      b = Math.min(a + RECIENTE - 1, iniRec - 1);
     }
     if (b < a) continue;
-    const bas = mejorDe(lista.filter((c) => c.dia >= a && c.dia <= b));
+    const bas = mejorVal(lista.filter((c) => c.dia >= a && c.dia <= b));
     if (!bas) continue;
-    out.set(g, {
-      pct: (rec.kgEq / bas.kgEq - 1) * 100, reciente: rec.kgEq, base: bas.kgEq,
-      ejercicioId: rec.id, ejercicioBase: bas.id, aprox
-    });
+    const masReps = modo === "maximo" && igual(rec.val.kg, bas.val.kg) ? rec.val.reps - bas.val.reps : 0;
+    out.get(x.g).ejercicios.push({ id, pct: (rec.val.v / bas.val.v - 1) * 100, aprox, masReps, base: punto(bas), reciente: punto(rec) });
+  }
+  for (const x of out.values()) {
+    if (!x.ejercicios.length) continue;
+    x.pct = x.ejercicios.reduce((s, e) => s + e.pct, 0) / x.ejercicios.length;
+    x.aprox = x.ejercicios.some((e) => e.aprox);
   }
   return out;
 }
 
 /**
- * Series válidas por grupo (solo directas) entre dos fechas "AAAA-MM-DD" (incluidas).
- * @returns {Map<string, number>}
+ * Series válidas por grupo entre dos fechas "AAAA-MM-DD" (incluidas).
+ * (H11.1) total = directas + `factor` × indirectas; indirectas = series de
+ * ejercicios que tienen ese grupo como secundario (musculosSecundarios), sin
+ * contar dos veces el grupo principal. Con factor 0, solo directas.
+ * @returns {Map<string, {total, directas, indirectas}>} solo los grupos con total > 0
  */
-export function seriesPorGrupo({ registros, ejercicios, musculos, desde, hasta }) {
-  const out = new Map();
+export function seriesPorGrupo({ registros, ejercicios, musculos, desde, hasta, factor = VOLUMEN_DEF.indirectas }) {
+  const m = new Map();
+  const sumar = (g, k, n) => {
+    if (!m.has(g)) m.set(g, { total: 0, directas: 0, indirectas: 0 });
+    m.get(g)[k] += n;
+  };
   for (const r of registros || []) {
     if (!r?.fecha || r.fecha < desde || r.fecha > hasta) continue;
     const ej = ejercicios?.get?.(r.ejercicioId);
-    const g = grupoDeEjercicio(ej, musculos);
-    if (!g) continue;
+    if (!ej) continue;
     const n = seriesValidas(r.series, tipoDe(ej)).length;
-    if (n) out.set(g, (out.get(g) || 0) + n);
+    if (!n) continue;
+    const g = grupoDeEjercicio(ej, musculos);
+    if (g) sumar(g, "directas", n);
+    const sec = new Set();
+    for (const id of Array.isArray(ej.musculosSecundarios) ? ej.musculosSecundarios : []) {
+      const gs = musculos?.get?.(id)?.grupo;
+      if (gs && gs !== g) sec.add(gs);
+    }
+    for (const gs of sec) sumar(gs, "indirectas", n);
+  }
+  const out = new Map();
+  for (const [g, x] of m) {
+    const total = x.directas + factor * x.indirectas;
+    if (total > 0) out.set(g, { ...x, total });
   }
   return out;
 }
@@ -186,15 +290,15 @@ const restar = (fecha, dias) => {
 };
 
 /**
- * Volumen: series válidas por semana de cada grupo (directas), promedio de las
- * 4 semanas completas (lunes a domingo) anteriores a la actual.
- * @returns {Map<string, {porSemana, total}>} solo los grupos con alguna serie
+ * Volumen: series por semana de cada grupo (directas + indirectas × factor),
+ * promedio de las 4 semanas completas (lunes a domingo) anteriores a la actual.
+ * @returns {Map<string, {porSemana, total, directas, indirectas}>} solo los grupos con alguna serie
  */
-export function volumenPorGrupo({ registros, ejercicios, musculos, hoy }) {
+export function volumenPorGrupo({ registros, ejercicios, musculos, hoy, factor = VOLUMEN_DEF.indirectas }) {
   const ini = semanaDe(hoy).ini;
-  const m = seriesPorGrupo({ registros, ejercicios, musculos, desde: restar(ini, 28), hasta: restar(ini, 1) });
+  const m = seriesPorGrupo({ registros, ejercicios, musculos, desde: restar(ini, 28), hasta: restar(ini, 1), factor });
   const out = new Map();
-  for (const [g, total] of m) out.set(g, { porSemana: total / 4, total });
+  for (const [g, x] of m) out.set(g, { ...x, porSemana: x.total / 4 });
   return out;
 }
 
@@ -286,7 +390,7 @@ export function puntosPorGrupo({ peso, sexo, ...op }) {
   const pc = f.pesoConfianza || {};
   const pesoConf = (c) => (Number(pc[c]) >= 0 && Number(pc[c]) <= 1 ? Number(pc[c]) : PESO_CONF_DEF[c] ?? 0.4);
   const desde = aDia(op.hoy) - ventanaDe(f) + 1;
-  const cands = candidatos(op).filter((c) => c.dia >= desde);
+  const cands = candidatos(op).filter((c) => c.dia >= desde && c.kgEq > 0);
   for (const [g, { lista, aprox }] of porGrupo(cands)) {
     const porFam = new Map(); // familia → {puntos, conf, id, kgEq}
     for (const c of lista) {
@@ -295,7 +399,7 @@ export function puntosPorGrupo({ peso, sexo, ...op }) {
       if (!ref || !(p >= 0)) continue;
       const prev = porFam.get(c.d.familia);
       if (!prev || p > prev.puntos) {
-        porFam.set(c.d.familia, { puntos: p, conf: nivelMin(confianzaDe(f, op.calibrada, c.id), ref.confianza), id: c.id, kgEq: c.kgEq });
+        porFam.set(c.d.familia, { puntos: p, conf: nivelMin(confianzaDe(f, op.calibrada, c.id), ref.confianza), id: c.id, kgEq: c.kgEq, registro: refDe(c.r), serie: c.x ? { kg: c.x.kg, reps: c.x.reps } : null });
       }
     }
     if (!porFam.size) continue;
@@ -309,7 +413,7 @@ export function puntosPorGrupo({ peso, sexo, ...op }) {
     const puntos = pesoT > 0 ? suma / pesoT : mejor.puntos;
     out.porGrupo.set(g, {
       puntos, nivel: nivelDe(puntos, f.puntos.niveles), aprox: aprox || todasBajas,
-      ejercicioId: mejor.id, kgEq: mejor.kgEq, puntosEjercicio: mejor.puntos
+      ejercicioId: mejor.id, kgEq: mejor.kgEq, puntosEjercicio: mejor.puntos, registro: mejor.registro, serie: mejor.serie
     });
   }
   if (out.porGrupo.size) {
@@ -329,4 +433,89 @@ export function puntosParaCompartir(r) {
   const puntos = {};
   for (const [g, x] of [...r.porGrupo].slice(0, 20)) puntos[g] = Math.max(0, Math.min(1000, Math.round(x.puntos)));
   return { puntos, nivel: String(r.general.nivel.id).slice(0, 20) };
+}
+
+// ---------- Regiones del cuerpo (H11.1): vista simple del gráfico ----------
+
+/**
+ * Regiones de config/musculos con sus grupos, en el orden de `regiones`.
+ * Un grupo cuya región no existe (o no trae) forma una región propia con su
+ * nombre, para que sus datos no desaparezcan. Sin regiones → [] (solo existe
+ * la vista detallada).
+ * @returns {Array<{id, nombre, grupos: string[]}>}
+ */
+export function regionesDe(regiones, grupos) {
+  if (!Array.isArray(regiones) || !regiones.length) return [];
+  const out = regiones.filter((r) => r?.id).map((r) => ({ id: r.id, nombre: r.nombre || r.id, grupos: [] }));
+  const porId = new Map(out.map((r) => [r.id, r]));
+  for (const g of Array.isArray(grupos) ? grupos : []) {
+    if (!g?.id) continue;
+    const r = porId.get(g.region);
+    if (r) r.grupos.push(g.id);
+    else if (!porId.has(g.id)) { const p = { id: g.id, nombre: g.nombre || g.id, grupos: [g.id] }; out.push(p); porId.set(g.id, p); }
+  }
+  return out.filter((r) => r.grupos.length);
+}
+
+/** Vistas del gráfico que existen: "simple" solo si hay regiones. */
+export const nivelesDisponibles = (regiones) => (Array.isArray(regiones) && regiones.length ? ["simple", "detallada"] : ["detallada"]);
+
+/** Aplica `fn(entradas de sus grupos)` a cada región; devuelve Map región → valor (sin las vacías). */
+export function porRegion(mapa, regiones, fn) {
+  const out = new Map();
+  for (const r of regiones || []) {
+    const l = r.grupos.filter((g) => mapa?.has?.(g)).map((g) => ({ g, x: mapa.get(g) }));
+    if (!l.length) continue;
+    const v = fn(l, r);
+    if (v) out.set(r.id, v);
+  }
+  return out;
+}
+
+/**
+ * Kg de una región = el MAYOR de sus grupos, por separado para el 1RM estimado y
+ * el peso máximo (cada uno con su ejercicio y su grupo).
+ * @param {Array<{g, x}>} l  grupos de la región con su entrada de fuerzaPorGrupo
+ */
+export function kgRegion(l) {
+  let est = null, mx = null;
+  for (const { g, x } of l) {
+    if (x.kgEstimado > 0 && (!est || x.kgEstimado > est.x.kgEstimado)) est = { g, x };
+    if (x.maximo?.kg > 0 && (!mx || x.maximo.kg > mx.x.maximo.kg)) mx = { g, x };
+  }
+  if (!est && !mx) return null;
+  const e = est?.x;
+  return {
+    kgEstimado: e ? e.kgEstimado : null, ejercicioId: e ? e.ejercicioId : null, fecha: e ? e.fecha : null, serie: e ? e.serie : null,
+    registro: e ? e.registro : null, aprox: e ? e.aprox : false, grupo: est?.g ?? null,
+    maximo: mx ? mx.x.maximo : null, kgReal: mx ? mx.x.maximo.kg : null, serieReal: mx ? mx.x.serieReal : null, grupoMaximo: mx?.g ?? null
+  };
+}
+
+/** Progreso de una región = promedio de TODOS sus ejercicios comparables (no de los grupos). */
+export function progresoRegion(l) {
+  const ejercicios = l.flatMap(({ g, x }) => x.ejercicios.map((e) => ({ ...e, grupo: g })));
+  if (!ejercicios.length) return { pct: null, aprox: false, ejercicios: [] };
+  return { pct: ejercicios.reduce((s, e) => s + e.pct, 0) / ejercicios.length, aprox: ejercicios.some((e) => e.aprox), ejercicios };
+}
+
+/** Volumen de una región = promedio por grupo de los grupos entrenados (con series en las 4 semanas). */
+export function volumenRegion(l) {
+  const con = l.filter(({ x }) => x.total > 0);
+  if (!con.length) return null;
+  const suma = (k) => con.reduce((s, { x }) => s + (x[k] || 0), 0);
+  return { porSemana: suma("porSemana") / con.length, total: suma("total"), directas: suma("directas"), indirectas: suma("indirectas"), grupos: con.length };
+}
+
+/** Puntos de una región = promedio de los puntos de sus grupos con datos (fuente: el mejor ejercicio). */
+export function puntosRegion(l, niveles) {
+  const con = l.filter(({ x }) => x.puntos >= 0);
+  if (!con.length) return null;
+  const puntos = con.reduce((s, { x }) => s + x.puntos, 0) / con.length;
+  const mejor = con.reduce((a, c) => (!a || (c.x.puntosEjercicio ?? c.x.puntos) > (a.x.puntosEjercicio ?? a.x.puntos) ? c : a), null).x;
+  return {
+    puntos, nivel: nivelDe(puntos, niveles), aprox: con.every(({ x }) => x.aprox), grupos: con.length,
+    ejercicioId: mejor.ejercicioId ?? null, kgEq: mejor.kgEq ?? null, puntosEjercicio: mejor.puntosEjercicio ?? null,
+    registro: mejor.registro ?? null, serie: mejor.serie ?? null
+  };
 }

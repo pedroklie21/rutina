@@ -69,8 +69,10 @@ export function progresoCabeza(vista, conGrupo = false) {
  * @param {object|null} [op.constancia]  (H11, F-14) de constanciaDe()
  */
 export function yoHTML({ p, rutina, hoy, irA, notaBase = () => "", constancia = null }) {
+  // H11.1: la constancia va arriba de todo y siempre a la vista (también con racha 0 o sin registros).
+  const cst = constancia ? rachaHTML(constancia, hoy) : "";
   if (!p.tarjetas.length) {
-    return `<section class="panel">
+    return cst + `<section class="panel">
         <h3>Todavía no hay registros</h3>
         <p>Entra a un día y anota tu primera serie. Aquí verás tu semana y el avance de cada ejercicio.</p>
         ${irA ? `<div class="btns col"><button class="btn primary grande" type="button" data-pestana="${esc(irA.id)}">Ir a ${esc(irA.txt)}</button></div>` : ""}
@@ -101,12 +103,11 @@ export function yoHTML({ p, rutina, hoy, irA, notaBase = () => "", constancia = 
         </span>
       </button></li>`;
   }).join("");
-  return `<div class="stats">
+  return `${cst}<div class="stats">
       <div class="stat"><b>${s.sesiones}<small>/${s.previstos}</small></b><span>sesiones esta semana</span></div>
       <div class="stat"><b>${s.series}</b><span>series anotadas esta semana</span></div>
       <div class="stat"><b>${s.mejoraron}${s.comparados ? `<small>/${s.comparados}</small>` : ""}</b><span>ejercicios mejoraron vs. la vez anterior</span></div>
     </div>
-    ${constancia ? rachaHTML(constancia, hoy) : ""}
     <h3 class="sect">Días hechos esta semana</h3>
     <div class="chips">${chips}</div>
     <h3 class="sect">Por ejercicio</h3>
@@ -127,11 +128,14 @@ export function puntosSemanas(c, hoy) {
 const semanasTxt = (n) => `${n} ${n === 1 ? "semana" : "semanas"}`;
 
 function rachaHTML(c, hoy) {
-  return `<div class="racha">
-      <p><b>Racha: ${esc(semanasTxt(c.racha))} ${c.racha === 1 ? "cumpliendo" : "seguidas cumpliendo"} tus días</b> <span class="small">(${c.previstos} por semana)</span></p>
+  const esta = c.semanas[c.semanas.length - 1]?.dias || 0;
+  return `<section class="panel racha" aria-labelledby="racha-t">
+      <h3 id="racha-t">Constancia</h3>
+      <p><b>Racha: ${esc(semanasTxt(c.racha ?? 0))}</b> · esta semana llevas ${esc(String(esta))} de ${esc(String(c.previstos))} días</p>
+      <p class="small">Cumples una semana cuando entrenas los días que pide tu rutina (lunes a domingo). La semana en curso no corta la racha.</p>
       ${puntosSemanas(c, hoy)}
       <p class="small racha-ley"><span class="rp rp-cumplida" aria-hidden="true"></span> cumplida <span class="rp rp-no" aria-hidden="true"></span> no cumplida <span class="rp rp-encurso" aria-hidden="true"></span> en curso · últimas 8 semanas</p>
-    </div>`;
+    </section>`;
 }
 
 // ---------- Detalle de un ejercicio (F-16) ----------
@@ -148,7 +152,7 @@ function rachaHTML(c, hoy) {
  *   {kg, unidad, nombreAncla, confianza ("Alta"/"Media"/"Baja"), aclaracion}. null = no se muestra.
  * @param {boolean} [op.equivAbierto] (H10) la explicación "¿Qué es esto?" está abierta
  */
-export function detalleHTML({ t, rutina, rutinas = new Map(), hoy, nombreFase = () => "Descarga", notaBase = "", equivalente = null, equivAbierto = false }) {
+export function detalleHTML({ t, rutina, rutinas = new Map(), hoy, nombreFase = () => "Descarga", notaBase = "", equivalente = null, equivAbierto = false, dudosos = new Set() }) {
   const k = discoDe(t.e?.equipo);
   const dia = (s) => {
     for (const r of s.registros) {
@@ -161,10 +165,14 @@ export function detalleHTML({ t, rutina, rutinas = new Map(), hoy, nombreFase = 
     }
     return "—";
   };
+  // H11.1: "Cambiar ejercicio" por registro (por si quedó mal asignado) y la marca de los que parecen un error.
+  const cambiar = (s) => (s.registros || []).filter((r) => r?.id).map((r) =>
+    `${dudosos.has(r.id) ? ` <span class="tag dud">Parece un error</span>` : ""}<button class="enlace det-cambiar" type="button" data-accion="cambiar-ej" data-id="${esc(r.id)}"
+      aria-label="Cambiar el ejercicio del registro del ${esc(fechaTabla(s.fecha, hoy))}">Cambiar ejercicio</button>`).join("");
   const filas = [...t.sesiones].reverse().map((s) => `<tr>
       <td class="nw">${esc(fechaTabla(s.fecha, hoy))}</td>
       <td>${dia(s)}</td>
-      <td>${esc(textoSeries(s.series, t.tipo))}${s.soloHoy ? ` <span class="tag hoy">Solo hoy</span>` : ""}${s.descarga ? ` <span class="tag desc">${esc(nombreFase(s))}</span>` : ""}</td>
+      <td>${esc(textoSeries(s.series, t.tipo))}${s.soloHoy ? ` <span class="tag hoy">Solo hoy</span>` : ""}${s.descarga ? ` <span class="tag desc">${esc(nombreFase(s))}</span>` : ""}${cambiar(s)}</td>
     </tr>`).join("");
   return `<div class="ficha-c">
       <div class="eyebrow">Progreso</div>

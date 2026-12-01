@@ -766,3 +766,45 @@ select.field{appearance:auto}
 .tag.lst-recuperando{color:var(--accent);border-color:currentColor}
 .lst-guia{font-style:italic}
 .mus-hoy{margin:6px 0 0}
+
+/* H11.1: gráfico de araña simple/detallado, calidad de los datos y "¿Seguro?" */
+.ar-nivel{justify-self:start}
+.ar-medio{margin:0;color:var(--muted)}
+.ar-sub{display:block;font-size:12px}
+.ar-lineas{display:grid;gap:2px;margin-top:4px}
+.ar-lineas .small{font-size:12px;overflow-wrap:anywhere}
+.ar-tabla tr.ar-region th[scope="row"] .enlace{font-weight:700}
+.ar-tabla tr.ar-hijo th[scope="row"]{padding-left:18px}
+.ar-tabla tr.ar-hijo th[scope="row"] .enlace,.ar-tabla tr.ar-hijo td{font-size:12.5px}
+.ar-ver{font-size:inherit;padding:0 0 0 4px}
+.ar-elegir{display:grid;gap:6px}
+.ar-toggle{justify-self:start;min-height:40px}
+.ar-chips-c{display:grid;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px}
+.ar-chips-c > p{margin:0}
+.ar-fila{display:grid;gap:4px;min-width:0}
+.ar-reg{justify-self:start;font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;min-height:32px}
+.ar-reg[aria-pressed="false"]{color:var(--muted)}
+.ar-reg:disabled{opacity:.6;cursor:not-allowed}
+.dudosos{border-color:var(--plate-d);display:grid;gap:6px}
+.dudosos p{margin:0}
+.dud-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.dud-item{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;min-width:0;overflow-wrap:anywhere}
+.dud-ops{width:100%;margin:4px 0 0;flex-wrap:wrap}
+.dud-ayuda{width:100%}
+.tag.dud{color:var(--plate-d);border-color:currentColor}
+.h-cambiar,.det-cambiar{justify-self:start;font-size:12.5px;padding:2px 0;display:block}
+.det-cambiar{margin-top:2px}
+.aj-motivo{color:var(--plate-d);font-weight:600}
+.log-seguro{margin:6px 0 0;color:var(--plate-d);font-weight:600}
+.racha h3{margin:0}
+.cam-buscar{display:grid;gap:4px;font-size:14px}
+.cam-lista{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.cam-op{all:unset;box-sizing:border-box;width:100%;min-height:48px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;
+  padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--bg)}
+.cam-op:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.cam-n{overflow-wrap:anywhere;font-weight:500}
+@media (hover:hover){.cam-op:hover{border-color:var(--ink)}}
+dialog.cambiar{max-height:92vh;overflow-y:auto}
+.ar-chips-c[hidden]{display:none}
+.ar-tabla td.ar-val{min-width:4.6em}
+.ar-tabla td.ar-val > .ar-num{white-space:nowrap}

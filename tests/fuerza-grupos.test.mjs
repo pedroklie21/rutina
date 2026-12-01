@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  fuerzaPorGrupo, progresoPorGrupo, volumenPorGrupo, rankingGrupo, puntosEjercicio, puntosPorGrupo,
+  fuerzaPorGrupo, progresoPorEjercicio, volumenPorGrupo, volumenConfig, seriesPorGrupo, rankingGrupo, puntosEjercicio, puntosPorGrupo,
   pesoCorporal, nivelDe, puntosValidos, puntosParaCompartir, grupoDeEjercicio
 } from "../v2/js/fuerza-grupos.js";
 import { fasesSinFallo } from "../v2/js/fuerza.js";
@@ -48,22 +48,29 @@ test("niveles según puntos.niveles", () => {
   assert.equal(nivelDe(250, fuerza.puntos.niveles).nombre, "Élite");
 });
 
-test("kgReal sale del mismo ejercicio que kgEstimado", () => {
+test("peso máximo: la serie más pesada de CUALQUIER ejercicio del grupo (H11.1)", () => {
   const registros = [
-    // banca con barra: e1RM (60+20) × (1 + 8/30) = 101,3 kg (estimado alto)
-    reg("press-banca-barra", "2026-11-25", [{ kg: 60, reps: 8 }, { kg: 50, reps: 10 }], { pesoBaseKg: 20, fase: "progresion" }),
-    // banca con mancuernas: serie más pesada 40 kg c/u × 2 = 80 kg real, pero menos estimado
+    // banca con barra: e1RM (60+20) × (1 + 8/30) = 101,3 kg (el mejor estimado); 80 kg de carga real
+    reg("press-banca-barra", "2026-11-25", [{ kg: 60, reps: 8 }, { kg: 50, reps: 10 }], { pesoBaseKg: 20, fase: "progresion", id: "r1", diaId: "d1" }),
+    // banca con mancuernas: 30 kg c/u = 60 kg
     reg("press-banca-mancuernas", "2026-11-26", [{ kg: 30, reps: 5 }], { fase: "progresion" }),
-    // máquina de pecho con mucho peso real (relativa alta): no debe dar el real
-    reg("press-pecho-maquina", "2026-11-27", [{ kg: 70, reps: 6 }], { fase: "progresion" })
+    // máquina de pecho: 90 kg reales, la serie más pesada (aunque su estimado sea menor)
+    reg("press-pecho-maquina", "2026-11-27", [{ kg: 90, reps: 3 }], { fase: "adaptacion", id: "r3" })
   ];
   const m = fuerzaPorGrupo({ ...base, registros, hoy: HOY });
   const pecho = m.get("pecho");
   assert.equal(pecho.ejercicioId, "press-banca-barra");
   cerca(pecho.kgEstimado, 80 * (1 + 8 / 30));
-  assert.equal(pecho.kgReal, 80);             // 60 kg de discos + 20 kg de barra
-  assert.equal(pecho.serieReal.kg, 60);       // se muestra como se anotó
+  assert.deepEqual(pecho.registro, { id: "r1", fecha: "2026-11-25", diaId: "d1", rutinaId: null });
+  assert.equal(pecho.maximo.ejercicioId, "press-pecho-maquina"); // de cualquier fase: es un dato real
+  assert.equal(pecho.maximo.kg, 90);
+  assert.equal(pecho.maximo.registro.id, "r3");
+  assert.equal(pecho.kgReal, 90);
   assert.equal(pecho.aprox, false);
+  // mancuernas: se cuentan las dos
+  const solo = fuerzaPorGrupo({ ...base, registros: [registros[1]], hoy: HOY }).get("pecho");
+  assert.equal(solo.maximo.kg, 60);
+  assert.equal(solo.maximo.kgAnotado, 30);
 });
 
 test("ventana de fuerza: sin fases sin fallo; si solo hay de esas, se usan con ≈", () => {
@@ -80,26 +87,57 @@ test("ventana de fuerza: sin fases sin fallo; si solo hay de esas, se usan con �
   assert.equal(m.get("cuadriceps").aprox, true);
 });
 
-test("progreso %: base desde el inicio, últimas 8 semanas y eje vacío sin base", () => {
+test("progreso por ejercicio, Peso máximo: 60 × 8 → 65 × 6 = +8,3 %", () => {
   const registros = [
-    reg("press-banca-barra", "2026-08-03", [{ kg: 50, reps: 10 }]),   // inicio (primeras 4 semanas)
-    reg("press-banca-barra", "2026-08-20", [{ kg: 60, reps: 10 }]),   // inicio
-    reg("press-banca-barra", "2026-10-15", [{ kg: 65, reps: 10 }]),   // semanas 5–8
-    reg("press-banca-barra", "2026-11-25", [{ kg: 72, reps: 10 }]),   // últimas 4 semanas
-    reg("sentadilla-trasera-barra", "2026-11-20", [{ kg: 100, reps: 5 }]) // solo reciente: sin base
+    reg("press-banca-barra", "2026-08-03", [{ kg: 60, reps: 8 }]),
+    reg("press-banca-barra", "2026-11-25", [{ kg: 65, reps: 6 }])
   ];
-  const ini = progresoPorGrupo({ ...base, registros, hoy: HOY, base: "inicio" });
-  cerca(ini.get("pecho").pct, (72 / 60 - 1) * 100);
-  const ocho = progresoPorGrupo({ ...base, registros, hoy: HOY, base: "8sem" });
-  cerca(ocho.get("pecho").pct, (72 / 65 - 1) * 100);
-  assert.equal(ini.has("cuadriceps"), false);
-  assert.equal(ocho.has("cuadriceps"), false);
-  // sin datos recientes: vacío
-  const viejo = progresoPorGrupo({ ...base, registros: registros.slice(0, 3), hoy: HOY, base: "8sem" });
-  assert.equal(viejo.has("pecho"), false);
+  const p = progresoPorEjercicio({ ...base, registros, hoy: HOY, base: "inicio", modo: "maximo" }).get("pecho");
+  assert.equal(p.ejercicios.length, 1);
+  const e = p.ejercicios[0];
+  cerca(e.pct, (65 / 60 - 1) * 100);
+  assert.equal(Math.round(e.pct * 10) / 10, 8.3);
+  assert.deepEqual([e.base.kg, e.base.reps, e.reciente.kg, e.reciente.reps], [60, 8, 65, 6]);
+  assert.equal(e.masReps, 0);
+  cerca(p.pct, e.pct);
 });
 
-test("volumen: promedio de las 4 semanas completas anteriores, solo directas", () => {
+test("progreso por ejercicio: mismo peso con más reps = 0 % y (+2 reps); en 1RM sí sube", () => {
+  const registros = [
+    reg("press-banca-barra", "2026-08-03", [{ kg: 60, reps: 8 }]),
+    reg("press-banca-barra", "2026-11-25", [{ kg: 60, reps: 10 }])
+  ];
+  const e = progresoPorEjercicio({ ...base, registros, hoy: HOY, modo: "maximo" }).get("pecho").ejercicios[0];
+  assert.equal(e.pct, 0);
+  assert.equal(e.masReps, 2);
+  const r = progresoPorEjercicio({ ...base, registros, hoy: HOY, modo: "estimado" }).get("pecho").ejercicios[0];
+  cerca(r.pct, ((60 * (1 + 10 / 30)) / (60 * (1 + 8 / 30)) - 1) * 100);
+});
+
+test("progreso: cada ejercicio consigo mismo; el grupo cuyos ejercicios cambiaron por completo queda vacío", () => {
+  const registros = [
+    reg("press-banca-barra", "2026-08-03", [{ kg: 50, reps: 10 }]),          // inicio (primeras 4 semanas)
+    reg("press-banca-barra", "2026-08-20", [{ kg: 60, reps: 10 }]),          // inicio
+    reg("press-banca-barra", "2026-10-15", [{ kg: 65, reps: 10 }]),          // semanas 5–8
+    reg("press-banca-barra", "2026-11-25", [{ kg: 72, reps: 10 }]),          // últimas 4 semanas
+    reg("press-pecho-maquina", "2026-08-10", [{ kg: 100, reps: 10 }]),       // base de la máquina
+    reg("press-pecho-maquina", "2026-11-26", [{ kg: 110, reps: 10 }]),       // reciente de la máquina
+    reg("sentadilla-trasera-barra", "2026-08-05", [{ kg: 100, reps: 5 }]),   // base: solo sentadilla
+    reg("prensa-piernas", "2026-11-20", [{ kg: 200, reps: 10 }])             // reciente: solo prensa
+  ];
+  const ini = progresoPorEjercicio({ ...base, registros, hoy: HOY, base: "inicio" });
+  const pecho = ini.get("pecho");
+  assert.equal(pecho.ejercicios.length, 2);
+  cerca(pecho.pct, (((72 / 60 - 1) + (110 / 100 - 1)) / 2) * 100); // promedio, sin equivalencias
+  const cuad = ini.get("cuadriceps");
+  assert.equal(cuad.pct, null);
+  assert.equal(cuad.ejercicios.length, 0);
+  const ocho = progresoPorEjercicio({ ...base, registros, hoy: HOY, base: "8sem" });
+  cerca(ocho.get("pecho").pct, (72 / 65 - 1) * 100); // la máquina no tiene registros en las semanas 5–8
+  assert.equal(ocho.get("cuadriceps").pct, null);
+});
+
+test("volumen: promedio de las 4 semanas completas anteriores; las indirectas cuentan 0,5", () => {
   // hoy martes 1 dic: semanas completas del 2 al 29 nov
   const registros = [
     reg("press-banca-barra", "2026-11-03", [{ kg: 50, reps: 8 }, { kg: 50, reps: 8 }, { kg: 50, reps: 8 }]),
@@ -109,8 +147,30 @@ test("volumen: promedio de las 4 semanas completas anteriores, solo directas", (
   ];
   const v = volumenPorGrupo({ registros, ejercicios: lib, musculos, hoy: HOY });
   assert.equal(v.get("pecho").total, 7);
+  assert.equal(v.get("pecho").directas, 7);
   cerca(v.get("pecho").porSemana, 7 / 4);
-  assert.equal(v.has("triceps"), false); // el tríceps es secundario de la banca: no cuenta
+  // el tríceps es secundario de la banca: 7 series × 0,5
+  assert.ok(lib.get("press-banca-barra").musculosSecundarios.includes("triceps"));
+  assert.equal(v.get("triceps").indirectas, 7);
+  assert.equal(v.get("triceps").directas, 0);
+  cerca(v.get("triceps").total, 3.5);
+  cerca(v.get("triceps").porSemana, 3.5 / 4);
+  // con factor 0, solo directas
+  assert.equal(volumenPorGrupo({ registros, ejercicios: lib, musculos, hoy: HOY, factor: 0 }).has("triceps"), false);
+  // directas e indirectas en el mismo grupo: 3 de press francés + 0,5 × 4 de banca
+  const s = seriesPorGrupo({
+    registros: [reg("press-banca-barra", "2026-11-03", [{ kg: 50, reps: 8 }, { kg: 50, reps: 8 }, { kg: 50, reps: 8 }, { kg: 50, reps: 8 }]),
+      reg("press-frances-barra-z", "2026-11-03", [{ kg: 20, reps: 10 }, { kg: 20, reps: 10 }, { kg: 20, reps: 10 }])],
+    ejercicios: lib, musculos, desde: "2026-11-01", hasta: "2026-11-30"
+  });
+  cerca(s.get("triceps").total, 3 + 0.5 * 4);
+});
+
+test("forma de contar el volumen: config/musculos.volumen o los valores por defecto", () => {
+  assert.deepEqual(volumenConfig(null), { indirectas: 0.5, minimo: 4, rango: [10, 20] });
+  assert.deepEqual(volumenConfig(leer("../v2/data/musculos.json").volumen), { indirectas: 0.5, minimo: 4, rango: [10, 20] });
+  assert.deepEqual(volumenConfig({ indirectas: 0.3, minimo: 6, rango: [12, 22] }), { indirectas: 0.3, minimo: 6, rango: [12, 22] });
+  assert.deepEqual(volumenConfig({ indirectas: 3, minimo: "x", rango: [20, 10] }), { indirectas: 0.5, minimo: 4, rango: [10, 20] });
 });
 
 test("ranking con 3 miembros: el mejor = 100", () => {

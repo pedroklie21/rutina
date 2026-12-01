@@ -63,7 +63,11 @@ test("estado con dos sesiones: manda la peor; sin carga en 7 días, listo", () =
   assert.equal(pecho.sesion.fecha, "2026-11-30");
   assert.ok(Math.abs(pecho.pct - (16 / 36) * 100) < 1e-6);
   assert.equal(pecho.estado, "recuperando");
-  assert.equal(pecho.semana, 2); // series directas de esta semana (lunes 30 nov a hoy)
+  assert.equal(pecho.semana, 2); // series de esta semana (lunes 30 nov a hoy)
+  // H11.1: "Esta semana" cuenta las indirectas a 0,5, igual que la vista Volumen
+  const tri = l.find((g) => g.id === "triceps");
+  assert.equal(tri.semana, 1);
+  assert.deepEqual(tri.semanaDetalle, { total: 1, directas: 0, indirectas: 2 });
   const esp = l.find((g) => g.id === "espalda");
   assert.equal(esp.estado, "listo");
   assert.equal(esp.sesion, null);

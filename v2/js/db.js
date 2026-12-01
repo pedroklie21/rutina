@@ -190,6 +190,9 @@ async function leerTodo(rutinaId, op) {
     ejercicios,
     musculos,
     grupos: Array.isArray(dm?.grupos) ? dm.grupos : [],
+    // H11.1: regiones del cuerpo (vista simple del gráfico de araña) y forma de contar el volumen.
+    regiones: Array.isArray(dm?.regiones) ? dm.regiones.filter((x) => x && typeof x.id === "string") : [],
+    volumenMus: dm?.volumen && typeof dm.volumen === "object" ? dm.volumen : null,
     claves: cl && cl.exists() ? cl.data() : null,
     programa: pr && pr.exists() ? pr.data() : null,
     fuerza: fz && fz.exists() ? fz.data() : null,
@@ -617,6 +620,24 @@ export function escucharFuerzaGrupo(grupoId, fn, alFallar) {
     });
     fn(m);
   }, (e) => { sinError(e); alFallar?.(e); });
+}
+
+/**
+ * H11.1: cambia el ejercicio de un registro (mismo documento, misma fecha y
+ * series). Se quita el peso base guardado (vale "aplicar a los anteriores" del
+ * ejercicio nuevo) y la marca "Es correcto" (era del ejercicio anterior).
+ * No se espera: sin señal queda en cola.
+ */
+export function cambiarEjercicioRegistro(id, { ejercicioId, grupoId }) {
+  return updateDoc(doc(db, "registros", id), {
+    ejercicioId, grupoId: grupoId ?? null, origen: "v2", actualizado: serverTimestamp(),
+    pesoBaseKg: deleteField(), confirmado: deleteField()
+  }).catch(sinError);
+}
+
+/** H11.1: "Es correcto" en un registro que parecía un error (o lo quita con si = false). */
+export function confirmarRegistro(id, grupoId, si = true) {
+  return updateDoc(doc(db, "registros", id), { confirmado: si ? true : deleteField(), grupoId: grupoId ?? null }).catch(sinError);
 }
 
 /**
