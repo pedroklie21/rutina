@@ -5,6 +5,7 @@
 // funciones. Este módulo no importa Firebase de forma fija (así app.js puede
 // mostrar el aviso de "No se pudo cargar" sin señal).
 import { vigilarVersion } from "./actualizar.js";
+import { detectarNavegadorInterno } from "./navegador.js";
 
 /**
  * ¿Corre dentro de la app nativa? Hoy siempre es false en la web. Cuando se
@@ -23,6 +24,7 @@ const SDK_AUTH = "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js"; /
  */
 export function iniciarWeb() {
   if (ES_NATIVA) return; // App nativa: no hay service worker ni aviso de versión.
+  escucharInstalacion();
   vigilarVersion();
   if (!("serviceWorker" in navigator)) return;
   addEventListener("load", () => {
@@ -34,12 +36,114 @@ export function iniciarWeb() {
   });
 }
 
+// ---------- Instalar la app en el teléfono (PWA, H12) ----------
+// Solo en la web. En la app nativa (Capacitor) la app ya está instalada desde
+// la tienda: estadoInstalacion() devuelve "nativa" y las vistas no muestran
+// nada de esto (ni la sección "App" de Ajustes ni la tarjeta "Instala Gymbrosio").
+
+let avisoInstalar = null;          // evento beforeinstallprompt guardado (Chrome/Android/Edge)
+let instaladaAhora = false;        // appinstalled llegó en esta visita
+const suscritos = new Set();
+const avisarCambio = () => suscritos.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
+
+function escucharInstalacion() {
+  addEventListener("beforeinstallprompt", (ev) => {
+    ev.preventDefault(); // sin la barra automática: se ofrece desde la app (Ajustes y tarjeta)
+    avisoInstalar = ev;
+    avisarCambio();
+  });
+  addEventListener("appinstalled", () => {
+    avisoInstalar = null;
+    instaladaAhora = true;
+    avisarCambio();
+  });
+  // Al abrir o cerrar el modo instalado (p. ej. Chrome pasa la pestaña a la app).
+  try { matchMedia("(display-mode: standalone)").addEventListener("change", avisarCambio); } catch { /* navegador viejo */ }
+}
+
+/**
+ * En qué tipo de navegador corre la web: "android", "ios", "escritorio" o
+ * "interno" (WhatsApp, Instagram, Facebook…: ahí no se puede instalar).
+ */
+export function plataforma(ua = navigator.userAgent || "") {
+  if (detectarNavegadorInterno(ua)) return "interno";
+  // iPadOS se presenta como Mac: se reconoce por la pantalla táctil.
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return "ios";
+  if (/Android/i.test(ua)) return "android";
+  return "escritorio";
+}
+
+/** ¿Está abierta como app instalada (pantalla completa, sin barra del navegador)? */
+export function estaInstalada() {
+  if (ES_NATIVA || instaladaAhora) return true;
+  const modo = (m) => { try { return matchMedia(`(display-mode: ${m})`).matches; } catch { return false; } };
+  return modo("standalone") || modo("fullscreen") || navigator.standalone === true; // navigator.standalone: iPhone
+}
+
+/** ¿Se puede abrir ya el aviso de instalar del navegador? */
+export function puedeInstalar() {
+  return !!avisoInstalar && !estaInstalada();
+}
+
+/**
+ * Abre el aviso de instalar del navegador. Tiene que llamarse dentro de un toque.
+ * @returns {Promise<"aceptada"|"rechazada"|"no-disponible">}
+ */
+export async function instalar() {
+  const ev = avisoInstalar;
+  if (!ev || estaInstalada()) return "no-disponible";
+  avisoInstalar = null; // el aviso se puede usar una sola vez
+  try {
+    await ev.prompt();
+    const { outcome } = await ev.userChoice;
+    if (outcome !== "accepted") return "rechazada";
+    instaladaAhora = true; // no esperar a "appinstalled" para dejar de ofrecerla
+    return "aceptada";
+  } catch {
+    return "no-disponible";
+  } finally {
+    avisarCambio();
+  }
+}
+
+/**
+ * Estado para las vistas (así no preguntan en qué plataforma están):
+ * - "nativa": app de la tienda (Capacitor). No se muestra nada de instalar.
+ * - "instalada": abierta como app instalada.
+ * - "lista": el navegador ofrece instalar → botón "Instalar".
+ * - "ios": iPhone o iPad (no hay aviso automático) → instrucciones de Compartir.
+ * - "interno": navegador de WhatsApp, Instagram… → abrir en Chrome o Safari.
+ * - "sin-aviso": el navegador no ofreció instalar (todavía o nunca) → instrucciones del menú.
+ */
+export function estadoInstalacion() {
+  if (ES_NATIVA) return "nativa";
+  if (estaInstalada()) return "instalada";
+  const p = plataforma();
+  if (p === "interno") return "interno";
+  if (avisoInstalar) return "lista";
+  if (p === "ios") return "ios";
+  return "sin-aviso";
+}
+
+/** Llama a `fn()` cuando cambia algo de la instalación. Devuelve la función para dejar de escuchar. */
+export function alCambiarInstalacion(fn) {
+  suscritos.add(fn);
+  return () => suscritos.delete(fn);
+}
+
 // ---------- Login ----------
 
 /**
  * Abre el login de Google. En la web, la ventana de Google (signInWithPopup).
  * App nativa: plugin @capacitor-firebase/authentication (login nativo) y
  * después signInWithCredential con el mismo Firebase.
+ *
+ * iPhone con la app instalada (pantalla completa): si la ventana de Google no
+ * vuelve a la app, el plan B va AQUÍ, sin tocar el resto: (1) con
+ * estadoInstalacion() === "instalada" y plataforma() === "ios", pedir "Entra
+ * una vez desde Safari" (la sesión queda guardada en el teléfono), o
+ * (2) signInWithRedirect con el authDomain servido desde el mismo dominio de
+ * la web (hoy es firebaseapp.com y Safari bloquearía la vuelta).
  */
 export async function entrarConGoogle(auth, proveedor) {
   const { signInWithPopup } = await import(SDK_AUTH);

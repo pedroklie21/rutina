@@ -1,6 +1,7 @@
 // HTML de la pantalla de Ajustes (H9, F-38): sección propia, fuera de
 // Progreso, con botón para volver. Secciones en este orden:
-// Mi rutina · Mi perfil · Mi equipo · Descanso · Grupo · Cuenta · Datos.
+// Mi rutina · Mi perfil · Mi equipo · Descanso · Grupo · App (H12) · Cuenta · Datos.
+// Una sección sin contenido (p. ej. "App" en la app nativa) no sale, ni su acceso.
 // Funciones puras: reciben los datos (o el HTML de cada parte) y devuelven texto HTML.
 import { esc, EQUIPO_AJUSTES } from "../util.js";
 import { f1, edadDe } from "../cuerpo.js";
@@ -13,6 +14,7 @@ export const SECCIONES = [
   { id: "aj-equipo", txt: "Mi equipo" },
   { id: "aj-descanso", txt: "Descanso" },
   { id: "aj-grupo", txt: "Grupo" },
+  { id: "aj-app", txt: "App" },
   { id: "aj-cuenta", txt: "Cuenta" },
   { id: "aj-datos", txt: "Datos" }
 ];
@@ -33,7 +35,7 @@ function cabeza() {
  */
 export function ajustesPantallaHTML({ partes, migracion = null }) {
   if (migracion) return `<div class="pfija">${cabeza()}${migracion}</div>`;
-  const indice = `<nav class="aj-ind" aria-label="Secciones de Ajustes"><div class="chips">${SECCIONES.map((s) =>
+  const indice = `<nav class="aj-ind" aria-label="Secciones de Ajustes"><div class="chips">${SECCIONES.filter((s) => partes[s.id]).map((s) =>
     `<button class="chip-f" type="button" data-accion="ir-seccion" data-sec="${s.id}">${esc(s.txt)}</button>`).join("")}</div></nav>`;
   const cuerpo = SECCIONES.map((s) => partes[s.id]
     ? `<div class="aj-sec" id="${s.id}" tabindex="-1"><h3 class="sect">${esc(s.txt)}</h3>${partes[s.id]}</div>` : "").join("");

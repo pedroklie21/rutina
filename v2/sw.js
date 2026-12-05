@@ -7,20 +7,57 @@
 //   ni al login: de los datos sin señal se encarga la caché de Firestore.
 // - No borra datos del sitio ni localStorage (las claves rutina-* de la v1.2
 //   quedan intactas). Solo limpia versiones viejas de SU propia caché.
-// - No hay lista fija de archivos: la app le manda las direcciones que ya
-//   cargó (mensaje "guardar").
-const CACHE = "gymbrosio-app-2";
+// - No hay lista fija de archivos de la app: la app le manda las direcciones
+//   que ya cargó (mensaje "guardar"). Solo el manifest y los íconos (H12) se
+//   guardan al instalar el service worker, porque el navegador los pide por
+//   su cuenta y la app no los ve cargar.
+// - Al cambiar de versión de caché, lo guardado se copia a la nueva antes de
+//   borrar la vieja: la app sigue abriendo sin señal justo después de actualizar.
+const CACHE = "gymbrosio-app-3";
 const ESPERA_MS = 4000;
 const AQUI = new URL("./", self.location).href;
 const HOSTS = ["https://www.gstatic.com/firebasejs/", "https://fonts.googleapis.com/", "https://fonts.gstatic.com/"];
 
+// App instalable (H12): manifest e íconos, relativos a esta carpeta.
+const PRECARGA = [
+  "manifest.webmanifest",
+  "icons/icon-192.png", "icons/icon-512.png",
+  "icons/maskable-192.png", "icons/maskable-512.png",
+  "icons/apple-touch-icon.png", "icons/favicon-32.png", "icons/favicon.svg"
+].map((p) => new URL(p, AQUI).href);
+
 const seGuarda = (url) => url.startsWith(AQUI) || HOSTS.some((h) => url.startsWith(h));
 
-self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("install", (ev) => {
+  ev.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    // Uno por uno: si alguno falla (sin señal), el service worker se instala igual.
+    await Promise.all(PRECARGA.map(async (u) => {
+      try {
+        const r = await fetch(u, { cache: "no-cache" });
+        if (r.ok) await c.put(u, r);
+      } catch { /* se guardará cuando el navegador lo pida con señal */ }
+    }));
+    await self.skipWaiting();
+  })());
+});
 
 self.addEventListener("activate", (ev) => {
   ev.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith("gymbrosio-app-") && k !== CACHE) await caches.delete(k);
+    const nueva = await caches.open(CACHE);
+    for (const k of await caches.keys()) {
+      if (!k.startsWith("gymbrosio-app-") || k === CACHE) continue;
+      // Copia lo que falte en la nueva (con señal, "red primero" lo renueva) y borra la vieja.
+      try {
+        const vieja = await caches.open(k);
+        for (const req of await vieja.keys()) {
+          if (await nueva.match(req)) continue;
+          const r = await vieja.match(req);
+          if (r) await nueva.put(req, r);
+        }
+      } catch { /* si falla la copia, se borra igual */ }
+      await caches.delete(k);
+    }
     await self.clients.claim();
   })());
 });
