@@ -480,7 +480,13 @@ export function guardarPrivado(uid, campos) {
   return setDoc(doc(db, "usuarios", uid, "privado", "perfil"), datos, { merge: true }).catch(sinError);
 }
 
-/** Peso de barra y máquina: usuarios/{uid}/equipo/{ejercicioId}. fn(Map ejercicioId → {pesoBaseKg, aplicarAAnteriores}). */
+const cargaValida = (c) => (c === "placas" || c === "discos" ? c : null);
+
+/**
+ * Peso de barra y máquina: usuarios/{uid}/equipo/{ejercicioId}.
+ * fn(Map ejercicioId → {pesoBaseKg, aplicarAAnteriores, carga}). H12.1: `carga`
+ * = "placas" | "discos" | null (cómo se carga SU máquina; null = el de la librería).
+ */
 export function escucharEquipo(uid, fn, alFallar) {
   return onSnapshot(collection(db, "usuarios", uid, "equipo"), (s) => {
     const m = new Map();
@@ -488,25 +494,31 @@ export function escucharEquipo(uid, fn, alFallar) {
       const x = d.data();
       m.set(d.id, {
         pesoBaseKg: typeof x.pesoBaseKg === "number" ? x.pesoBaseKg : null,
-        aplicarAAnteriores: typeof x.aplicarAAnteriores === "boolean" ? x.aplicarAAnteriores : null
+        aplicarAAnteriores: typeof x.aplicarAAnteriores === "boolean" ? x.aplicarAAnteriores : null,
+        carga: cargaValida(x.carga)
       });
     });
     fn(m);
   }, (e) => { sinError(e); alFallar?.(e); });
 }
 
-/** Guarda el peso base de un ejercicio. No se espera: sin señal queda en cola. */
-export function guardarEquipo(uid, ejercicioId, { pesoBaseKg, aplicarAAnteriores }) {
-  return setDoc(doc(db, "usuarios", uid, "equipo", ejercicioId),
-    { pesoBaseKg, aplicarAAnteriores, actualizado: serverTimestamp() }).catch(sinError);
+/** Guarda el peso base (y, H12.1, cómo se carga la máquina). No se espera: sin señal queda en cola. */
+export function guardarEquipo(uid, ejercicioId, { pesoBaseKg, aplicarAAnteriores, carga = null }) {
+  const datos = { pesoBaseKg, aplicarAAnteriores, actualizado: serverTimestamp() };
+  if (cargaValida(carga)) datos.carga = carga;
+  return setDoc(doc(db, "usuarios", uid, "equipo", ejercicioId), datos).catch(sinError);
 }
 
-/** Peso base que anotó otra persona del grupo para un ejercicio (caché primero). null si no hay. */
+/**
+ * Lo que anotó otra persona del grupo para un ejercicio (caché primero):
+ * {carga, kg} (kg = peso base o null). null si no hay documento.
+ */
 export async function leerEquipoDe(uid, ejercicioId) {
   try {
     const s = await leerDoc(doc(db, "usuarios", uid, "equipo", ejercicioId));
     const x = s.exists() ? s.data() : null;
-    return typeof x?.pesoBaseKg === "number" ? x.pesoBaseKg : null;
+    if (!x) return null;
+    return { carga: cargaValida(x.carga), kg: typeof x.pesoBaseKg === "number" ? x.pesoBaseKg : null };
   } catch {
     return null; // sin permiso, sin señal o sin caché
   }

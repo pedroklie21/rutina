@@ -27,7 +27,7 @@ export const ETIQUETA_EQUIPO = {
   barra_z: "Barra Z",
   mancuernas: "Mancuernas",
   kettlebell: "Kettlebell",
-  maquina_selector: "Máquina",
+  maquina_selector: "Máquina de placas",
   maquina_discos: "Máquina de discos",
   polea: "Polea",
   smith: "Smith",
@@ -63,9 +63,20 @@ export function equipoDisponible(e, noDisponible) {
   return !noDisponible.has(ETIQUETA_EQUIPO[e.equipo] ? e.equipo : "otro");
 }
 
-// Búsquedas de técnica (igual que la v1.2).
-export const yt = (q) => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q + " técnica correcta");
-export const img = (q) => "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(q + " ejercicio");
+/**
+ * Búsquedas de técnica (botones Video e Imágenes). H12.1: si el ejercicio trae
+ * `busqueda` (texto en inglés que encuentra la máquina correcta), Imágenes la
+ * usa tal cual y Video le suma " technique"; si no, el nombre, como en la v1.2.
+ * @returns {{video: string, imagenes: string}}
+ */
+export function enlacesTecnica(e) {
+  const b = typeof e?.busqueda === "string" ? e.busqueda.trim() : "";
+  const n = String(e?.nombre ?? "");
+  return {
+    video: "https://www.youtube.com/results?search_query=" + encodeURIComponent(b ? `${b} technique` : `${n} técnica correcta`),
+    imagenes: "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(b || `${n} ejercicio`)
+  };
+}
 export const ICON_PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 2l7 4-7 4z" fill="currentColor"/></svg>';
 export const ICON_IMG = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="2" width="10" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 9l2.5-3 2 2 1.2-1.3L10 9z" fill="currentColor"/></svg>';
 

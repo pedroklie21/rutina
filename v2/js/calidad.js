@@ -100,6 +100,22 @@ const activo = (e) => e && e.activo !== false;
 const porNombre = (a, b) => String(a.nombre).localeCompare(String(b.nombre), "es");
 
 /**
+ * "Buscar por nombre" (H11.1; H12.1 también en la tarjeta abierta): ejercicios
+ * activos cuyo nombre o algún alias contiene `q` (sin acentos y sin distinguir
+ * mayúsculas), ordenados por nombre. Máximo `max` resultados.
+ * @param {Map|Iterable} ejercicios  Map id → ejercicio (o una lista)
+ */
+export function buscarPorNombre(ejercicios, q, max = 30) {
+  const t = normalizar(q).trim();
+  if (!t) return [];
+  const lista = ejercicios instanceof Map ? [...ejercicios.values()] : [...(ejercicios || [])];
+  return lista
+    .filter((e) => activo(e) && [e.nombre, ...(Array.isArray(e.alias) ? e.alias : [])].some((n) => normalizar(n).includes(t)))
+    .sort(porNombre)
+    .slice(0, max);
+}
+
+/**
  * Opciones para cambiar el ejercicio de un registro:
  *   bloque:    las opciones del bloque del registro (en su orden)
  *   parecidos: ejercicios de la librería con el mismo patrón y músculo principal
@@ -120,13 +136,6 @@ export function opcionesCambio({ registro, bloque, ejercicios, q = "" }) {
   const claves = new Set([actual, ...(bloque?.opciones || []).map((id) => ejercicios.get(id))]
     .filter(Boolean).map((e) => `${e.patron}|${e.musculoPrincipal}`));
   const parecidos = [...ejercicios.values()].filter((e) => claves.has(`${e.patron}|${e.musculoPrincipal}`) && tomar(e)).sort(porNombre);
-  const t = normalizar(q).trim();
-  let busqueda = [];
-  if (t) {
-    busqueda = [...ejercicios.values()]
-      .filter((e) => activo(e) && e.id !== registro?.ejercicioId &&
-        [e.nombre, ...(Array.isArray(e.alias) ? e.alias : [])].some((n) => normalizar(n).includes(t)))
-      .sort(porNombre).slice(0, 30);
-  }
+  const busqueda = buscarPorNombre([...ejercicios.values()].filter((e) => e.id !== registro?.ejercicioId), q, 30);
   return { bloque: deBloque, parecidos, busqueda };
 }

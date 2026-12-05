@@ -18,7 +18,7 @@
 // (H11.1) Región = config/musculos.regiones; cada grupo trae su `region`. La
 // vista simple del gráfico agrupa los valores por región (funciones *Region).
 import { e1rmRegistro, kgEquivalentes, confianzaDe, datosDe, cuentaParaCalcular, nivelMin, fuerzaValida } from "./fuerza.js";
-import { cargaTotal, usaPesoBase } from "./carga.js";
+import { cargaTotal } from "./carga.js";
 import { seriesValidas, tipoDe } from "./registro.js";
 import { semanaDe } from "./progreso.js";
 import { resumenCuerpo, ultimoPeso } from "./cuerpo.js";
@@ -115,7 +115,7 @@ const mejorDe = (l) => l.reduce((a, c) => (!a || c.kgEq > a.kgEq || (c.kgEq === 
 
 /** Serie más pesada (carga total × multiplicador) de un registro de peso. */
 function serieMasPesada(c) {
-  const total = usaPesoBase(c.ej) ? cargaTotal(c.r, c.equipo) : c.r;
+  const total = cargaTotal(c.r, c.equipo, c.ej);
   let mejor = null;
   (total.series || []).forEach((s, i) => {
     if (!s || !(s.reps > 0) || !(s.kg > 0)) return;
@@ -169,7 +169,7 @@ export function fuerzaPorGrupo(op) {
 
 /** Serie destacada de un registro de peso con la carga TOTAL: la más pesada o la de mejor 1RM (1–12 reps). */
 function serieDestacada(r, ej, equipo, modo) {
-  const total = usaPesoBase(ej) ? cargaTotal(r, equipo) : r;
+  const total = cargaTotal(r, equipo, ej);
   let mejor = null;
   for (const s of total.series || []) {
     if (!s || !(s.kg > 0) || !(s.reps > 0)) continue;

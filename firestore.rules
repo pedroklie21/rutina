@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Reglas de seguridad de Firestore · Gymbrosio v2 (última revisión: H11)
+// Reglas de seguridad de Firestore · Gymbrosio v2 (última revisión: H12.1)
 // Se pegan en la consola de Firebase: Firestore Database → Reglas → Publicar.
 // Cada vez que este archivo cambie, hay que volver a pegarlo.
 
@@ -83,9 +83,9 @@ service cloud.firestore {
         allow create, update: if esYo(uid) && docId == 'perfil' && privadoValido(request.resource.data);
       }
 
-      // Peso de la barra o la máquina por ejercicio (H9, F-29): escribe el
-      // dueño; leen el dueño y los miembros de su grupo (para la sugerencia
-      // "Juan anotó 20 kg").
+      // Peso de la barra o la máquina por ejercicio (H9, F-29) y cómo se carga
+      // la máquina (H12.1): escribe el dueño; leen el dueño y los miembros de
+      // su grupo (para la sugerencia "Juan: discos, 45 kg").
       match /equipo/{ejercicioId} {
         allow read: if esYo(uid)
           || miembroDe(get(/databases/$(database)/documents/usuarios/$(uid)).data.get('grupoId', null));
@@ -121,10 +121,12 @@ service cloud.firestore {
         && (!('compartirFuerza' in d) || d.compartirFuerza is bool);
     }
 
+    // H12.1: `carga` = cómo se carga SU máquina ("placas" o "discos"; ausente = el de la librería).
     function equipoValido(d) {
-      return d.keys().hasOnly(['pesoBaseKg', 'aplicarAAnteriores', 'actualizado'])
+      return d.keys().hasOnly(['pesoBaseKg', 'aplicarAAnteriores', 'carga', 'actualizado'])
         && numeroOpcional(d, 'pesoBaseKg', 0, 500)
-        && (!('aplicarAAnteriores' in d) || d.aplicarAAnteriores == null || d.aplicarAAnteriores is bool);
+        && (!('aplicarAAnteriores' in d) || d.aplicarAAnteriores == null || d.aplicarAAnteriores is bool)
+        && (!('carga' in d) || d.carga in ['placas', 'discos']);
     }
 
     // Medida: solo estos campos, fecha AAAA-MM-DD, peso 20–400 kg y cintura
