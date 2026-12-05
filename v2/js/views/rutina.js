@@ -44,7 +44,7 @@ import {
   usaPesoBase, cargaTotal, conCargaTotal, pesoBaseActual, etiquetaBase, pesoBaseValido, hayQuePreguntarAnteriores,
   tipoCarga, equipoEfectivo, preguntaCarga, nombreBase
 } from "../carga.js";
-import { buscarPorNombre, ordenarVerMas } from "../opciones.js";
+import { buscarPorNombre, ordenarVerMas, dondeSeVe, marcarBusqueda, marcarSecciones, avisoRepetido } from "../opciones.js";
 import { hojaEquipoHTML } from "./equipo-ui.js";
 import { compartirTexto, compartirLink, estadoInstalacion, instalar, alCambiarInstalacion } from "../plataforma.js";
 import { CLAVE_INSTALAR, registrarVisita, marcarSesionTerminada, ocultar as ocultarInstalar, mostrarTarjeta } from "../instalar.js";
@@ -637,7 +637,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   }
 
   /** Recomendados: toda la fila es el círculo (elige directo), más "Solo hoy" y la estrella. */
-  function opcionHTML(b, o, hab, usado) {
+  function opcionHTML(b, o, hab, usado, yaEn = null) {
     const ko = discoDe(o.equipo), marcada = o.id === hab.id;
     const hoyActivo = o.id === usado.id && usado.id !== hab.id;
     const noDisp = !equipoDisponible(o, equipoNo); // se ve atenuada, pero no se oculta
@@ -651,6 +651,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
             <span class="type k-${ko}">${esc(etiquetaEquipo(equipoVisto(o)))}</span>
             ${noDisp ? `<span class="tag nd">No disponible en tu gimnasio</span>` : ""}
             ${molesta.length ? `<span class="tag nd">Carga ${esc(molesta.map((c) => nombreArticulacion(c).toLocaleLowerCase("es")).join(", "))}</span>` : ""}
+            ${yaEn ? tagYaEn(yaEn) : ""}
           </span>
         </button>
         ${marcada ? "<span></span>" : `<button class="hoy-btn${hoyActivo ? " on" : ""}" type="button" data-solohoy="${esc(b.id)}" data-ej="${esc(o.id)}"
@@ -695,10 +696,17 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   /** Grupo muscular de un ejercicio (el de su músculo principal en config/musculos). */
   const grupoDeEj = (x) => contenido.musculos.get(x.musculoPrincipal)?.grupo || x.musculoPrincipal;
 
-  /** Fila de "Ver más" o de la búsqueda, con "Ya está en…" (y, en la búsqueda, "Otro músculo" y "No disponible"). */
-  function filaMasHTML(b, { e: x, yaEn }, hab, usado, busqueda = false) {
+  /** H12.1/H12.2: etiqueta "Ya está en {bloque}" (en todas las listas de la tarjeta). */
+  const tagYaEn = (yaEn) => `<span class="tag ya">Ya está en ${esc(yaEn)}</span>`;
+
+  /**
+   * Fila de "Ver más" o de la búsqueda, con "Ya está en…" (y, en la búsqueda,
+   * dónde se ve ya arriba, "Otro músculo" y "No disponible").
+   */
+  function filaMasHTML(b, { e: x, yaEn, arriba = null }, hab, usado, busqueda = false) {
     const tags = [];
-    if (yaEn) tags.push(`<span class="tag ya">Ya está en ${esc(yaEn)}</span>`);
+    if (arriba) tags.push(`<span class="tag">${esc(arriba)}</span>`);
+    if (yaEn) tags.push(tagYaEn(yaEn));
     if (busqueda && b.grupo && grupoDeEj(x) !== b.grupo) tags.push(`<span class="tag">Otro músculo</span>`);
     if (busqueda && !equipoDisponible(x, equipoNo)) tags.push(`<span class="tag">No disponible en tu gimnasio</span>`);
     return filaHTML(b, x, hab, usado, null, tags.join(""));
@@ -733,23 +741,21 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   }
 
   /**
-   * H12.1: "Buscar por nombre" en toda la librería activa (nombre y alias, sin
-   * acentos, máx. 30), sin los que ya se ven arriba. Con texto, ocupa el lugar de "Ver más".
+   * "Buscar por nombre" en toda la librería activa (nombre y alias, sin acentos,
+   * máx. 30). H12.2: también los que ya se ven arriba, con una etiqueta de dónde
+   * están. Con texto, ocupa el lugar de "Ver más".
    */
-  function resultadosHTML(b, mostrados, resto, hab, usado) {
+  function resultadosHTML(b, sec) {
     const q = busquedas.get(b.id) || "";
-    if (!q.trim()) return verMasHTML(b, resto, hab, usado);
-    const lista = buscarPorNombre(contenido.ejercicios, q, 30).filter((x) => !mostrados.has(x.id));
+    if (!q.trim()) return verMasHTML(b, sec.resto, sec.hab, sec.e);
+    const lista = buscarPorNombre(contenido.ejercicios, q, 30);
     if (!lista.length) return `<p class="small" role="status">No hay ejercicios con ese nombre.</p>`;
-    const filas = ordenarVerMas(lista, usadosDelDia(b));
+    const filas = marcarBusqueda(lista, dondeSeVe(sec), usadosDelDia(b));
     return `<div class="vm">
         <h4 class="sec" role="status">Resultados (${lista.length})</h4>
-        <ul class="opts">${filas.map((f) => filaMasHTML(b, f, hab, usado, true)).join("")}</ul>
+        <ul class="opts">${filas.map((f) => filaMasHTML(b, f, sec.hab, sec.e, true)).join("")}</ul>
       </div>`;
   }
-
-  /** Ids que ya se ven en Recomendados, Último hecho y Favoritos (la búsqueda no los repite). */
-  const mostradosDe = ({ rec, ultimo, favs }) => new Set([...rec, ...(ultimo ? [ultimo.e] : []), ...favs].map((x) => x.id));
 
   /** Campo "Buscar por nombre" y, debajo, "Ver más" o los resultados. */
   function masHTML(b, sec) {
@@ -757,7 +763,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         <input class="field" type="search" id="busca-${esc(b.id)}" data-busca="${esc(b.id)}" value="${esc(busquedas.get(b.id) || "")}"
           placeholder="Buscar por nombre" aria-label="Buscar un ejercicio por nombre" autocomplete="off" enterkeyhint="search">
       </div>
-      <div data-mas="${esc(b.id)}">${resultadosHTML(b, mostradosDe(sec), sec.resto, sec.hab, sec.e)}</div>`;
+      <div data-mas="${esc(b.id)}">${resultadosHTML(b, sec)}</div>`;
   }
 
   /** "Me molesta…" (H9, F-23): chips de articulaciones, guardados en el perfil privado. */
@@ -844,17 +850,19 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         </div>
       </div>`;
 
+    // H12.2: "Ya está en…" también en Recomendados, Último hecho y Favoritos (sin cambiar el orden).
+    const m = cambiable ? marcarSecciones({ rec, ultimo, favs }, usadosDelDia(b)) : null;
     const opciones = cambiable ? `
       <div class="slot-c" id="${idc}" ${abierta ? "" : "hidden"}>
         ${detallesHTML(e)}
         ${molestiasHTML(b)}
         <div class="secciones" role="radiogroup" aria-label="Ejercicio de ${esc(b.nombre)}">
           ${rec.length ? `<h4 class="sec">Recomendados</h4>
-          <ul class="opts">${rec.map((o) => opcionHTML(b, o, hab, e)).join("")}</ul>` : ""}
+          <ul class="opts">${m.rec.map((f) => opcionHTML(b, f.e, hab, e, f.yaEn)).join("")}</ul>` : ""}
           ${ultimo ? `<h4 class="sec">Último hecho</h4>
-          <ul class="opts">${filaHTML(b, ultimo.e, hab, e, fechaCorta(ultimo.fecha))}</ul>` : ""}
+          <ul class="opts">${filaHTML(b, ultimo.e, hab, e, fechaCorta(ultimo.fecha), m.ultimo.yaEn ? tagYaEn(m.ultimo.yaEn) : "")}</ul>` : ""}
           ${favs.length ? `<h4 class="sec">Favoritos</h4>
-          <ul class="opts">${favs.map((x) => filaHTML(b, x, hab, e)).join("")}</ul>` : ""}
+          <ul class="opts">${m.favs.map((f) => filaHTML(b, f.e, hab, e, null, f.yaEn ? tagYaEn(f.yaEn) : "")).join("")}</ul>` : ""}
           ${masHTML(b, { hab, e, rec, ultimo, favs, resto })}
         </div>
       </div>` : "";
@@ -1730,12 +1738,21 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     repintarPanel(b.id);
   }
 
-  function cambio(b, texto, hacer, favEj = null) {
+  function cambio(b, texto, hacer, favEj = null, ms) {
     const antes = estadoDe(b, favEj);
     consejosAbiertos.delete(b.id); // ejercicio nuevo: el consejo vuelve a 2 líneas
     hacer();
     repintarPanel(b.id);
-    aviso(texto, { accion: "Deshacer", alTocar: () => restaurar(b, antes) });
+    aviso(texto, { accion: "Deshacer", alTocar: () => restaurar(b, antes), ms });
+  }
+
+  /**
+   * H12.2: si el ejercicio ya es la elección de otro bloque del mismo día, el
+   * aviso del cambio lo dice (con "Deshacer" y más tiempo). No impide elegirlo.
+   */
+  function cambioAvisando(b, ejId, texto, hacer, favEj = null) {
+    const rep = avisoRepetido(ejId, usadosDelDia(b));
+    cambio(b, rep || texto, hacer, favEj, rep ? MS_DESHACER : undefined);
   }
 
   /**
@@ -1747,7 +1764,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const b = bloques.get(bloqueId)?.b, e = ejercicio(ejId);
     if (!b || !e) return;
     if (habitualDe(b)?.id === ejId && usadoDe(b)?.id === ejId) return; // ya está en uso
-    cambio(b, `Cambiaste a ${e.nombre}`, () => {
+    cambioAvisando(b, ejId, `Cambiaste a ${e.nombre}`, () => {
       fijarHabitual(bloqueId, ejId);
       fijarSoloHoy(bloqueId, null);
       moverRegistro(b, ejId, false);
@@ -1762,7 +1779,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const hab = habitualDe(b);
     if (hab?.id === ejId) return usadoDe(b)?.id === ejId ? undefined : volver(bloqueId);
     if (usadoDe(b)?.id === ejId) return;
-    cambio(b, `${etiquetaHoy()}: ${e.nombre}`, () => {
+    cambioAvisando(b, ejId, `${etiquetaHoy()}: ${e.nombre}`, () => {
       fijarSoloHoy(bloqueId, ejId);
       moverRegistro(b, ejId, true);
     });
@@ -3261,8 +3278,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       const b = bloques.get(id)?.b;
       const caja = vista.querySelector(`[data-mas="${CSS.escape(id)}"]`);
       if (b && caja) {
-        const sec = seccionesDe(b);
-        caja.innerHTML = resultadosHTML(b, mostradosDe(sec), sec.resto, sec.hab, sec.e);
+        caja.innerHTML = resultadosHTML(b, seccionesDe(b));
       }
     }
     else if (ev.target.dataset?.nota) {
