@@ -596,6 +596,24 @@ def main():
     for e in EX:
         if e["id"] in UNA_MANCUERNA:
             e["unaMancuerna"] = True
+    # H12.3: máquinas cuyo nombre ya dice "de placas" o "de discos": la carga es
+    # fija (no se pregunta "¿Cómo se carga esta máquina?"). Las parejas apuntan a
+    # su otra versión para el botón "Cambiar a máquina de discos/placas".
+    PAREJAS = [("press-pecho-maquina", "press-pecho-maquina-discos"),
+               ("press-inclinado-maquina", "press-inclinado-maquina-discos"),
+               ("press-hombro-maquina", "press-hombros-maquina-discos"),
+               ("remo-maquina-apoyo-pecho", "remo-maquina-discos")]
+    CARGA_FIJA = {x for p in PAREJAS for x in p} | {"press-supino-maquina-discos"}
+    assert CARGA_FIJA <= ids, CARGA_FIJA - ids
+    por_id = {e["id"]: e for e in EX}
+    for placas, discos in PAREJAS:
+        assert por_id[placas]["equipo"] == "maquina_selector" and por_id[discos]["equipo"] == "maquina_discos"
+        assert por_id[placas]["patron"] == por_id[discos]["patron"], (placas, discos)
+        assert por_id[placas]["musculoPrincipal"] == por_id[discos]["musculoPrincipal"], (placas, discos)
+        por_id[placas]["pareja"] = discos
+        por_id[discos]["pareja"] = placas
+    for i in CARGA_FIJA:
+        por_id[i]["cargaFija"] = True
     for e in EX:
         assert e["musculoPrincipal"] in MUSCULOS and all(m in MUSCULOS for m in e["musculosSecundarios"]), e["id"]
 
