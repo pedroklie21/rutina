@@ -93,6 +93,9 @@ ul.error{padding-left:18px;margin:10px 0 0}
 .rutina{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
 nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;border-bottom:1px solid var(--line);
   margin-inline:-4px;padding-inline:4px}
+/* H12 (app instalada): tapa la franja de la muesca encima de las pestañas pegadas arriba,
+   para que el contenido no se vea pasar por debajo de la barra de estado. */
+nav.tabs::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:env(safe-area-inset-top,0px);background:var(--bg);pointer-events:none}
 .tabrow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;overscroll-behavior-x:contain}
 .tabrow::-webkit-scrollbar{display:none}
 .tab{flex:none;font-family:var(--f-display);font-weight:700;font-size:17px;text-transform:uppercase;letter-spacing:.02em;min-height:44px;
@@ -808,3 +811,14 @@ dialog.cambiar{max-height:92vh;overflow-y:auto}
 .ar-chips-c[hidden]{display:none}
 .ar-tabla td.ar-val{min-width:4.6em}
 .ar-tabla td.ar-val > .ar-num{white-space:nowrap}
+
+/* ---------- App instalable (H12) ---------- */
+.inst-tarjeta{flex-wrap:wrap;padding:8px 8px 8px 10px}
+.inst-tarjeta > span:not(.inst-btns){flex:1 1 150px;color:var(--ink);font-weight:500}
+.inst-ic{flex:none;width:32px;height:32px;border-radius:8px}
+.inst-btns{display:flex;gap:6px;flex:0 0 auto;margin-left:auto}
+.inst-tarjeta .inst-pasos{flex:1 0 100%;margin:2px 0 0}
+.inst-pasos{color:var(--ink)}
+.inst-pasos[hidden]{display:none}
+.ic-compartir{display:inline-block;vertical-align:-3px;color:var(--plate-m)}
+.inst-ok{font-weight:600;color:var(--plate-a)}

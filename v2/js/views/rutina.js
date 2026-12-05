@@ -44,7 +44,9 @@ import {
   usaPesoBase, tipoBase, cargaTotal, conCargaTotal, pesoBaseActual, etiquetaBase, pesoBaseValido, hayQuePreguntarAnteriores
 } from "../carga.js";
 import { hojaEquipoHTML } from "./equipo-ui.js";
-import { compartirTexto, compartirLink } from "../plataforma.js";
+import { compartirTexto, compartirLink, estadoInstalacion, instalar, alCambiarInstalacion } from "../plataforma.js";
+import { CLAVE_INSTALAR, registrarVisita, marcarSesionTerminada, ocultar as ocultarInstalar, mostrarTarjeta } from "../instalar.js";
+import { appSeccionHTML, tarjetaInstalarHTML } from "./instalar-ui.js";
 import * as invitacion from "../invitacion.js";
 import { confirmar, mensaje, cerrarConfirmar } from "../confirmar.js";
 import { musculosHTML } from "./musculos-ui.js";
@@ -239,6 +241,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   const preguntadosBase = new Set();          // ejercicios por los que ya se preguntó en esta sesión de la app
   let avisoMancuernas = almacen.leer(CLAVE_MANCUERNAS) === true;
   const botonAjustes = document.getElementById("ajustes-btn");
+  // H12: instalar la app. Cada apertura (un día distinto) cuenta como visita.
+  almacen.guardar(CLAVE_INSTALAR, registrarVisita(almacen.leer(CLAVE_INSTALAR), hoyStr()));
+  let pasosInstalar = false;  // iPhone: pasos de "Cómo instalar" desplegados en la tarjeta
 
   // Migración de la v1.2 (H6). Las claves rutina-* solo se leen.
   const hayV1 = hayRegistrosV1(leerV1().log); // este teléfono tiene registros de la v1.2
@@ -862,6 +867,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const lista = dia.bloques || [];
     const { n, fase } = faseSesion();
     return `
+      ${tarjetaInstalar()}
       ${avisoRutinaHTML()}
       ${barraProgramaHTML({ n, fase, abierta: barraAbierta })}
       <section class="dayhead">
@@ -880,6 +886,36 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       <div class="slots">${lista.length ? lista.map(tarjetaHTML).join("") : `<p class="small">Este día no tiene ejercicios.</p>`}</div>
       ${dia.cardio ? `<div class="cardio"><b>Cardio:</b> ${esc(dia.cardio)}</div>` : ""}
       ${hayRegistrosEn(fecha()) ? `<div class="btns col terminar"><button class="btn primary grande" type="button" data-accion="terminar-sesion">Terminar sesión</button></div>` : ""}`;
+  }
+
+  // ---------- Instalar la app (H12) ----------
+  /** Tarjeta "Instala Gymbrosio" arriba de la vista de día (regla en instalar.js). */
+  function tarjetaInstalar() {
+    const estado = estadoInstalacion();
+    return mostrarTarjeta({ estado, guardado: almacen.leer(CLAVE_INSTALAR), hoy: hoyStr() })
+      ? tarjetaInstalarHTML(estado, pasosInstalar) : "";
+  }
+
+  /** Botón "Instalar" (tarjeta o Ajustes → App): abre el aviso del navegador. */
+  async function tocarInstalar() {
+    const r = await instalar();
+    if (!activo) return;
+    if (r === "aceptada") aviso("Listo. Gymbrosio quedó en tu pantalla de inicio.");
+    else if (r === "rechazada") almacen.guardar(CLAVE_INSTALAR, ocultarInstalar(almacen.leer(CLAVE_INSTALAR), hoyStr()));
+    if (pintado && contenido?.rutina) repintarPanel();
+  }
+
+  /** "Ahora no": la tarjeta se oculta 30 días en este teléfono (con "Deshacer"). */
+  function ahoraNoInstalar() {
+    const antes = almacen.leer(CLAVE_INSTALAR);
+    almacen.guardar(CLAVE_INSTALAR, ocultarInstalar(antes, hoyStr()));
+    pasosInstalar = false;
+    repintarPanel();
+    vista.querySelector('.tab[aria-selected="true"]')?.focus({ preventScroll: true });
+    aviso("Listo. Puedes instalarla cuando quieras desde Ajustes → App.", {
+      accion: "Deshacer",
+      alTocar: () => { almacen.guardar(CLAVE_INSTALAR, antes); if (activo && pintado) repintarPanel(); }
+    });
   }
 
   /** ¿Hay registros con series en esa fecha? (para "Terminar sesión") */
@@ -1068,6 +1104,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         "aj-equipo": miEquipoSeccionHTML({ items: itemsEquipo(), equipoNo }),
         "aj-descanso": ajustesDescansoHTML({ auto: autoDescanso, pantalla, hayWakeLock: descanso.hayWakeLock() }),
         "aj-grupo": grupoAjustes(),
+        "aj-app": appSeccionHTML(estadoInstalacion()),
         "aj-cuenta": cuentaAjustesHTML({
           nombreCampo: borradorNombre ?? nombreVisible ?? "", nombreGoogle, nombre: nombre(), usuario, esAdmin, version: VERSION, avatar: avatarHTML()
         }),
@@ -2537,6 +2574,14 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (!dialogoRes) dialogoRes = crearHoja("resumen", "res-t", () => {
       if (dialogoRes) dialogoRes.innerHTML = "";
       resumenTexto = null;
+      // H12: después de terminar una sesión sin la app instalada se ofrece instalarla.
+      if (activo && estadoInstalacion() !== "instalada") {
+        const g = almacen.leer(CLAVE_INSTALAR);
+        if (!g?.sesionTerminada) {
+          almacen.guardar(CLAVE_INSTALAR, marcarSesionTerminada(g));
+          if (pintado && !enAjustes) repintarPanel();
+        }
+      }
       vista.querySelector('[data-accion="terminar-sesion"]')?.focus({ preventScroll: true });
     });
     resumenTexto = null;
@@ -3018,6 +3063,13 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (d.accion === "abrir-ajustes") abrirAjustes();
     else if (d.accion === "cerrar-ajustes") cerrarAjustes();
     else if (d.accion === "ir-seccion") irASeccion(d.sec);
+    else if (d.accion === "instalar") tocarInstalar();
+    else if (d.accion === "instalar-ahora-no") ahoraNoInstalar();
+    else if (d.accion === "instalar-como") {
+      pasosInstalar = !pasosInstalar;
+      repintarPanel();
+      vista.querySelector('[data-accion="instalar-como"]')?.focus({ preventScroll: true });
+    }
     else if (d.accion === "hist-abrir") abrirSesionHist(d.fecha, d.dia);
     else if (d.accion === "hist-borrar") borrarUnoHist(d.id);
     else if (d.accion === "hist-borrar-fecha") borrarFechaHist(d.fecha);
@@ -3418,6 +3470,10 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   }
 
   descanso.iniciarDescansos(); // retoma un descanso en curso si la página se recargó
+  // H12: cambia la tarjeta y Ajustes → App cuando el navegador ofrece instalar o se instala.
+  const pararInstalacion = alCambiarInstalacion(() => {
+    if (activo && pintado && contenido?.rutina) repintarPanel();
+  });
   cargar();
 
   return function desmontar() {
@@ -3426,6 +3482,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     actualizarPantalla();
     descanso.parar();
     control.abort();
+    pararInstalacion();
     pararElecciones?.();
     pararRegistros?.();
     pararPerfil?.();
