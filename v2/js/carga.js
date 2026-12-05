@@ -8,6 +8,9 @@
 //   {pesoBaseKg: número | null ("No sé"), aplicarAAnteriores: true | false | null (no se preguntó),
 //    carga: "placas" | "discos" | null (H12.1: cómo se carga SU máquina; null = el de la librería)}
 // Cada registro nuevo guarda `pesoBaseKg` del momento. Los registros viejos no se tocan.
+// H12.3: las máquinas con `cargaFija: true` (el nombre ya dice "de placas" o
+// "de discos") usan siempre el tipo de su `equipo`: no se pregunta ni se cambia.
+// Las que tienen `pareja` muestran el botón para pasar a la otra versión.
 import { tipoDe } from "./registro.js";
 
 // Equipo que lleva peso base y cómo se llama en la pantalla (las máquinas, según tipoCarga).
@@ -16,20 +19,63 @@ const BASE = { barra: "barra", barra_z: "barra", smith: "maquina" };
 const MAQUINAS = { maquina_selector: "placas", maquina_discos: "discos" };
 const CARGAS = new Set(["placas", "discos"]);
 
-/** ¿Es una máquina de placas o de discos (tipo peso)? Ahí se pregunta "¿Cómo se carga esta máquina?". */
+/** ¿Es una máquina de placas o de discos (tipo peso)? (H12.3: con carga fija o no.) */
 export const preguntaCarga = (e) => !!e && tipoDe(e) === "peso" && !!MAQUINAS[e.equipo];
+
+/**
+ * H12.3: ¿se puede preguntar y cambiar cómo se carga? Solo en las máquinas sin
+ * `cargaFija` (ahí se muestra "¿Cómo se carga esta máquina?" y "Placas · cambiar").
+ */
+export const cargaElegible = (e) => preguntaCarga(e) && e.cargaFija !== true;
+
+/** Tipo según la respuesta guardada o la librería (la regla del H12.1, sin mirar `cargaFija`). */
+function tipoGuardado(e, equipo) {
+  if (!preguntaCarga(e)) return null;
+  return CARGAS.has(equipo?.carga) ? equipo.carga : MAQUINAS[e.equipo];
+}
 
 /**
  * H12.1: cómo se carga la máquina para ESTA persona: lo que guardó en su
  * documento de equipo o, si no hay, el de la librería. null si no es una máquina
  * de placas o de discos. Es la única función que decide el tipo efectivo.
+ * H12.3: con `cargaFija`, siempre el de su `equipo` (no mira lo guardado).
  * @param {object} e        ejercicio
  * @param {object} [equipo] usuarios/{uid}/equipo/{ejercicioId}
  * @returns {"placas"|"discos"|null}
  */
 export function tipoCarga(e, equipo) {
   if (!preguntaCarga(e)) return null;
-  return CARGAS.has(equipo?.carga) ? equipo.carga : MAQUINAS[e.equipo];
+  return e.cargaFija === true ? MAQUINAS[e.equipo] : tipoGuardado(e, equipo);
+}
+
+/**
+ * H12.3: si la persona había contestado una carga distinta de la de una
+ * máquina con carga fija, lo que contestó ("placas" | "discos"); si no, null.
+ * La respuesta guardada no se borra: solo se avisa.
+ */
+export function cargaContraria(e, equipo) {
+  if (!preguntaCarga(e) || e.cargaFija !== true || !CARGAS.has(equipo?.carga)) return null;
+  return equipo.carga !== MAQUINAS[e.equipo] ? equipo.carga : null;
+}
+
+/** Texto del aviso de cargaContraria: "Antes marcaste esta máquina como de discos. Esta es la versión de placas." */
+export function textoContraria(e, equipo) {
+  const c = cargaContraria(e, equipo);
+  return c ? `Antes marcaste esta máquina como de ${c}. Esta es la versión de ${MAQUINAS[e.equipo]}.` : "";
+}
+
+/**
+ * H12.3: la otra versión de la misma máquina (placas ↔ discos), si existe y
+ * está activa en la librería: {id, version, texto}. null si no.
+ * @param {object} e
+ * @param {Map} ejercicios  id → ejercicio
+ */
+export function parejaDe(e, ejercicios) {
+  if (!e?.pareja || e.pareja === e.id) return null;
+  const p = ejercicios?.get?.(e.pareja);
+  const version = p ? MAQUINAS[p.equipo] : null;
+  if (!p || p.activo === false || !version) return null;
+  return { id: p.id, version, texto: `Cambiar a máquina de ${version}` };
 }
 
 /** Valor de `equipo` que corresponde al tipo efectivo (para la etiqueta y el color). */
@@ -38,10 +84,14 @@ export function equipoEfectivo(e, equipo) {
   return t ? (t === "discos" ? "maquina_discos" : "maquina_selector") : e?.equipo;
 }
 
-/** "barra" | "maquina" | null: qué pregunta hacer (solo tipoRegistro peso). */
-export function tipoBase(e, equipo) {
+/**
+ * "barra" | "maquina" | null: qué pregunta hacer (solo tipoRegistro peso).
+ * Con `anterior` (H12.3), según la regla de antes de `cargaFija` (para los
+ * registros que no guardaron `pesoBaseKg`).
+ */
+export function tipoBase(e, equipo, anterior = false) {
   if (!e || tipoDe(e) !== "peso") return null;
-  if (MAQUINAS[e.equipo]) return tipoCarga(e, equipo) === "discos" ? "maquina" : null;
+  if (MAQUINAS[e.equipo]) return (anterior ? tipoGuardado(e, equipo) : tipoCarga(e, equipo)) === "discos" ? "maquina" : null;
   return BASE[e.equipo] || null;
 }
 
@@ -99,6 +149,8 @@ export function pesoBaseActual(equipo, e) {
  *    también en los registros de otro miembro, cuyo equipo no se conoce);
  *  - si no lo guardó, solo si el ejercicio lleva peso base para esta persona
  *    (tipoCarga: una máquina en placas no suma nada) y aplicarAAnteriores.
+ *    H12.3: esos registros siguen la regla de antes (la respuesta guardada, sin
+ *    mirar `cargaFija`), para que sus totales no cambien.
  * @param {object} registro
  * @param {object|undefined} equipo  usuarios/{uid}/equipo/{ejercicioId} (o undefined)
  * @param {object} [e]               ejercicio
@@ -107,7 +159,7 @@ export function cargaTotal(registro, equipo, e) {
   if (e) {
     if (tipoDe(e) !== "peso") return registro;
     const guardado = registro && Object.prototype.hasOwnProperty.call(registro, "pesoBaseKg");
-    if (!guardado && !usaPesoBase(e, equipo)) return registro;
+    if (!guardado && !tipoBase(e, equipo, true)) return registro;
   }
   const base = pesoBaseDe(registro, equipo);
   if (!base || !Array.isArray(registro?.series)) return registro;
@@ -151,4 +203,34 @@ export function hayQuePreguntarAnteriores(registros, ejercicioId, equipo, pesoNu
     if ((r.series || []).some((s) => s && s.reps > 0 && s.kg > 0)) return true;
   }
   return false;
+}
+
+/**
+ * H9 + H12.3: `pesoBaseKg` que lleva un registro al guardarlo (undefined = sin el campo).
+ *  - Si el ejercicio lleva peso base: en la sesión de hoy, en un registro nuevo
+ *    o si cambió el ejercicio va el peso base actual (si ya está anotado); un
+ *    registro de otro día conserva el que tenía; si no tiene, sigue sin él.
+ *  - Si no lleva (placas, mancuernas…): sin el campo. H12.3: en una máquina con
+ *    `cargaFija`, un registro de otro día del mismo ejercicio conserva el que
+ *    tenía (dice cómo se cargó ese día) y uno de hoy, nuevo o que cambió de
+ *    ejercicio guarda 0 (así no se confunde con los registros viejos sin el campo,
+ *    que siguen la regla de "aplicar a los anteriores").
+ * @param {object} op
+ * @param {object} op.e        ejercicio del registro
+ * @param {object} [op.equipo] documento de equipo (undefined = no anotado)
+ * @param {object} [op.antes]  el registro como estaba guardado (o undefined si es nuevo)
+ * @param {object} op.final    el registro que se va a guardar (fecha, ejercicioId)
+ * @param {string} op.hoy      fecha de hoy (AAAA-MM-DD)
+ * @returns {number|null|undefined}
+ */
+export function pesoBaseAlGuardar({ e, equipo, antes, final, hoy }) {
+  const mismoEj = !!antes && antes.ejercicioId === final.ejercicioId;
+  const tenia = mismoEj && Object.prototype.hasOwnProperty.call(antes, "pesoBaseKg");
+  const deHoy = final.fecha === hoy || !antes || !mismoEj;
+  if (!usaPesoBase(e, equipo)) {
+    if (!preguntaCarga(e) || e.cargaFija !== true) return undefined;
+    return deHoy ? 0 : tenia ? antes.pesoBaseKg : undefined;
+  }
+  if (equipo && deHoy) return equipo.pesoBaseKg ?? null;
+  return tenia ? antes.pesoBaseKg : undefined;
 }

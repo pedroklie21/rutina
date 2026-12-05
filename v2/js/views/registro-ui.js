@@ -44,11 +44,15 @@ const valorCampo = (v, campo) => (v == null ? "" : campo === "kg" ? fkg(v) : Str
  * @param {{texto, aprox, porQue}|null} [op.parecido] (H10, F-33) sin vez pasada: sugerencia desde
  *   un ejercicio parecido (de fuerza.js → sugerenciaParecida). Reemplaza el texto de "Primera vez".
  * @param {boolean} [op.porQueAbierto] (H10) la explicación de "¿Por qué?" está abierta
+ * @param {{id, texto}|null} [op.pareja] (H12.3) la otra versión de la máquina (placas ↔ discos): botón
+ *   "Cambiar a máquina de discos" junto al peso de la máquina (el CSS lo muestra solo con la tarjeta desplegada).
+ * @param {{texto, pareja}|null} [op.avisoCarga] (H12.3) la persona había marcado la carga contraria
+ *   de una máquina con carga fija: aviso con el botón de la pareja (si hay) y "Entendido".
  * @param {string} [op.seguro]    (H11.1) "¿Seguro? Tu máximo aquí es 35 kg c/u." si un peso es más de 1,5 veces
  *   el máximo anotado en ese ejercicio. No bloquea nada; se actualiza mientras se teclea.
  */
 export function registroHTML({ b, e, tipo, series, previo, rangoAntes, objetivo, rpe = null, descarga = false, masSerie = false,
-  carga = null, unidad = "", nota = "", parecido = null, porQueAbierto = false, seguro = "" }) {
+  carga = null, unidad = "", nota = "", parecido = null, porQueAbierto = false, seguro = "", pareja = null, avisoCarga = null }) {
   const campos = camposDe(tipo);
   const cu = unidad && tipo === "peso"; // "kg c/u" (H9)
   const total = objetivo || b.series || 1;
@@ -98,15 +102,28 @@ export function registroHTML({ b, e, tipo, series, previo, rangoAntes, objetivo,
         <span class="log-d">${rpeTxt}<span class="cnt${hechas >= total ? " full" : ""}" data-cnt="${esc(b.id)}">${hechas}/${total}</span></span>
       </div>
       ${porQue}
-      ${carga?.etiqueta || cu ? `<div class="log-x">
+      ${avisoCarga ? `<div class="aviso-carga" role="status">
+        <p>${esc(avisoCarga.texto)}</p>
+        <div class="btns">
+          ${avisoCarga.pareja ? botonPareja(b, avisoCarga.pareja) : ""}
+          <button class="btn quiet" type="button" data-accion="carga-entendido" data-bloque-id="${esc(b.id)}" data-ej="${esc(e.id)}">Entendido</button>
+        </div>
+      </div>` : ""}
+      ${carga?.etiqueta || cu || pareja ? `<div class="log-x${carga?.etiqueta || cu ? "" : " solo-pareja"}">
         ${cu ? `<span class="unidad">kg c/u</span>` : ""}
         ${carga?.etiqueta ? `<button class="base-btn${carga.placas ? " placas" : ""}" type="button" data-accion="peso-base" data-ej="${esc(e.id)}" aria-label="${carga.placas ? "Máquina de placas. Cambiar cómo se carga" : `Peso sin discos: ${esc(carga.etiqueta)}. Cambiar`}">${esc(carga.etiqueta)}</button>` : ""}
+        ${pareja ? botonPareja(b, pareja) : ""}
       </div>` : ""}
       <div class="sets${campos.length === 1 ? " uno" : ""}">${celdas}</div>
       <p class="small log-seguro" data-seguro="${esc(b.id)}" role="status"${seguro ? "" : " hidden"}>${esc(seguro)}</p>
       ${nota ? `<p class="small log-nota">${esc(nota)}</p>` : ""}
       ${masSerie ? `<div class="mas-serie"><button class="btn quiet" type="button" data-accion="mas-serie" data-bloque-id="${esc(b.id)}">+ serie</button></div>` : ""}
     </div>`;
+}
+
+/** H12.3: botón para pasar a la otra versión de la máquina (placas ↔ discos). */
+function botonPareja(b, p) {
+  return `<button class="btn pareja-btn" type="button" data-accion="pareja" data-bloque-id="${esc(b.id)}" data-ej="${esc(p.id)}">${esc(p.texto)}</button>`;
 }
 
 /** Texto y clase del estado de sincronización. */

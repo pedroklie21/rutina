@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { registrosDudosos, sinDudosos, maximoAnotado, avisoSeguro, opcionesCambio, serieDudosa } from "../v2/js/calidad.js";
+import { registrosDudosos, sinDudosos, maximoAnotado, avisoSeguro, opcionesCambio, serieDudosa, buscarPorNombre, aliasQueCoincide } from "../v2/js/calidad.js";
 import { fuerzaPorGrupo } from "../v2/js/fuerza-grupos.js";
 import { calibrar } from "../v2/js/fuerza.js";
 
@@ -89,4 +89,35 @@ test("opciones para cambiar el ejercicio: bloque, parecidos y búsqueda sin acen
   assert.ok(b.busqueda.length <= 30);
   // sin bloque: parecidos al ejercicio actual
   assert.ok(opcionesCambio({ registro, bloque: null, ejercicios: lib }).parecidos.length > 0);
+});
+
+// ---------- H12.3: el alias que coincidió en la búsqueda ----------
+test("buscarPorNombre devuelve el alias que coincidió (solo si no coincidió el nombre)", () => {
+  const r = buscarPorNombre(lib, "supine");
+  assert.ok(r.some((e) => e.id === "press-supino-maquina-discos"));
+  assert.equal(r.alias.get("press-supino-maquina-discos"), "Supine press"); // el primero que coincide
+  assert.equal(buscarPorNombre(lib, "SÚPINE").alias.get("press-supino-maquina-discos"), "Supine press");
+  // Por el nombre: sin alias.
+  const n = buscarPorNombre(lib, "acostado en máquina");
+  assert.ok(n.some((e) => e.id === "press-supino-maquina-discos"));
+  assert.equal(n.alias.has("press-supino-maquina-discos"), false);
+  // Sigue siendo una lista de ejercicios, como antes.
+  assert.ok(Array.isArray(r) && r.every((e) => typeof e.nombre === "string"));
+  assert.deepEqual(buscarPorNombre(lib, ""), []);
+  assert.equal(buscarPorNombre(lib, "").alias.size, 0);
+  assert.deepEqual(Object.keys(r), r.map((_, i) => String(i))); // `alias` no se ve al recorrer la lista
+});
+
+test("aliasQueCoincide", () => {
+  const e = lib.get("press-supino-maquina-discos");
+  assert.equal(aliasQueCoincide(e, "hammer"), "Hammer supine press");
+  assert.equal(aliasQueCoincide(e, "press de pecho"), null); // coincide el nombre
+  assert.equal(aliasQueCoincide(e, "xyz"), null);
+  assert.equal(aliasQueCoincide(e, ""), null);
+  assert.equal(aliasQueCoincide({ id: "a", nombre: "A" }, "b"), null);
+});
+
+test("la hoja Cambiar ejercicio recibe el alias en busqueda.alias", () => {
+  const { busqueda } = opcionesCambio({ registro: { ejercicioId: "press-banca-barra" }, bloque: null, ejercicios: lib, q: "supine" });
+  assert.equal(busqueda.alias.get("press-supino-maquina-discos"), "Supine press");
 });

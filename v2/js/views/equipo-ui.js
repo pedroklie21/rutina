@@ -4,7 +4,7 @@
 // Funciones puras: reciben los datos y devuelven texto HTML.
 import { esc, etiquetaEquipo, discoDe } from "../util.js";
 import { fkg } from "../registro.js";
-import { opcionesRapidas, etiquetaBase, preguntaCarga, tipoCarga, equipoEfectivo, nombreBase } from "../carga.js";
+import { opcionesRapidas, etiquetaBase, preguntaCarga, cargaElegible, tipoCarga, equipoEfectivo, nombreBase } from "../carga.js";
 
 /** Primer nombre de quien sugiere y lo que anotó: "Juan: discos, 45 kg" / "Juan: placas". */
 function textoSugerencia(s) {
@@ -82,10 +82,14 @@ export function hojaEquipoHTML({ e, equipo, paso, sugerencias, valor, campo }) {
     </div>`;
 }
 
-/** Estado de una fila de Mi equipo: "Placas", "Discos · + 45 kg máquina", "Discos · No sé", "+ 20 kg barra" o "Sin anotar". */
+/**
+ * Estado de una fila de Mi equipo: "Placas", "Discos · + 45 kg máquina", "Discos · No sé", "+ 20 kg barra" o "Sin anotar".
+ * H12.3: una máquina de placas con carga fija dice "Placas" aunque no haya dato.
+ */
 function estadoEquipo(e, equipo) {
-  if (!equipo) return "Sin anotar";
   const t = tipoCarga(e, equipo);
+  if (t === "placas" && !cargaElegible(e)) return "Placas";
+  if (!equipo) return "Sin anotar";
   if (t === "placas") return "Placas";
   const peso = equipo.pesoBaseKg == null ? "No sé" : etiquetaBase(e, equipo);
   return t === "discos" ? `Discos · ${peso}` : peso;
@@ -93,18 +97,20 @@ function estadoEquipo(e, equipo) {
 
 /**
  * Ajustes → Mi equipo: cómo se carga cada máquina (H12.1) y peso de barra y
- * máquina por ejercicio.
+ * máquina por ejercicio. H12.3: en las máquinas con carga fija no se cambia la
+ * carga: las de discos solo cambian el peso; las de placas no tienen botón.
  * @param {Array<{e, equipo}>} items  ejercicios con peso base o máquinas (con dato o de la rutina actual)
  */
 export function miEquipoHTML(items) {
   if (!items.length) return `<p class="small">Cuando anotes un ejercicio con barra, Smith o máquina, aquí podrás cambiar cómo se carga y cuánto pesa sin discos.</p>`;
   return `<ul class="h-lista eq-lista">${items.map(({ e, equipo }) => {
-    const maquina = preguntaCarga(e);
+    const maquina = cargaElegible(e);
+    const sinBoton = preguntaCarga(e) && !maquina && tipoCarga(e, equipo) === "placas";
     return `<li>
       <span class="h-ej"><span class="h-nom"><i class="plate k-${discoDe(equipoEfectivo(e, equipo))}"></i> ${esc(e.nombre)}</span>
         <span class="h-ser">${esc(estadoEquipo(e, equipo))}</span></span>
-      <button class="btn" type="button" data-accion="peso-base" data-ej="${esc(e.id)}"
-        aria-label="${maquina ? `Cambiar cómo se carga ${esc(e.nombre)}` : `Cambiar el peso sin discos de ${esc(e.nombre)}`}">Cambiar</button>
+      ${sinBoton ? "" : `<button class="btn" type="button" data-accion="peso-base" data-ej="${esc(e.id)}"
+        aria-label="${maquina ? `Cambiar cómo se carga ${esc(e.nombre)}` : `Cambiar el peso sin discos de ${esc(e.nombre)}`}">Cambiar</button>`}
     </li>`;
   }).join("")}</ul>`;
 }
