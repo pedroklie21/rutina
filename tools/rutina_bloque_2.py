@@ -33,7 +33,7 @@ DIAS = [
   B("Flexión de tronco", "abdomen", [], 4, 10, 15, "1 min", ["crunch-maquina", "crunch-inverso", "rueda-abdominal"])]),
  dict(corto="Empuje", nombre="Empuje", desc="Pecho alto, hombros, tríceps y muñeca.", tiempo="65–75 min", bloques=[
   B("Press inclinado", "pecho", ["hombro_frontal", "triceps"], 3, 8, 10, "2 min", ["press-inclinado-maquina-discos", "press-inclinado-barra", "press-inclinado-mancuernas"]),
-  B("Press plano", "pecho", ["triceps", "hombro_frontal"], 2, 8, 12, "2 min", ["press-banca-smith", "press-mancuerna-un-brazo", "flexiones-pies-elevados"]),
+  B("Press plano", "pecho", ["triceps", "hombro_frontal"], 2, 8, 12, "2 min", ["press-supino-maquina-discos", "press-banca-smith", "press-mancuerna-un-brazo", "flexiones-pies-elevados"]),
   B("Aperturas", "pecho", ["hombro_frontal"], 2, 12, 15, "1–1,5 min", ["cruces-polea-baja", "aperturas-inclinadas-mancuernas", "aperturas-polea-banco"]),
   B("Elevación lateral", "hombro_lateral", [], 3, 12, 15, "1–1,5 min", ["elevaciones-laterales-maquina", "elevaciones-laterales-mancuernas", "elevacion-lateral-polea"]),
   B("Extensión tras nuca", "triceps", [], 3, 10, 12, "1,5 min", ["press-frances-barra-z", "extension-triceps-tras-nuca-polea", "extension-tras-nuca-mancuerna"]),

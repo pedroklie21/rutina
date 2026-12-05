@@ -218,6 +218,8 @@ EX += [
    "Cada brazo se mueve por separado: empuja parejo con los dos. Ajusta el asiento a la altura del pecho medio."),
  EA(FDB+"Leverage Incline Chest Press","press-inclinado-maquina-discos","Press inclinado en máquina de discos",["Hammer incline press"],"maquina_discos","pecho",["hombro_frontal","triceps"],"empuje_horizontal",C,B,P,5,"sentado",PRI,["hombro"],
    "Trayectoria hacia arriba y adelante. Espalda pegada al respaldo, sin arquear de más."),
+ EA(PROPIO,"press-supino-maquina-discos","Press de pecho acostado en máquina de discos",["Supine press","Hammer supine press","Press supino en máquina","Press acostado en máquina"],"maquina_discos","pecho",["triceps","hombro_frontal"],"empuje_horizontal",C,B,P,5,"acostado",PRI,["hombro"],
+   "Acostado con la espalda apoyada, como un press de banca guiado. Pies firmes, omóplatos juntos y baja hasta sentir el estiramiento del pecho sin despegar los hombros del respaldo."),
  EA(FDB+"Standing Cable Chest Press","press-pecho-polea-de-pie","Press de pecho en polea de pie",["Cable chest press"],"polea","pecho",["triceps","hombro_frontal","abdomen"],"empuje_horizontal",C,B,P,2.5,"de_pie",PRI,["hombro"],
    "Un pie adelante y el abdomen firme. Empuja las manijas al frente y júntalas al final, sin arquear la espalda."),
  EA(FDB+"One Arm Dumbbell Bench Press","press-mancuerna-un-brazo","Press con mancuerna a un brazo en banco",["Press unilateral con mancuerna"],"mancuernas","pecho",["triceps","hombro_frontal","oblicuos"],"empuje_horizontal",C,U,P,2,"acostado",INT,["hombro"],
@@ -542,6 +544,50 @@ def main():
     for n, i in V1.items():          # conserva el nombre de la v1 como alias si cambió
         if by_id[i]["nombre"] != n and n not in by_id[i]["alias"]:
             by_id[i]["alias"].append(n)
+    # Términos de búsqueda en inglés para los botones de Imágenes y Video (H12.1):
+    # con el nombre en español, Google mezcla máquinas distintas (por ejemplo,
+    # "press de pecho en máquina" muestra poleas).
+    BUSQUEDA = {
+        "press-pecho-maquina": "seated chest press machine selectorized",
+        "press-inclinado-maquina": "incline chest press machine selectorized",
+        "fondos-asistidos-paralelas": "assisted dip machine",
+        "aperturas-maquina": "pec deck fly machine",
+        "remo-maquina-apoyo-pecho": "chest supported row machine",
+        "remo-t": "t-bar row",
+        "dominadas-asistidas": "assisted pull up machine",
+        "press-hombro-maquina": "seated shoulder press machine selectorized",
+        "elevaciones-laterales-maquina": "lateral raise machine",
+        "pajaros-maquina": "reverse pec deck machine rear delt",
+        "curl-predicador-maquina": "preacher curl machine",
+        "sentadilla-hack": "hack squat machine",
+        "prensa-piernas": "45 degree leg press machine",
+        "extension-cuadriceps": "leg extension machine",
+        "curl-femoral-sentado": "seated leg curl machine",
+        "curl-femoral-acostado": "lying leg curl machine",
+        "hip-thrust-maquina": "hip thrust machine glute drive",
+        "gemelos-de-pie-maquina": "standing calf raise machine",
+        "gemelos-prensa": "calf press on leg press machine",
+        "gemelos-sentado-maquina": "seated calf raise machine",
+        "press-pecho-maquina-discos": "plate loaded chest press machine",
+        "press-inclinado-maquina-discos": "plate loaded incline chest press machine",
+        "press-supino-maquina-discos": "plate loaded supine press machine",
+        "remo-alto-maquina": "plate loaded high row machine",
+        "remo-maquina-discos": "plate loaded seated row machine",
+        "encogimientos-maquina": "shrug machine",
+        "press-hombros-maquina-discos": "plate loaded shoulder press machine",
+        "fondos-maquina": "seated dip machine triceps",
+        "extension-triceps-maquina": "triceps extension machine",
+        "extension-cuadriceps-una-pierna": "single leg extension machine",
+        "curl-femoral-de-pie": "standing leg curl machine",
+        "patada-gluteo-maquina": "glute kickback machine",
+        "abduccion-maquina": "hip abduction machine",
+        "aduccion-maquina": "hip adduction machine",
+        "crunch-maquina": "ab crunch machine",
+    }
+    assert set(BUSQUEDA) <= ids, set(BUSQUEDA) - ids
+    for e in EX:
+        if e["id"] in BUSQUEDA:
+            e["busqueda"] = BUSQUEDA[e["id"]]
     # Ejercicios con UNA sola mancuerna (se anota su peso, no "kg c/u"). H10.
     UNA_MANCUERNA = {"pullover-mancuerna", "extension-tras-nuca-mancuerna", "sentadilla-goblet",
                      "sentadilla-goblet-talones-elevados", "curl-femoral-mancuerna", "hip-thrust-mancuerna",

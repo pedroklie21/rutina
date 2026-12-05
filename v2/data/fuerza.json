@@ -1085,6 +1085,14 @@
       "confianza": "media",
       "nota": "aproximado"
     },
+    "press-supino-maquina-discos": {
+      "familia": "press-horizontal",
+      "ancla": "press-banca-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
     "puente-gluteo-barra": {
       "familia": "empuje-cadera",
       "ancla": "hip-thrust-barra",
