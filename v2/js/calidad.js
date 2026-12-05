@@ -10,7 +10,7 @@
 // Los dudosos no se usan en Kg, Progreso, Ranking, Puntos, la calibración ni
 // como fuente de la sugerencia desde un ejercicio parecido.
 import { kgEquivalentes, datosDe, e1rmRegistro, fuerzaValida } from "./fuerza.js";
-import { tipoDe } from "./registro.js";
+import { tipoDe, seriesQueCuentan } from "./registro.js";
 
 export const FACTOR_DUDOSO = 1.6;
 export const VENTANA_DUDOSO = 90;     // días alrededor de la fecha del registro
@@ -85,7 +85,7 @@ export function maximoAnotado(registros, ejercicioId, excluirId = null, dudosos 
   let max = null;
   for (const r of registros || []) {
     if (r?.ejercicioId !== ejercicioId || (excluirId && r.id === excluirId) || dudosos?.has(r.id)) continue;
-    for (const s of r.series || []) if (s && s.kg > 0 && (max == null || s.kg > max)) max = s.kg;
+    for (const s of seriesQueCuentan(r.series)) if (s && s.kg > 0 && (max == null || s.kg > max)) max = s.kg;
   }
   return max;
 }

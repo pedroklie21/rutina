@@ -10,8 +10,9 @@ import {
   guardarFechaInicio, leerRutina, cambiarRutina,
   escucharPrivado, guardarPrivado, escucharEquipo, guardarEquipo, leerEquipoDe, escucharNotas, guardarNota,
   escucharMedidas, guardarMedida, borrarMedida, guardarCuerpoCompartido, borrarCuerpoCompartido, escucharCuerpoGrupo, restaurarRegistros,
-  guardarFuerzaCompartida, borrarFuerzaCompartida, escucharFuerzaGrupo, cambiarEjercicioRegistro, confirmarRegistro
+  guardarFuerzaCompartida, borrarFuerzaCompartida, escucharFuerzaGrupo, cambiarEjercicioRegistro, confirmarRegistro, guardarDiscos
 } from "../db.js";
+import { porLado, textoLado, textoLadoCorto, discosValidos, usaDiscos, leerDisco, DISCOS_DEFECTO } from "../discos.js";
 import { mapaCorporal } from "../mapa.js";
 import { aviso, ocultar } from "../aviso.js";
 import {
@@ -54,7 +55,8 @@ import { confirmar, mensaje, cerrarConfirmar } from "../confirmar.js";
 import { musculosHTML } from "./musculos-ui.js";
 import { clavesHTML } from "./claves-ui.js";
 import {
-  tipoDe, camposDe, leerNumero, limpiarSeries, seriesValidas, serieCompleta, idRegistro, vezPasada, fechaCorta, textoSeries, fkg
+  tipoDe, camposDe, leerNumero, limpiarSeries, seriesValidas, serieCompleta, idRegistro, vezPasada, fechaCorta, textoSeries, fkg,
+  seriesQueCuentan, hayValores, tipoSerie, filasRegistro, resumenTarjeta, dropPermitido, avisoDrop, MAX_CAIDAS, propuestaCaida
 } from "../registro.js";
 import { registroHTML, sesionHTML, estadoSync } from "./registro-ui.js";
 import { crearMigracion } from "./migracion-ui.js";
@@ -81,6 +83,10 @@ const CLAVE_CARGA_AVISADA = "gymbrosio-carga-avisada"; // H12.3: {uid: [ejercici
 const CLAVE_PANTALLA = "gymbrosio-pantalla";  // H8: mantener la pantalla encendida (no por defecto)
 const CLAVE_AHORA_NO = "gymbrosio-rutina-ahora-no"; // H8.1: {rutinaId, hasta}: "Ahora no" oculta la rutina nueva 3 días
 const CLAVE_MANCUERNAS = "gymbrosio-aviso-mancuernas"; // H9: true = ya se aclaró "Anota el peso de una mancuerna"
+const CLAVE_PASAR = "gymbrosio-pasar-solo"; // H13: pasar solo al siguiente ejercicio (sí por defecto)
+const MAX_CALENT = 5;      // H13: calentamientos por bloque
+const MAX_SERIES = 20;     // H13: series por registro (lo exige firestore.rules)
+const ESPERA_CIERRE = 300; // H13: ms antes de cerrar una tarjeta completa (sin Enter)
 const HIST_PASO = 20; // H9: sesiones del historial que se muestran de a poco
 const MS_DESHACER = 8000; // H9: "Deshacer" de los borrados
 
@@ -209,6 +215,18 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   let barraAbierta = false;   // barra "Semana N · fase" desplegada
   const calentAbierto = new Set(); // días con el calentamiento desplegado
   let autoDescanso = almacen.leer(CLAVE_AUTO, true) !== false;
+
+  // Registro más rápido (H13).
+  let pasarSolo = almacen.leer(CLAVE_PASAR, true) !== false; // F-39: pasar solo al siguiente ejercicio
+  const cerradas = new Set();      // ids de registro (fecha + bloque) con la tarjeta cerrada por estar completa
+  const abiertasAMano = new Set(); // ids reabiertos a mano: no se cierran solos hasta cambiar una serie
+  const vacios = new Map();        // id → registro con tipos marcados pero sin ningún valor (no se guarda en Firestore)
+  let menuSerie = null;            // {bloqueId, j}: menú del tipo de serie abierto (F-40)
+  let discos = null;               // usuarios/{uid}.discosDisponibles (null = los de por defecto) (F-41)
+  let ultimoDescanso = { clave: null, ms: 0 }; // para no reiniciar el descanso por el mismo cambio
+  let cierrePendiente = null;
+  let borradorDisco = "";          // lo tecleado en "Agregar disco" sin guardar      // {id, timer}: tarjeta que se cerrará en un momento
+  let toqueEn = { bloqueId: null, ms: 0 }; // último toque dentro de una tarjeta
 
   // Rutinas por persona (H8.1). La actual es contenido.rutina; aquí se guardan
   // también la recomendada, las del historial, las de los registros propios y
@@ -372,7 +390,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   const idDe = (b) => idRegistro(usuario.uid, fecha(), b.id);
 
   /** Registro de esta sesión para el bloque: lo tecleado sin guardar o lo guardado. */
-  const registroDe = (b) => borradores.get(idDe(b))?.datos || registros.get(idDe(b)) || null;
+  const registroDe = (b) => borradores.get(idDe(b))?.datos || registros.get(idDe(b)) || vacios.get(idDe(b)) || null;
 
   /**
    * H11.1: "¿Seguro? Tu máximo aquí es 35 kg c/u." si algún peso tecleado es más
@@ -381,7 +399,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
    */
   function seguroDe(b, e, series) {
     if (!e || tipoDe(e) !== "peso") return "";
-    const kg = Math.max(0, ...(series || []).map((s) => (s?.kg > 0 ? s.kg : 0)));
+    const kg = Math.max(0, ...seriesQueCuentan(series).map((s) => (s?.kg > 0 ? s.kg : 0)));
     if (!(kg > 0)) return "";
     const max = maximoAnotado(registros.values(), e.id, idDe(b), dudosos());
     return avisoSeguro(kg, max) ? `¿Seguro? Tu máximo aquí es ${fkg(max)} ${unidadKg(e)}.` : "";
@@ -800,8 +818,55 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         aria-label="${t ? `Nota: ${esc(t)}. Editar` : `Agregar una nota a ${esc(e.nombre)}`}">${t ? esc(t) : "+ Nota"}</button>`;
   }
 
+  // ---------- Registro más rápido (H13) ----------
+  /** Discos de la persona (F-41): los guardados o los de por defecto. */
+  const discosLista = () => discosValidos(discos);
+  /** Formatos de "por lado" si el ejercicio se carga con discos; si no, null. */
+  function discosDe(e) {
+    if (!e || !usaDiscos(e, equipoDe(e.id))) return null;
+    return {
+      corto: (kg) => textoLadoCorto(porLado(kg, discosLista())),
+      largo: (kg) => textoLado(porLado(kg, discosLista()))
+    };
+  }
+  /** ¿Se ofrece "Drop set" en la última casilla del bloque? (nunca en adaptación ni descarga) */
+  function dropOkDe(e, fase = faseSesion().fase) {
+    if (!e) return false;
+    return dropPermitido({ equipo: equipoVisto(e), tipo: tipoDe(e), ultima: true, sinFallo: !!fase && sinFallo().has(fase.id) });
+  }
+  /**
+   * ¿La tarjeta está lista para pasar a la siguiente? Todas sus series que
+   * cuentan (n/n) y, si tiene un drop set, al menos una caída con reps.
+   */
+  function tarjetaLista(b) {
+    const r = registroDe(b);
+    const e = r ? contenido.ejercicios.get(r.ejercicioId) : null;
+    if (!e) return false;
+    const tipo = tipoDe(e);
+    if (seriesValidas(r.series, tipo).length < objetivoDe(b)) return false;
+    const d = (r.series || []).find((x) => tipoSerie(x) === "drop");
+    return !d || (Array.isArray(d.caidas) && d.caidas.some((c) => c?.reps > 0));
+  }
+  /** Tarjeta cerrada (F-39): una línea con lo hecho; tocarla la vuelve a abrir. */
+  function tarjetaCerradaHTML(b, i, e, r) {
+    const res = resumenTarjeta(r.series, tipoDe(e));
+    return `<article class="slot cerrada" data-bloque="${esc(b.id)}">
+        <button class="slot-hecho" type="button" data-accion="reabrir" data-bloque-id="${esc(b.id)}" aria-expanded="false"
+          aria-label="${esc(`${i + 1} · ${b.nombre}: ${e.nombre}. ${res}. Abrir para corregir`)}">
+          <span class="num">${i + 1} · ${esc(b.nombre)}</span>
+          <span class="hecho-nombre">${esc(e.nombre)}</span>
+          <span class="hecho">${esc(res)}</span>
+        </button>
+      </article>`;
+  }
+
   function tarjetaHTML(b, i) {
     const { hab, e, rec, ultimo, favs, resto } = seccionesDe(b);
+    if (e && cerradas.has(idDe(b))) {
+      const r = registroDe(b);
+      if (r && seriesValidas(r.series, tipoDe(e)).length) return tarjetaCerradaHTML(b, i, e, r);
+      cerradas.delete(idDe(b));
+    }
     const tipo = e ? tipoDe(e) : null;
     const previo = e ? previoDe(e, tipo) : null;
     const { fase } = faseSesion();
@@ -876,9 +941,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       const bAntes = previo ? bloques.get(previo.bloqueId)?.b : null;
       const desc = esDescarga(fase);
       const objetivo = objetivoDe(b, fase);
+      const series = r?.series || [];
+      const calent = series.filter((x) => tipoSerie(x) === "calentamiento").length;
       registro = registroHTML({
         b, e, tipo,
-        series: r?.series || [],
+        series,
         previo,
         rangoAntes: bAntes ? { lo: bAntes.repsMin, hi: bAntes.repsMax } : null,
         objetivo, rpe: rpeDe(fase), descarga: desc,
@@ -897,7 +964,13 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         // desplegada: lo oculta el CSS, porque abrir la tarjeta no la repinta) y aviso si
         // antes se marcó la carga contraria de una máquina con carga fija.
         pareja: cambiable ? parejaDe(e, contenido.ejercicios) : null,
-        avisoCarga: avisoCargaDe(e, cambiable)
+        avisoCarga: avisoCargaDe(e, cambiable),
+        // H13: discos por lado, menú del tipo de serie, drop set y "+ calentamiento".
+        discos: discosDe(e),
+        menu: menuSerie?.bloqueId === b.id ? menuSerie.j : null,
+        dropOk: dropOkDe(e, fase),
+        avisoDrop: avisoDrop(equipoVisto(e)),
+        masCalentamiento: tipo !== "tiempo" && calent < MAX_CALENT && series.length < MAX_SERIES
       });
     }
 
@@ -1194,8 +1267,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
           privado, campos: borradorPerfil, hoy, pesoSemana: resumenCuerpo(medidas, hoy).esta?.prom ?? null,
           ultimo: ultimoPeso(medidas), inicial: pesoInicial(medidas)
         }),
-        "aj-equipo": miEquipoSeccionHTML({ items: itemsEquipo(), equipoNo }),
-        "aj-descanso": ajustesDescansoHTML({ auto: autoDescanso, pantalla, hayWakeLock: descanso.hayWakeLock() }),
+        "aj-equipo": miEquipoSeccionHTML({
+          items: itemsEquipo(), equipoNo,
+          discos: { lista: discosLista(), defecto: DISCOS_DEFECTO, borrador: borradorDisco }
+        }),
+        "aj-descanso": ajustesDescansoHTML({ auto: autoDescanso, pantalla, hayWakeLock: descanso.hayWakeLock(), pasar: pasarSolo }),
         "aj-grupo": grupoAjustes(),
         "aj-app": appSeccionHTML(estadoInstalacion()),
         "aj-cuenta": cuentaAjustesHTML({
@@ -1601,7 +1677,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
 
   // ---------- Registro: guardar ----------
   /** Copia editable de un registro (las series se copian una por una). */
-  const copiar = (r) => ({ ...r, series: (r.series || []).map((x) => ({ ...x })) });
+  const copiar = (r) => ({ ...r, series: (r.series || []).map((x) => (Array.isArray(x?.caidas) ? { ...x, caidas: x.caidas.map((c) => ({ ...c })) } : { ...x })) });
 
   /** Datos de un registro nuevo para el bloque en esta sesión. */
   function registroNuevo(b) {
@@ -1618,10 +1694,13 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const e = contenido.ejercicios.get(datos.ejercicioId);
     const series = limpiarSeries(datos.series, tipoDe(e));
     const { _ms, id: _id, actualizado, origen, ...limpio } = datos;
-    if (!series.length) {
+    // H13: sin ningún valor no se guarda (un tipo marcado sin números queda solo en el teléfono).
+    if (!hayValores(series)) {
       if (registros.has(id)) { borrarRegistro(id); registros.delete(id); firmas.delete(id); locales.set(id, null); }
+      if (series.some((x) => x.tipo)) vacios.set(id, { ...datos, series }); else vacios.delete(id);
       return;
     }
+    vacios.delete(id);
     // Siempre con el grupo actual (H5.1), también al editar un registro viejo.
     // H8: y con la fase del programa de esa fecha (id o null).
     const final = { ...limpio, grupoId: grupoEfectivo(), fase: faseEn(datos.fecha).fase?.id ?? null, series };
@@ -1658,16 +1737,26 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (!b) return;
     const id = idDe(b);
     const previo = borradores.get(id);
-    const datos = previo?.datos || copiar(registros.get(id) || registroNuevo(b));
+    const datos = previo?.datos || copiar(registros.get(id) || vacios.get(id) || registroNuevo(b));
     const j = +input.dataset.j;
     while (datos.series.length <= j) datos.series.push({});
-    datos.series[j] = { ...datos.series[j], [input.dataset.campo]: leerNumero(input.value, input.dataset.campo) };
+    const valor = leerNumero(input.value, input.dataset.campo);
+    if (input.dataset.caida != null) {
+      // H13: caída de un drop set (va dentro de su serie).
+      const i = +input.dataset.caida;
+      const caidas = Array.isArray(datos.series[j].caidas) ? datos.series[j].caidas.map((c) => ({ ...c })) : [];
+      while (caidas.length <= i) caidas.push({ kg: null, reps: null });
+      caidas[i] = { ...caidas[i], [input.dataset.campo]: valor };
+      datos.series[j] = { ...datos.series[j], caidas };
+    } else datos.series[j] = { ...datos.series[j], [input.dataset.campo]: valor };
+    abiertasAMano.delete(id); // H13: una tarjeta reabierta vuelve a cerrarse sola tras un cambio
     clearTimeout(previo?.timer);
     borradores.set(id, { datos, timer: setTimeout(() => guardarYa(id), ESPERA_GUARDADO) });
 
     // Actualiza solo la casilla y el contador (sin repintar la tarjeta).
     const tipo = tipoDe(contenido.ejercicios.get(datos.ejercicioId));
     input.closest(".set")?.classList.toggle("done", serieCompleta(datos.series[j], tipo));
+    if (input.dataset.campo === "kg") pintarLado(b, input);
     const cnt = vista.querySelector(`[data-cnt="${CSS.escape(b.id)}"]`);
     if (cnt) {
       const n = seriesValidas(datos.series, tipo).length, total = objetivoDe(b);
@@ -2006,6 +2095,36 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     equipoNo = new Set(equipoNo);
     disponible ? equipoNo.delete(eq) : equipoNo.add(eq);
     marcarEquipo(usuario.uid, eq, !disponible);
+  }
+
+  // ---------- Discos de mi gimnasio (H13, F-41) ----------
+  /** Guarda la lista completa (sin esperar: funciona sin señal) y repinta. */
+  function fijarDiscos(lista, enfocar) {
+    discos = discosValidos(lista);
+    guardarDiscos(usuario.uid, discos);
+    repintarPanel();
+    if (enfocar) vista.querySelector(enfocar)?.focus({ preventScroll: true });
+  }
+  /** Quita o vuelve a poner una medida (nunca la última). */
+  function alternarDisco(kg) {
+    if (!Number.isFinite(kg)) return;
+    const lista = discosLista();
+    const nueva = lista.includes(kg) ? lista.filter((x) => x !== kg) : [...lista, kg];
+    if (!nueva.length) return aviso("Deja al menos un disco.");
+    fijarDiscos(nueva, `[data-accion="disco"][data-kg="${kg}"]`);
+  }
+  /** Agrega una medida escrita (0,25 a 50 kg). */
+  function agregarDisco() {
+    const kg = leerDisco(borradorDisco);
+    if (kg == null) {
+      vista.querySelector("#disco-nuevo")?.focus();
+      return aviso("Escribe un disco de 0,25 a 50 kg (en pasos de 0,25).");
+    }
+    borradorDisco = "";
+    const lista = discosLista();
+    if (lista.includes(kg)) { repintarPanel(); return aviso(`Ya está el disco de ${fkg(kg)} kg.`); }
+    fijarDiscos([...lista, kg], "#disco-nuevo");
+    aviso(`Agregado: disco de ${fkg(kg)} kg.`);
   }
 
   // ---------- Grupo (H5.1) ----------
@@ -2509,13 +2628,242 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
    * o segundos en `tiempo`) con un valor nuevo. Solo en la sesión de hoy.
    */
   function descansoAuto(input, b) {
+    if (input.dataset.caida != null) return; // H13: las caídas del drop set van sin descanso
+    const r = registroDe(b);
+    const campos = camposDe(tipoDe(contenido.ejercicios.get(r?.ejercicioId)));
+    if (input.dataset.campo !== campos[campos.length - 1]) return;
+    descansoSerie(b, +input.dataset.j);
+  }
+
+  /**
+   * Inicia el descanso si la serie j quedó completa (solo hoy y con el ajuste).
+   * H13: no en un calentamiento, y no se reinicia por el mismo cambio (el Enter
+   * que pasa de tarjeta y el "change" que llega después).
+   */
+  function descansoSerie(b, j) {
     if (!autoDescanso || fecha() !== hoyStr()) return;
     const r = registroDe(b);
     const tipo = tipoDe(contenido.ejercicios.get(r?.ejercicioId));
-    const campos = camposDe(tipo);
-    if (input.dataset.campo !== campos[campos.length - 1]) return;
-    if (!serieCompleta(r?.series?.[+input.dataset.j], tipo)) return;
+    const s = r?.series?.[j];
+    if (!serieCompleta(s, tipo) || tipoSerie(s) === "calentamiento") return;
+    const clave = `${idDe(b)}|${j}|${JSON.stringify(s)}`;
+    if (ultimoDescanso.clave === clave && Date.now() - ultimoDescanso.ms < 3000) return;
+    ultimoDescanso = { clave, ms: Date.now() };
     iniciarDescanso(b);
+  }
+
+  // ---------- Registro más rápido: acciones (H13) ----------
+  /**
+   * Cambia el registro del bloque de una vez (tipo, ✓, calentamiento, caída):
+   * guarda lo pendiente, aplica `cambiar(datos)` (false = nada) y escribe.
+   */
+  function editarRegistro(b, cambiar) {
+    const id = idDe(b);
+    guardarYa(id);
+    const datos = copiar(registros.get(id) || vacios.get(id) || registroNuevo(b));
+    if (cambiar(datos) === false) return false;
+    abiertasAMano.delete(id);
+    escribir(id, datos);
+    pintarSync();
+    return true;
+  }
+
+  const enTarjeta = (bloqueId, selector) => vista.querySelector(`[data-bloque="${CSS.escape(bloqueId)}"] ${selector}`);
+  /** ¿El teclado está abierto en una casilla del registro? */
+  const tecladoAbierto = () => {
+    const a = document.activeElement;
+    return !!a && a.tagName === "INPUT" && !!a.dataset?.campo && vista.contains(a);
+  };
+
+  /** Línea "Por lado" (F-41) para la casilla de kg que se está escribiendo (sin repintar). */
+  function pintarLado(b, input) {
+    const el = vista.querySelector(`[data-lado="${CSS.escape(b.id)}"]`);
+    if (!el) return;
+    const kg = leerNumero(input.value, "kg");
+    if (kg == null) { el.hidden = true; el.textContent = ""; return; }
+    const r = registroDe(b), j = +input.dataset.j;
+    const f = filasRegistro(r?.series || [], objetivoDe(b)).find((x) => x.j === j);
+    const quien = input.dataset.caida != null ? `Caída ${+input.dataset.caida + 1}` : f?.k != null ? `S${f.k + 1}` : "Calentamiento";
+    el.textContent = `${quien} · por lado: ${textoLado(porLado(kg, discosLista()))}`;
+    el.hidden = false;
+  }
+
+  /** Abre o cierra el menú del tipo de una serie (F-40). */
+  function abrirMenuSerie(bloqueId, j) {
+    menuSerie = menuSerie?.bloqueId === bloqueId && menuSerie.j === j ? null : { bloqueId, j };
+    repintarPanel();
+    if (menuSerie) enTarjeta(bloqueId, '.menu-serie [aria-checked="true"]')?.focus({ preventScroll: true });
+    else enTarjeta(bloqueId, `button.sn[data-j="${j}"]`)?.focus({ preventScroll: true });
+  }
+
+  /** Cierra el menú sin repintar (un toque fuera de él). */
+  function cerrarMenuSerie(enfocar = false) {
+    if (!menuSerie) return;
+    const { bloqueId, j } = menuSerie;
+    menuSerie = null;
+    enTarjeta(bloqueId, ".menu-serie")?.remove();
+    const et = enTarjeta(bloqueId, `button.sn[data-j="${j}"]`);
+    et?.setAttribute("aria-expanded", "false");
+    if (enfocar) et?.focus({ preventScroll: true });
+  }
+
+  /** Cambia el tipo de la serie j: normal, calentamiento, al fallo o drop set. */
+  function fijarTipoSerie(bloqueId, j, tipo) {
+    const b = bloques.get(bloqueId)?.b;
+    if (!b) return;
+    menuSerie = null;
+    editarRegistro(b, (d) => {
+      while (d.series.length <= j) d.series.push({});
+      const s = { ...d.series[j] };
+      if (tipo === "normal") delete s.tipo; else s.tipo = tipo;
+      if (tipo !== "drop") delete s.caidas;
+      d.series[j] = s;
+    });
+    repintarPanel();
+    enTarjeta(bloqueId, `button.sn[data-j="${j}"]`)?.focus({ preventScroll: true });
+    revisarCierre(b, { inmediato: true });
+  }
+
+  /** ✓ repetir la vez pasada (F-39): copia los valores en la serie j vacía. */
+  function repetirSerie(bloqueId, j, valores) {
+    const b = bloques.get(bloqueId)?.b;
+    if (!b || !valores || typeof valores !== "object") return;
+    const conTeclado = tecladoAbierto();
+    const ok = editarRegistro(b, (d) => {
+      while (d.series.length <= j) d.series.push({});
+      d.series[j] = { ...d.series[j], ...valores };
+    });
+    if (!ok) return;
+    descansoSerie(b, j);
+    repintarPanel();
+    if (revisarCierre(b, { inmediato: true, teclado: conTeclado })) return;
+    if (conTeclado) primeraVacia(b)?.focus({ preventScroll: true });
+  }
+
+  /** "+ calentamiento": una serie que no cuenta, antes de las normales. */
+  function masCalentamiento(bloqueId) {
+    const b = bloques.get(bloqueId)?.b;
+    if (!b) return;
+    let pos = -1;
+    editarRegistro(b, (d) => {
+      const n = d.series.filter((x) => tipoSerie(x) === "calentamiento").length;
+      if (n >= MAX_CALENT || d.series.length >= MAX_SERIES) return false;
+      const i = d.series.findIndex((x) => tipoSerie(x) !== "calentamiento");
+      pos = i < 0 ? d.series.length : i;
+      d.series.splice(pos, 0, { kg: null, reps: null, tipo: "calentamiento" });
+    });
+    repintarPanel();
+    if (pos >= 0) enTarjeta(bloqueId, `input[data-j="${pos}"]:not([data-caida])`)?.focus({ preventScroll: true });
+  }
+
+  /** "+ caída" del drop set, con el peso propuesto ya escrito; el foco va a sus reps. */
+  function masCaida(bloqueId, j, kg) {
+    const b = bloques.get(bloqueId)?.b;
+    if (!b) return;
+    let i = -1;
+    editarRegistro(b, (d) => {
+      const s = { ...d.series[j] };
+      if (tipoSerie(s) !== "drop") return false;
+      const cs = Array.isArray(s.caidas) ? s.caidas.map((c) => ({ ...c })) : [];
+      if (cs.length >= MAX_CAIDAS) return false;
+      cs.push({ kg: Number.isFinite(kg) ? kg : null, reps: null });
+      i = cs.length - 1;
+      s.caidas = cs;
+      d.series[j] = s;
+    });
+    repintarPanel();
+    if (i >= 0) enTarjeta(bloqueId, `input[data-j="${j}"][data-caida="${i}"][data-campo="reps"]`)?.focus({ preventScroll: true });
+  }
+
+  /** Vuelve a abrir una tarjeta cerrada para corregir: no se cierra sola hasta que se cambie una serie. */
+  function reabrir(bloqueId) {
+    const b = bloques.get(bloqueId)?.b;
+    if (!b) return;
+    const id = idDe(b);
+    cerradas.delete(id);
+    abiertasAMano.add(id);
+    repintarPanel();
+    (enTarjeta(bloqueId, "button.slot-abrir") || enTarjeta(bloqueId, "button.sn"))?.focus({ preventScroll: true });
+  }
+
+  /** Primera casilla vacía de la tarjeta (sin las caídas); si no hay, la primera. */
+  function primeraVacia(b) {
+    const inputs = [...vista.querySelectorAll(`input[data-reg="${CSS.escape(b.id)}"]:not([data-caida])`)];
+    return inputs.find((x) => !x.value.trim()) || inputs[0] || null;
+  }
+
+  /** Siguiente tarjeta del día que no está lista (después de b; si no, desde el principio). */
+  function siguienteNoLista(b) {
+    const dia = contenido.rutina.dias.find((d) => d.id === bloques.get(b.id)?.diaId);
+    const lista = dia?.bloques || [];
+    const i = lista.findIndex((x) => x.id === b.id);
+    const orden = [...lista.slice(i + 1), ...lista.slice(0, Math.max(0, i))];
+    return orden.find((x) => usadoDe(x) && !cerradas.has(idDe(x)) && !tarjetaLista(x)) || null;
+  }
+
+  /**
+   * Cierra la tarjeta completa y pasa a la siguiente no completada (F-39): se
+   * desplaza suavemente hasta ella y, si el teclado estaba abierto (`foco`), pone
+   * el foco en su primera casilla vacía en el mismo toque (el teclado sigue abierto).
+   * El temporizador de descanso no se toca.
+   */
+  function avanzar(b, { foco = false } = {}) {
+    const id = idDe(b);
+    cerradas.add(id);
+    abiertasAMano.delete(id);
+    if (menuSerie?.bloqueId === b.id) menuSerie = null;
+    const sig = siguienteNoLista(b);
+    repintarPanel();
+    const suave = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    if (sig) {
+      if (foco) primeraVacia(sig)?.focus({ preventScroll: true });
+      enTarjeta(sig.id, "").scrollIntoView?.({ behavior: suave, block: "start" });
+    } else {
+      if (foco && vista.contains(document.activeElement)) document.activeElement.blur();
+      vista.querySelector('[data-accion="terminar-sesion"]')?.scrollIntoView({ behavior: suave, block: "center" });
+    }
+  }
+
+  /** Cierra la tarjeta sin mover el foco ni la vista (el foco ya está en otra tarjeta). */
+  function cerrarSinMover(b) {
+    const a = document.activeElement;
+    const antes = a?.getBoundingClientRect().top ?? null;
+    cerradas.add(idDe(b));
+    abiertasAMano.delete(idDe(b));
+    repintarPanel();
+    const ahora = document.activeElement;
+    if (antes != null && ahora && ahora !== document.body) window.scrollBy(0, ahora.getBoundingClientRect().top - antes);
+  }
+
+  /**
+   * ¿Hay que cerrar la tarjeta? (ajuste encendido, completa, no reabierta a mano).
+   * `inmediato` (✓ y cambio de tipo): ya. Si no (al salir de una casilla), un
+   * momento después y solo si el foco y el último toque ya no están en la tarjeta.
+   * Devuelve true si la tarjeta se cierra (o se cerrará).
+   */
+  function revisarCierre(b, { inmediato = false, teclado = false } = {}) {
+    if (!pasarSolo || !b) return false;
+    const id = idDe(b);
+    if (abiertasAMano.has(id) || cerradas.has(id) || !tarjetaLista(b)) return false;
+    if (inmediato) { avanzar(b, { foco: teclado }); return true; }
+    clearTimeout(cierrePendiente?.timer);
+    cierrePendiente = {
+      id,
+      timer: setTimeout(() => {
+        cierrePendiente = null;
+        if (!activo || enAjustes || idDe(b) !== id || abiertasAMano.has(id) || cerradas.has(id) || !tarjetaLista(b)) return;
+        if (document.querySelector("dialog[open]")) return; // p. ej. la pregunta del peso de la barra
+        const art = enTarjeta(b.id, "");
+        if (!art) return;
+        const a = document.activeElement;
+        if (a && art.contains(a)) return; // sigue en la tarjeta
+        // Tocó algo de la tarjeta hace muy poco: se vuelve a revisar cuando pase ese momento.
+        if (toqueEn.bloqueId === b.id && Date.now() - toqueEn.ms < 700) { revisarCierre(b); return; }
+        if (a && a.tagName === "INPUT" && a.dataset?.campo && vista.contains(a)) cerrarSinMover(b);
+        else avanzar(b);
+      }, ESPERA_CIERRE)
+    };
+    return true;
   }
 
   /** Pantalla encendida: si el ajuste está activo y se está en un día de la rutina. */
@@ -3184,6 +3532,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   function alClic(ev) {
     const raiz = ev.currentTarget;
     const t = ev.target.closest("[data-pestana],[data-pv],[data-av],[data-akg],[data-abase],[data-aprog],[data-anivel],[data-aregion],[data-achip],[data-eje],[data-detalle],[data-abrir],[data-usar],[data-solohoy],[data-volver],[data-vermas],[data-ficha],[data-siempre],[data-fav],[data-filtro],[data-cerrar],[data-consejo],[data-accion]");
+    // H13: un toque fuera del menú del tipo de serie lo cierra.
+    if (menuSerie && raiz === vista && !(t && raiz.contains(t) && (t.dataset.accion === "tipo-serie" || t.dataset.accion === "tipo-elegir"))) cerrarMenuSerie();
     if (!t || !raiz.contains(t)) return;
     const d = t.dataset;
     const enFicha = raiz === dialogo;
@@ -3247,6 +3597,15 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (d.accion === "cambiar-inicio") irAInicio();
     else if (d.accion === "reiniciar-programa") reiniciarPrograma();
     else if (d.accion === "mas-serie") masSerie(d.bloqueId);
+    // H13: registro más rápido
+    else if (d.accion === "tipo-serie") abrirMenuSerie(d.bloqueId, +d.j);
+    else if (d.accion === "tipo-elegir") fijarTipoSerie(d.bloqueId, +d.j, d.tipo);
+    else if (d.accion === "repetir") { let v = null; try { v = JSON.parse(d.v); } catch { /* sin valores */ } repetirSerie(d.bloqueId, +d.j, v); }
+    else if (d.accion === "mas-calentamiento") masCalentamiento(d.bloqueId);
+    else if (d.accion === "mas-caida") masCaida(d.bloqueId, +d.j, d.kg === "" || d.kg == null ? null : Number(d.kg));
+    else if (d.accion === "reabrir") reabrir(d.bloqueId);
+    else if (d.accion === "disco") alternarDisco(Number(d.kg));
+    else if (d.accion === "disco-agregar") agregarDisco();
     else if (d.accion === "iniciar-descanso") { const b = bloques.get(d.bloqueId)?.b; if (b) iniciarDescanso(b); }
     else if (d.accion === "abrir-ajustes") abrirAjustes();
     else if (d.accion === "cerrar-ajustes") cerrarAjustes();
@@ -3350,6 +3709,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (ev.target.id === "nombre-visible") borradorNombre = ev.target.value;
     else if (ev.target.id === "grupo-nuevo") borradorGrupoNuevo = ev.target.value;
     else if (ev.target.id === "grupo-nombre") borradorGrupoNombre = ev.target.value;
+    else if (ev.target.id === "disco-nuevo") borradorDisco = ev.target.value;
     else if (ev.target.id?.startsWith("mig-")) mig.entrada(ev.target);
   }, senal);
 
@@ -3361,6 +3721,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (t.id === "mig-archivo" || t.name === "mig-nombre") mig.cambio(t);
     else if (t.id === "fecha-inicio") { if (t.value) fijarInicio(t.value); }
     else if (t.id === "aj-auto") { autoDescanso = t.checked; almacen.guardar(CLAVE_AUTO, autoDescanso); }
+    else if (t.id === "aj-pasar") { pasarSolo = t.checked; almacen.guardar(CLAVE_PASAR, pasarSolo); if (!pasarSolo) { cerradas.clear(); abiertasAMano.clear(); } }
     else if (t.id === "aj-pantalla") { pantalla = t.checked; almacen.guardar(CLAVE_PANTALLA, pantalla); actualizarPantalla(); }
     else if (t.id === "cu-fecha") borradorMedida.fecha = t.value || null;
     else if (t.id === "pf-sexo") borradorPerfil.sexo = t.value;
@@ -3369,8 +3730,35 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (t.id === "ar-comp") { estadoArana.comparar = t.checked; guardarEstadoArana(); repintarPanel(); }
     else if (t.dataset?.campo) {
       const b = bloques.get(t.dataset.reg)?.b;
-      if (b) { guardarYa(idDe(b)); descansoAuto(t, b); preguntarBase(t, b); }
+      if (b) { guardarYa(idDe(b)); descansoAuto(t, b); preguntarBase(t, b); revisarCierre(b); }
     }
+  }, senal);
+
+  // H13: al salir de una tarjeta completa (p. ej. después de las caídas), se cierra.
+  vista.addEventListener("focusout", (ev) => {
+    // Una casilla o un botón del registro ("+ caída", menú del tipo…) pierde el foco hacia fuera de la tarjeta.
+    const t = ev.target;
+    const art = t?.closest?.("[data-bloque]");
+    if (!art || !(t.dataset?.campo || t.closest(".log"))) return;
+    if (ev.relatedTarget && art.contains(ev.relatedTarget)) return;
+    const b = bloques.get(art.dataset.bloque)?.b;
+    if (b && !cierrePendiente) revisarCierre(b);
+  }, senal);
+  // H13: "Por lado" de la casilla de kg que recibe el foco.
+  vista.addEventListener("focusin", (ev) => {
+    const t = ev.target;
+    if (t?.dataset?.campo !== "kg" || !t.dataset.reg) return;
+    const b = bloques.get(t.dataset.reg)?.b;
+    if (b && t.value.trim()) pintarLado(b, t);
+  }, senal);
+  // H13: último toque dentro de una tarjeta (para no cerrarla bajo el dedo) y
+  // el ✓ no le quita el foco a la casilla abierta (el teclado sigue igual).
+  vista.addEventListener("pointerdown", (ev) => {
+    const art = ev.target.closest?.("[data-bloque]");
+    toqueEn = { bloqueId: art?.dataset.bloque || null, ms: Date.now() };
+  }, senal);
+  vista.addEventListener("mousedown", (ev) => {
+    if (ev.target.closest?.('[data-accion="repetir"]')) ev.preventDefault();
   }, senal);
 
   // Nota (H9): se guarda al salir del campo.
@@ -3413,9 +3801,39 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       ev.preventDefault();
       return ev.target.id === "grupo-nuevo" ? crearMiGrupo() : guardarNombreGrupo();
     }
+    if (ev.key === "Enter" && ev.target.id === "disco-nuevo") {
+      ev.preventDefault();
+      return agregarDisco();
+    }
+    // H13: Escape cierra el menú del tipo de serie.
+    if (ev.key === "Escape" && menuSerie) {
+      ev.preventDefault();
+      return cerrarMenuSerie(true);
+    }
     // Enter en una casilla: pasa a la siguiente.
+    // H13 (F-39): en el último campo de una serie, si la tarjeta quedó completa,
+    // se cierra y el foco pasa a la siguiente tarjeta no completada.
     if (ev.key === "Enter" && ev.target.dataset?.campo) {
       ev.preventDefault();
+      const t = ev.target, b = bloques.get(t.dataset.reg)?.b;
+      if (b && pasarSolo) {
+        const campos = t.dataset.caida != null ? ["kg", "reps"] : camposDe(tipoDe(contenido.ejercicios.get(registroDe(b)?.ejercicioId)));
+        if (t.dataset.campo === campos[campos.length - 1]) {
+          const id = idDe(b);
+          guardarYa(id);
+          descansoAuto(t, b);
+          // Tarjeta completa (con un drop set: con al menos una caída hecha): pasa a la siguiente.
+          if (!abiertasAMano.has(id) && !cerradas.has(id) && tarjetaLista(b)) { clearTimeout(cierrePendiente?.timer); cierrePendiente = null; avanzar(b, { foco: true }); return; }
+          // Drop set sin terminar: el foco va a "+ caída" (para otra caída se toca ese botón).
+          const caidas = registroDe(b)?.series?.[+t.dataset.j]?.caidas;
+          const esDrop = tipoSerie(registroDe(b)?.series?.[+t.dataset.j]) === "drop";
+          const masCaidas = esDrop && (!Array.isArray(caidas) || caidas.length < MAX_CAIDAS);
+          // (si la serie D acaba de recibir su peso, el botón todavía no está pintado)
+          if (masCaidas && !enTarjeta(b.id, '[data-accion="mas-caida"]')) repintarPanel();
+          const boton = masCaidas ? enTarjeta(b.id, '[data-accion="mas-caida"]') : null;
+          if (boton) { boton.focus(); return; }
+        }
+      }
       const todas = [...vista.querySelectorAll("input[data-campo]")];
       const sig = todas[todas.indexOf(ev.target) + 1];
       sig ? sig.focus() : ev.target.blur();
@@ -3576,7 +3994,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
           pararPerfil = escucharPerfil(usuario.uid, (pf) => {
             const igual = mismo(pf.favoritos, favoritos) && mismo(pf.equipoNoDisponible, equipoNo) &&
               pf.nombreVisible === nombreVisible && pf.grupoId === grupoId && pf.migracionV1 === migracionV1 &&
-              pf.fechaInicio === fechaInicio && JSON.stringify(pf.historialRutinas) === JSON.stringify(historial);
+              pf.fechaInicio === fechaInicio && JSON.stringify(pf.historialRutinas) === JSON.stringify(historial) &&
+              JSON.stringify(pf.discosDisponibles) === JSON.stringify(discos);
+            discos = pf.discosDisponibles; // H13: null = los de por defecto
             favoritos = pf.favoritos;
             equipoNo = pf.equipoNoDisponible;
             nombreVisible = pf.nombreVisible;

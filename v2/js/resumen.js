@@ -2,7 +2,7 @@
 // Solo lógica: sin pantalla y sin Firebase (se puede probar con Node).
 // El texto para compartir NO lleva datos privados: ni peso corporal, ni
 // perfil, ni correo. Solo el entrenamiento.
-import { seriesValidas, textoSeries, tipoDe } from "./registro.js";
+import { seriesValidas, textoConTipos, tipoDe } from "./registro.js";
 import { sesionesPorEjercicio, comparar } from "./progreso.js";
 
 const nombreEj = (id, ejercicios) =>
@@ -52,7 +52,7 @@ export function resumenSesion({ registros, ejercicios, fecha, descarga = null, t
       mejoro = !!prev && comparar(tipo, hoy.series, prev.series) > 0;
     }
     if (mejoro) mejoras++;
-    return { id, nombre: nombreEj(id, ejercicios), texto: textoSeries(series, tipo), nSeries: n, mejoro };
+    return { id, nombre: nombreEj(id, ejercicios), texto: textoConTipos(series, tipo), nSeries: n, mejoro };
   });
 
   let minutos = null;

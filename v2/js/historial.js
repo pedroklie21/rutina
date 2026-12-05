@@ -1,6 +1,6 @@
 // Historial (H9, F-15): las sesiones de la persona por fecha.
 // Solo lógica: sin pantalla y sin Firebase (se puede probar con Node).
-import { seriesValidas, textoSeries, tipoDe } from "./registro.js";
+import { seriesValidas, textoConTipos, tipoDe } from "./registro.js";
 
 const nombreEj = (id, ejercicios) =>
   ejercicios.get(id)?.nombre || String(id || "").replace(/-/g, " ").replace(/^./, (c) => c.toLocaleUpperCase("es"));
@@ -46,7 +46,8 @@ export function historialDe({ registros, ejercicios, actual, rutinaDe }) {
       if (r.diaId) dias.get(clave).n++;
       return {
         id: r.id, ejercicioId: r.ejercicioId, nombre: nombreEj(r.ejercicioId, ejercicios),
-        texto: textoSeries(r.series, tipo), soloHoy: !!r.soloHoy, nSeries: n,
+        texto: textoConTipos(r.series, tipo), // H13: con los tipos ("C 40 kg × 10")
+        soloHoy: !!r.soloHoy, nSeries: n,
         orden: [i >= 0 ? i : 99, j >= 0 ? j : 99]
       };
     });

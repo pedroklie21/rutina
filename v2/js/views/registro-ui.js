@@ -2,7 +2,8 @@
 // Funciones puras: reciben los datos y devuelven texto HTML.
 import { esc } from "../util.js";
 import {
-  camposDe, fkg, fechaCorta, serieCompleta, seriesValidas, textoSeries, sugerencia, textoPrimeraVez, sugerenciaDescarga
+  camposDe, fkg, fechaCorta, serieCompleta, seriesValidas, textoSeries, sugerenciaDatos, textoPrimeraVez, sugerenciaDescarga,
+  filasRegistro, seriesQueCuentan, valoresRepetir, textoValores, propuestaCaida, LETRA_TIPO, NOMBRE_TIPO, MAX_CAIDAS
 } from "../registro.js";
 
 // Lo que se escribe en cada campo según el tipo de registro.
@@ -50,20 +51,31 @@ const valorCampo = (v, campo) => (v == null ? "" : campo === "kg" ? fkg(v) : Str
  *   de una máquina con carga fija: aviso con el botón de la pareja (si hay) y "Entendido".
  * @param {string} [op.seguro]    (H11.1) "¿Seguro? Tu máximo aquí es 35 kg c/u." si un peso es más de 1,5 veces
  *   el máximo anotado en ese ejercicio. No bloquea nada; se actualiza mientras se teclea.
+ * H13:
+ * @param {{corto, largo}|null} [op.discos] (F-41) discos por lado (barra o máquina de discos): corto(kg) para la
+ *   sugerencia ("20 + 10") y largo(kg) para la línea "Por lado" ("20 + 2,5 (faltan 0,5 kg por lado)").
+ * @param {number|null} [op.menu]  índice de la serie cuyo menú de tipo está abierto (F-40)
+ * @param {boolean} [op.dropOk]    se puede marcar la última casilla como drop set
+ * @param {string} [op.avisoDrop]  "Hay que quitar discos." (barra)
+ * @param {boolean} [op.masCalentamiento] mostrar "+ calentamiento"
  */
 export function registroHTML({ b, e, tipo, series, previo, rangoAntes, objetivo, rpe = null, descarga = false, masSerie = false,
-  carga = null, unidad = "", nota = "", parecido = null, porQueAbierto = false, seguro = "", pareja = null, avisoCarga = null }) {
+  carga = null, unidad = "", nota = "", parecido = null, porQueAbierto = false, seguro = "", pareja = null, avisoCarga = null,
+  discos = null, menu = null, dropOk = false, avisoDrop = "", masCalentamiento = false }) {
   const campos = camposDe(tipo);
   const cu = unidad && tipo === "peso"; // "kg c/u" (H9)
   const total = objetivo || b.series || 1;
-  const n = Math.max(total, series.length);
   const rango = { n: b.series || 1, lo: b.repsMin, hi: b.repsMax };
+  const base = carga?.base > 0 ? carga.base : 0;
 
-  let prev, porQue = "";
+  let prev, porQue = "", sugD = { texto: "", subir: null };
   if (previo) {
-    const sug = descarga ? sugerenciaDescarga(tipo) : carga?.seriesPrevio
-      ? sugerencia({ series: carga.seriesPrevio, tipo, rango, rangoAntes, inc: e.incrementoKg, base: carga.base, nombreBase: carga.nombreBase })
-      : sugerencia({ series: previo.series, tipo, rango, rangoAntes, inc: e.incrementoKg });
+    // H13: solo con las series que cuentan; con discos por lado si aplica.
+    const lado = discos ? discos.corto : null;
+    sugD = descarga ? { texto: sugerenciaDescarga(tipo), subir: null } : carga?.seriesPrevio
+      ? sugerenciaDatos({ series: carga.seriesPrevio, tipo, rango, rangoAntes, inc: e.incrementoKg, base: carga.base, nombreBase: carga.nombreBase, lado })
+      : sugerenciaDatos({ series: previo.series, tipo, rango, rangoAntes, inc: e.incrementoKg, lado });
+    const sug = sugD.texto;
     prev = `La vez pasada (${esc(fechaCorta(previo.fecha))}): ${esc(textoSeries(previo.series, tipo))}${sug ? ` → <b>${esc(sug)}</b>` : ""}`;
   } else if (parecido?.texto) {
     // H10: con confianza baja, "¿Por qué?" abre una explicación corta (sin ventanas emergentes).
@@ -79,20 +91,80 @@ export function registroHTML({ b, e, tipo, series, previo, rangoAntes, objetivo,
   }
 
   // RPE (H8): si la última serie tiene otro objetivo, se marca junto a la última casilla.
+  // H13: las casillas salen de filasRegistro (los calentamientos no ocupan casillas
+  // objetivo); los textos de ayuda y el ✓ usan las series que cuentan de la vez pasada.
   const ultimaDistinta = rpe && rpe.ultima !== rpe.series;
-  const celdas = Array.from({ length: n }, (_, j) => {
-    const s = series[j] || {}, p = previo?.series?.[j] || {};
-    const esUltima = ultimaDistinta && j === total - 1;
+  const filas = filasRegistro(series, total);
+  const ultimaK = filas.reduce((m, f) => (f.k != null ? Math.max(m, f.k) : m), -1);
+  const prevCuentan = previo ? seriesQueCuentan(previo.series) : [];
+  const vacia = (s) => campos.every((c) => s?.[c] == null);
+  let filaDrop = null, filaMenu = null;
+  const celdas = filas.map((f) => {
+    const { j, k, s } = f;
+    const p = k != null ? prevCuentan[k] || {} : {};
+    const esUltima = ultimaDistinta && k === total - 1;
+    const quien = k != null ? `Serie ${k + 1}` : `Calentamiento ${f.c + 1}`;
+    if (f.tipo === "drop") filaDrop = f;
+    if (menu === j) filaMenu = { ...f, quien, ultima: k === ultimaK };
     const inputs = campos.map((c) => {
       const ph = p[c] != null ? valorCampo(p[c], c) : cu && c === "kg" ? "kg c/u" : PISTA[tipo][c];
       const nombre = cu && c === "kg" ? `peso de una ${unidad} en kg` : NOMBRE_CAMPO[tipo][c];
       return `<input type="text" inputmode="${c === "kg" ? "decimal" : "numeric"}" enterkeyhint="next" autocomplete="off"
           data-reg="${esc(b.id)}" data-j="${j}" data-campo="${c}" value="${esc(valorCampo(s[c], c))}" placeholder="${esc(ph)}"
-          aria-label="Serie ${j + 1}: ${nombre}${esUltima ? ` (última serie, RPE ${esc(rpe.ultima)})` : ""}">`;
+          aria-label="${quien}: ${nombre}${esUltima ? ` (última serie, RPE ${esc(rpe.ultima)})` : ""}">`;
     }).join(`<i aria-hidden="true">×</i>`);
-    const celda = `<div class="set${campos.length === 1 ? " uno" : ""}${serieCompleta(s, tipo) ? " done" : ""}${esUltima ? " ult" : ""}"><span class="sn">S${j + 1}</span>${inputs}</div>`;
+    const letra = f.tipo === "normal" ? `S${k + 1}` : LETRA_TIPO[f.tipo];
+    const etiqueta = `<button class="sn${f.tipo !== "normal" ? ` t-${f.tipo}` : ""}" type="button" data-accion="tipo-serie" data-bloque-id="${esc(b.id)}" data-j="${j}"
+        aria-haspopup="menu" aria-expanded="${menu === j}" aria-label="${quien}${f.tipo === "calentamiento" ? "" : `, ${NOMBRE_TIPO[f.tipo]}`}. Cambiar tipo">${letra}</button>`;
+    // ✓ "repetir la vez pasada" (H13): serie vacía que cuenta y con valores la vez pasada.
+    const v = k != null && vacia(s) ? valoresRepetir({ previo: p, tipo, subir: sugD.subir, base }) : null;
+    const repetir = v ? `<button class="rep" type="button" data-accion="repetir" data-bloque-id="${esc(b.id)}" data-j="${j}"
+        data-v="${esc(JSON.stringify(v))}" aria-label="Repetir ${quien.toLowerCase()}: ${esc(textoValores(v, tipo))}">✓</button>` : "";
+    const celda = `<div class="set${campos.length === 1 ? " uno" : ""}${serieCompleta(s, tipo) ? " done" : ""}${esUltima ? " ult" : ""}${f.tipo === "calentamiento" ? " cal" : ""}">
+        <span class="set-h">${etiqueta}${repetir}</span>${inputs}</div>`;
     return esUltima ? celda + `<p class="rpe-ult" aria-hidden="true">última serie RPE ${esc(rpe.ultima)}</p>` : celda;
   }).join("");
+
+  // Menú del tipo de serie (H13): dentro de la tarjeta, sin ventanas emergentes.
+  const menuHTML = filaMenu ? (() => {
+    const ops = [["normal", "Normal"], ["calentamiento", "Calentamiento"], ["fallo", "Al fallo"]];
+    if (dropOk && filaMenu.ultima && filaMenu.k != null) ops.push(["drop", "Drop set"]);
+    return `<div class="menu-serie" role="menu" aria-label="Tipo de ${esc(filaMenu.quien.toLowerCase())}" data-menu="${esc(b.id)}">
+        ${ops.map(([t, txt]) => `<button type="button" role="menuitemradio" aria-checked="${filaMenu.tipo === t}" data-accion="tipo-elegir"
+          data-bloque-id="${esc(b.id)}" data-j="${filaMenu.j}" data-tipo="${t}">${txt}</button>`).join("")}
+      </div>`;
+  })() : "";
+
+  // Drop set (H13): caídas debajo de la serie D y "+ caída" con el peso propuesto.
+  let dropHTML = "";
+  if (filaDrop) {
+    const { j, s } = filaDrop;
+    const caidas = Array.isArray(s.caidas) ? s.caidas : [];
+    const filasC = caidas.map((c, i) => `<div class="caida"><span class="cn" aria-hidden="true">↓${i + 1}</span>
+        <input type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" data-reg="${esc(b.id)}" data-j="${j}" data-caida="${i}" data-campo="kg"
+          value="${esc(valorCampo(c?.kg, "kg"))}" placeholder="kg" aria-label="Caída ${i + 1}: peso en kg">
+        <i aria-hidden="true">×</i>
+        <input type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" data-reg="${esc(b.id)}" data-j="${j}" data-caida="${i}" data-campo="reps"
+          value="${esc(valorCampo(c?.reps, "reps"))}" placeholder="reps" aria-label="Caída ${i + 1}: repeticiones"></div>`).join("");
+    const antes = [...caidas].reverse().find((c) => c?.kg > 0)?.kg ?? (s.kg > 0 ? s.kg : null);
+    const prop = antes != null ? propuestaCaida(antes, base, e.incrementoKg) : null;
+    const ladoProp = prop > 0 && discos ? discos.corto(prop) : "";
+    const txtProp = prop != null ? ` · ${fkg(prop)} kg${ladoProp ? ` (por lado ${ladoProp})` : ""}` : "";
+    dropHTML = `<div class="caidas" data-caidas="${esc(b.id)}">
+        <p class="small caidas-t"><b class="t-drop">D</b> Drop set${avisoDrop ? ` · <span class="aviso-drop">${esc(avisoDrop)}</span>` : ""}</p>
+        ${filasC}
+        ${caidas.length >= MAX_CAIDAS ? "" : prop != null
+          ? `<button class="btn quiet mas-caida" type="button" data-accion="mas-caida" data-bloque-id="${esc(b.id)}" data-j="${j}" data-kg="${prop}">+ caída${esc(txtProp)}</button>`
+          : `<p class="small">Anota el peso de la serie D para agregar las caídas.</p>`}
+      </div>`;
+  }
+
+  // "Por lado" (H13, F-41): la última serie con kg (al escribir se actualiza sin repintar).
+  let lado = "";
+  if (discos) {
+    const ult = [...series].reverse().find((x) => x?.kg != null);
+    if (ult) lado = discos.largo(ult.kg);
+  }
 
   const hechas = seriesValidas(series, tipo).length;
   const rpeTxt = rpe ? `<span class="rpe" title="Esfuerzo objetivo">RPE ${esc(rpe.series)}</span>` : "";
@@ -115,9 +187,15 @@ export function registroHTML({ b, e, tipo, series, previo, rangoAntes, objetivo,
         ${pareja ? botonPareja(b, pareja) : ""}
       </div>` : ""}
       <div class="sets${campos.length === 1 ? " uno" : ""}">${celdas}</div>
+      ${menuHTML}
+      ${dropHTML}
+      ${discos ? `<p class="small lado" data-lado="${esc(b.id)}" aria-live="polite"${lado ? "" : " hidden"}>${lado ? `Por lado: ${esc(lado)}` : ""}</p>` : ""}
       <p class="small log-seguro" data-seguro="${esc(b.id)}" role="status"${seguro ? "" : " hidden"}>${esc(seguro)}</p>
       ${nota ? `<p class="small log-nota">${esc(nota)}</p>` : ""}
-      ${masSerie ? `<div class="mas-serie"><button class="btn quiet" type="button" data-accion="mas-serie" data-bloque-id="${esc(b.id)}">+ serie</button></div>` : ""}
+      ${masSerie || masCalentamiento ? `<div class="mas-serie">
+        ${masSerie ? `<button class="btn quiet" type="button" data-accion="mas-serie" data-bloque-id="${esc(b.id)}">+ serie</button>` : ""}
+        ${masCalentamiento ? `<button class="btn quiet mas-cal" type="button" data-accion="mas-calentamiento" data-bloque-id="${esc(b.id)}">+ calentamiento</button>` : ""}
+      </div>` : ""}
     </div>`;
 }
 

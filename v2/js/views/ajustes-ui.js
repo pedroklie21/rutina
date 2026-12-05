@@ -4,6 +4,7 @@
 // Una sección sin contenido (p. ej. "App" en la app nativa) no sale, ni su acceso.
 // Funciones puras: reciben los datos (o el HTML de cada parte) y devuelven texto HTML.
 import { esc, EQUIPO_AJUSTES } from "../util.js";
+import { fkg } from "../registro.js";
 import { f1, edadDe } from "../cuerpo.js";
 import { fechaTabla } from "../progreso.js";
 import { miEquipoHTML } from "./equipo-ui.js";
@@ -89,8 +90,9 @@ export function perfilHTML({ privado, campos, hoy, pesoSemana, ultimo = null, in
  * @param {object} op
  * @param {Array} op.items   para miEquipoHTML()
  * @param {Set} op.equipoNo  equipos no disponibles
+ * @param {{lista: number[], defecto: number[], borrador: string}} [op.discos] (H13, F-41) discos del gimnasio
  */
-export function miEquipoSeccionHTML({ items, equipoNo }) {
+export function miEquipoSeccionHTML({ items, equipoNo, discos = null }) {
   const casillas = EQUIPO_AJUSTES.map((q) => `<label class="eq">
       <input type="checkbox" data-equipo="${esc(q.id)}"${equipoNo.has(q.id) ? "" : " checked"}>
       <span>${esc(q.txt)}</span>
@@ -100,10 +102,34 @@ export function miEquipoSeccionHTML({ items, equipoNo }) {
       <p class="small">Cómo se carga cada máquina en tu gimnasio y cuánto pesan la barra o la máquina sin discos. En la casilla anotas solo los discos (o el número de la pila); la app suma este peso para el 1RM, las mejoras y la sugerencia.</p>
       ${miEquipoHTML(items)}
     </section>
+    ${discos ? discosHTML(discos) : ""}
     <section class="panel ajuste">
       <h3>Equipo de mi gimnasio</h3>
       <p class="small">Desmarca lo que no hay en tu gimnasio: esos ejercicios se ocultan de las alternativas y en Recomendados se ven atenuados. Tu elección habitual nunca se oculta. El peso corporal siempre está disponible.</p>
       <fieldset class="equipos"><legend class="sr">Equipo disponible en tu gimnasio</legend>${casillas}</fieldset>
+    </section>`;
+}
+
+/**
+ * H13 (F-41): "Discos de mi gimnasio": chips para quitar o volver a poner cada
+ * medida (las de por defecto y las agregadas) y un campo para agregar otra.
+ */
+function discosHTML({ lista, defecto, borrador }) {
+  const todos = [...new Set([...defecto, ...lista])].sort((a, b) => b - a);
+  const chips = todos.map((kg) => {
+    const on = lista.includes(kg);
+    return `<button class="chip-f disco${on ? " on" : ""}" type="button" data-accion="disco" data-kg="${kg}" aria-pressed="${on}"
+      aria-label="Disco de ${fkg(kg)} kg${on ? "" : " (quitado)"}">${fkg(kg)}</button>`;
+  }).join("");
+  return `<section class="panel ajuste">
+      <h3>Discos de mi gimnasio</h3>
+      <p class="small">Para la línea “Por lado” en la barra y en las máquinas de discos. Toca una medida para quitarla o volver a ponerla.</p>
+      <div class="chips discos" role="group" aria-label="Discos disponibles (kg)">${chips}</div>
+      <div class="frow">
+        <input class="field" id="disco-nuevo" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"
+          value="${esc(borrador || "")}" placeholder="Otro disco (kg)" aria-label="Agregar un disco en kg (0,25 a 50)">
+        <button class="btn" type="button" data-accion="disco-agregar">Agregar</button>
+      </div>
     </section>`;
 }
 
