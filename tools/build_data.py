@@ -25,13 +25,13 @@ PRI, INT = "principiante", "intermedio"
 
 EX = [
  # ---------- Pecho ----------
- E("press-pecho-maquina","Press de pecho en máquina",["Chest press","Press pecho máquina"],"maquina_selector","pecho",["triceps","hombro_frontal"],"empuje_horizontal",C,B,P,5,"sentado",PRI,["hombro"],
+ E("press-pecho-maquina","Press de pecho en máquina de placas",["Press de pecho en máquina","Chest press","Press pecho máquina"],"maquina_selector","pecho",["triceps","hombro_frontal"],"empuje_horizontal",C,B,P,5,"sentado",PRI,["hombro"],
    "Ajusta el asiento para que las manijas queden a la altura del pecho medio. Codos a unos 45° del cuerpo; empuja hasta casi extender sin bloquear de golpe."),
  E("press-banca-mancuernas","Press de banca con mancuernas",["Press plano con mancuernas","Dumbbell bench press"],"mancuernas","pecho",["triceps","hombro_frontal"],"empuje_horizontal",C,B,P,2,"acostado",PRI,["hombro"],
    "Baja hasta sentir el estiramiento del pecho, con las muñecas encima de los codos. Si te molestan los hombros, usa agarre neutro (palmas enfrentadas). Si fallas, suelta las mancuernas a los lados."),
  E("press-banca-barra","Press de banca con barra",["Press de banca","Bench press","Press plano con barra"],"barra","pecho",["triceps","hombro_frontal"],"empuje_horizontal",C,B,P,2.5,"acostado",INT,["hombro","muneca"],
    "Omóplatos juntos y barra al pecho bajo. Si entrenas solo, usa siempre las barras de seguridad y no llegues al fallo."),
- E("press-inclinado-maquina","Press inclinado en máquina",["Incline chest press","Press inclinado máquina"],"maquina_selector","pecho",["hombro_frontal","triceps"],"empuje_horizontal",C,B,P,5,"sentado",PRI,["hombro"],
+ E("press-inclinado-maquina","Press inclinado en máquina de placas",["Press inclinado en máquina","Incline chest press","Press inclinado máquina"],"maquina_selector","pecho",["hombro_frontal","triceps"],"empuje_horizontal",C,B,P,5,"sentado",PRI,["hombro"],
    "Trabaja la parte alta del pecho con trayectoria guiada. Espalda pegada al respaldo y codos ligeramente por debajo de los hombros."),
  E("press-inclinado-mancuernas","Press inclinado con mancuernas",["Incline dumbbell press"],"mancuernas","pecho",["hombro_frontal","triceps"],"empuje_horizontal",C,B,P,2,"inclinado",PRI,["hombro"],
    "Banco a 30–45°. Baja hasta sentir el estiramiento del pecho y sube juntando ligeramente las mancuernas."),
@@ -46,7 +46,7 @@ EX = [
  E("cruces-polea","Cruces en polea",["Crossover","Cable crossover","Aperturas en polea"],"polea","pecho",["hombro_frontal"],"aislamiento",A,B,P,2.5,"de_pie",PRI,["hombro"],
    "Da un paso adelante, abre bien para estirar el pecho y cruza las manos abajo frente a la cadera."),
  # ---------- Espalda ----------
- E("remo-maquina-apoyo-pecho","Remo en máquina con apoyo en el pecho",["Remo sentado en máquina","Chest supported row machine"],"maquina_selector","espalda_media",["dorsal","hombro_posterior","biceps"],"tiron_horizontal",C,B,P,5,"sentado",PRI,[],
+ E("remo-maquina-apoyo-pecho","Remo con apoyo en el pecho en máquina de placas",["Remo en máquina con apoyo en el pecho","Remo sentado en máquina","Chest supported row machine"],"maquina_selector","espalda_media",["dorsal","hombro_posterior","biceps"],"tiron_horizontal",C,B,P,5,"sentado",PRI,[],
    "El apoyo protege la zona lumbar. Sin despegar el pecho, lleva los codos atrás y aprieta la espalda 1 segundo."),
  E("remo-mancuerna-una-mano","Remo con mancuerna a una mano",["Remo serrucho","One arm dumbbell row"],"mancuernas","dorsal",["espalda_media","hombro_posterior","biceps"],"tiron_horizontal",C,U,P,2,"inclinado",PRI,["lumbar"],
    "Mano y rodilla en el banco, espalda plana. Estira bien abajo y tira la mancuerna hacia la cadera."),
@@ -69,7 +69,7 @@ EX = [
  E("dominadas-asistidas","Dominadas asistidas",["Dominadas en máquina asistida","Assisted pull-up"],"maquina_selector","dorsal",["biceps","espalda_media"],"tiron_vertical",C,B,ASI,5,"colgado",PRI,["hombro","codo"],
    "Con máquina asistida o banda elástica. Más peso en la máquina = más ayuda. Baja hasta estirar los brazos por completo."),
  # ---------- Hombros ----------
- E("press-hombro-maquina","Press de hombro en máquina",["Shoulder press","Press militar en máquina"],"maquina_selector","hombro_frontal",["hombro_lateral","triceps"],"empuje_vertical",C,B,P,5,"sentado",PRI,["hombro"],
+ E("press-hombro-maquina","Press de hombro en máquina de placas",["Press de hombro en máquina","Shoulder press","Press militar en máquina"],"maquina_selector","hombro_frontal",["hombro_lateral","triceps"],"empuje_vertical",C,B,P,5,"sentado",PRI,["hombro"],
    "Trayectoria guiada: buena opción para empujar pesado sin preocuparte del equilibrio. No bloquees los codos arriba."),
  E("press-militar-mancuernas-sentado","Press militar sentado con mancuernas",["Press de hombros con mancuernas","Dumbbell shoulder press"],"mancuernas","hombro_frontal",["hombro_lateral","triceps"],"empuje_vertical",C,B,P,2,"sentado",PRI,["hombro"],
    "Respaldo casi vertical. Baja las mancuernas hasta la altura de las orejas y empuja sin arquear la espalda."),
@@ -254,7 +254,7 @@ EX += [
    "Deja que el hombro se estire hacia delante y luego tira con el codo pegado al cuerpo, sin girar el torso."),
  EA(FDB+"Leverage High Row","remo-alto-maquina","Remo alto en máquina",["High row","Remo alto hammer"],"maquina_discos","dorsal",["espalda_media","biceps"],"tiron_vertical",C,B,P,5,"sentado",PRI,[],
    "Tira de arriba hacia abajo y atrás, entre un jalón y un remo. Pecho apoyado y hombros abajo."),
- EA(FDB+"Leverage Iso Row","remo-maquina-discos","Remo en máquina de discos",["Remo hammer","Iso row"],"maquina_discos","espalda_media",["dorsal","hombro_posterior","biceps"],"tiron_horizontal",C,B,P,5,"sentado",PRI,[],
+ EA(FDB+"Leverage Iso Row","remo-maquina-discos","Remo con apoyo en el pecho en máquina de discos",["Remo en máquina de discos","Remo hammer","Iso row","Chest supported row plate loaded"],"maquina_discos","espalda_media",["dorsal","hombro_posterior","biceps"],"tiron_horizontal",C,B,P,5,"sentado",PRI,[],
    "Cada brazo se mueve por separado: puedes hacerlo a una mano. Aprieta la espalda 1 segundo atrás."),
  EA(FDB+"One-Arm Long Bar Row","remo-landmine-una-mano","Remo con barra en esquina a una mano",["Remo Meadows","Remo landmine"],"barra","dorsal",["espalda_media","biceps"],"tiron_horizontal",C,U,P,2.5,"inclinado",INT,["lumbar"],
    "Barra apoyada en una esquina o landmine. De lado a la barra, tira del extremo hacia la cadera con la espalda plana."),
@@ -572,7 +572,7 @@ def main():
         "press-inclinado-maquina-discos": "plate loaded incline chest press machine",
         "press-supino-maquina-discos": "plate loaded supine press machine",
         "remo-alto-maquina": "plate loaded high row machine",
-        "remo-maquina-discos": "plate loaded seated row machine",
+        "remo-maquina-discos": "plate loaded chest supported row machine",
         "encogimientos-maquina": "shrug machine",
         "press-hombros-maquina-discos": "plate loaded shoulder press machine",
         "fondos-maquina": "seated dip machine triceps",

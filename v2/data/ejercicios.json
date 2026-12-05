@@ -5,8 +5,9 @@
  "ejercicios": [
   {
    "id": "press-pecho-maquina",
-   "nombre": "Press de pecho en máquina",
+   "nombre": "Press de pecho en máquina de placas",
    "alias": [
+    "Press de pecho en máquina",
     "Chest press",
     "Press pecho máquina"
    ],
@@ -104,8 +105,9 @@
   },
   {
    "id": "press-inclinado-maquina",
-   "nombre": "Press inclinado en máquina",
+   "nombre": "Press inclinado en máquina de placas",
    "alias": [
+    "Press inclinado en máquina",
     "Incline chest press",
     "Press inclinado máquina"
    ],
@@ -331,8 +333,9 @@
   },
   {
    "id": "remo-maquina-apoyo-pecho",
-   "nombre": "Remo en máquina con apoyo en el pecho",
+   "nombre": "Remo con apoyo en el pecho en máquina de placas",
    "alias": [
+    "Remo en máquina con apoyo en el pecho",
     "Remo sentado en máquina",
     "Chest supported row machine"
    ],
@@ -688,8 +691,9 @@
   },
   {
    "id": "press-hombro-maquina",
-   "nombre": "Press de hombro en máquina",
+   "nombre": "Press de hombro en máquina de placas",
    "alias": [
+    "Press de hombro en máquina",
     "Shoulder press",
     "Press militar en máquina"
    ],
@@ -3208,10 +3212,12 @@
   },
   {
    "id": "remo-maquina-discos",
-   "nombre": "Remo en máquina de discos",
+   "nombre": "Remo con apoyo en el pecho en máquina de discos",
    "alias": [
+    "Remo en máquina de discos",
     "Remo hammer",
-    "Iso row"
+    "Iso row",
+    "Chest supported row plate loaded"
    ],
    "equipo": "maquina_discos",
    "musculoPrincipal": "espalda_media",
@@ -3236,7 +3242,7 @@
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Leverage Iso Row",
    "activo": true,
-   "busqueda": "plate loaded seated row machine"
+   "busqueda": "plate loaded chest supported row machine"
   },
   {
    "id": "remo-landmine-una-mano",
