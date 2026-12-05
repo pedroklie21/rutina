@@ -35,7 +35,9 @@
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
    "activo": true,
-   "busqueda": "seated chest press machine selectorized"
+   "busqueda": "seated chest press machine selectorized",
+   "pareja": "press-pecho-maquina-discos",
+   "cargaFija": true
   },
   {
    "id": "press-banca-mancuernas",
@@ -135,7 +137,9 @@
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
    "activo": true,
-   "busqueda": "incline chest press machine selectorized"
+   "busqueda": "incline chest press machine selectorized",
+   "pareja": "press-inclinado-maquina-discos",
+   "cargaFija": true
   },
   {
    "id": "press-inclinado-mancuernas",
@@ -362,7 +366,9 @@
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
    "activo": true,
-   "busqueda": "chest supported row machine"
+   "busqueda": "chest supported row machine",
+   "pareja": "remo-maquina-discos",
+   "cargaFija": true
   },
   {
    "id": "remo-mancuerna-una-mano",
@@ -721,7 +727,9 @@
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
    "activo": true,
-   "busqueda": "seated shoulder press machine selectorized"
+   "busqueda": "seated shoulder press machine selectorized",
+   "pareja": "press-hombros-maquina-discos",
+   "cargaFija": true
   },
   {
    "id": "press-militar-mancuernas-sentado",
@@ -2637,7 +2645,9 @@
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Leverage Chest Press",
    "activo": true,
-   "busqueda": "plate loaded chest press machine"
+   "busqueda": "plate loaded chest press machine",
+   "pareja": "press-pecho-maquina",
+   "cargaFija": true
   },
   {
    "id": "press-inclinado-maquina-discos",
@@ -2669,7 +2679,9 @@
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Leverage Incline Chest Press",
    "activo": true,
-   "busqueda": "plate loaded incline chest press machine"
+   "busqueda": "plate loaded incline chest press machine",
+   "pareja": "press-inclinado-maquina",
+   "cargaFija": true
   },
   {
    "id": "press-supino-maquina-discos",
@@ -2704,7 +2716,8 @@
    },
    "fuente": "Contenido propio",
    "activo": true,
-   "busqueda": "plate loaded supine press machine"
+   "busqueda": "plate loaded supine press machine",
+   "cargaFija": true
   },
   {
    "id": "press-pecho-polea-de-pie",
@@ -3242,7 +3255,9 @@
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Leverage Iso Row",
    "activo": true,
-   "busqueda": "plate loaded chest supported row machine"
+   "busqueda": "plate loaded chest supported row machine",
+   "pareja": "remo-maquina-apoyo-pecho",
+   "cargaFija": true
   },
   {
    "id": "remo-landmine-una-mano",
@@ -3679,7 +3694,9 @@
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Leverage Shoulder Press",
    "activo": true,
-   "busqueda": "plate loaded shoulder press machine"
+   "busqueda": "plate loaded shoulder press machine",
+   "pareja": "press-hombro-maquina",
+   "cargaFija": true
   },
   {
    "id": "elevaciones-frontales-mancuernas",

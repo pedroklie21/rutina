@@ -170,6 +170,8 @@ CLAUDE.md                 ← instrucciones para Claude Code
 | `fuente` | Origen de los datos y su licencia |
 | `busqueda` | (opcional) Texto en inglés con el que Google y YouTube encuentran la máquina correcta ("seated chest press machine selectorized"). Hoy lo tienen las máquinas |
 | `unaMancuerna` | (H10, opcional) `true` en los ejercicios con equipo `mancuernas` que usan UNA sola mancuerna (sentadilla goblet, pullover, hip thrust con mancuerna…): se anota el peso que se mueve, la casilla dice "kg" (no "kg c/u") y no se aclara "Anota el peso de una mancuerna". Los datos guardados no cambian |
+| `cargaFija` | (H12.3, opcional) `true` en las máquinas cuyo nombre ya dice "de placas" o "de discos" (las 4 parejas y la supine press): la carga no se pregunta ("¿Cómo se carga esta máquina?") ni se puede cambiar en Mi equipo; se usa la de su `equipo`. Las de discos siguen pidiendo el peso de la máquina vacía |
+| `pareja` | (H12.3, opcional) Id de la otra versión de la misma máquina (placas ↔ discos), con el mismo patrón y músculo principal. Muestra el botón "Cambiar a máquina de discos" / "Cambiar a máquina de placas" en la tarjeta. Cada versión guarda su propio historial: el Progreso no se mezcla |
 
 Los botones de YouTube y Google se generan con el nombre, como hoy. **H12.1:** si el ejercicio trae `busqueda`, Imágenes la usa tal cual y Video busca `busqueda + " technique"` (en español, Google mezclaba máquinas de poleas con las de placas); una sola función, `enlacesTecnica()` en `util.js`, para la tarjeta y la vista previa. No se guardan series ni reps en el ejercicio: eso vive en el bloque.
 
