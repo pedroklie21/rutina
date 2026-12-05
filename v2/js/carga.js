@@ -11,7 +11,7 @@
 // H12.3: las máquinas con `cargaFija: true` (el nombre ya dice "de placas" o
 // "de discos") usan siempre el tipo de su `equipo`: no se pregunta ni se cambia.
 // Las que tienen `pareja` muestran el botón para pasar a la otra versión.
-import { tipoDe } from "./registro.js";
+import { tipoDe, seriesQueCuentan } from "./registro.js";
 
 // Equipo que lleva peso base y cómo se llama en la pantalla (las máquinas, según tipoCarga).
 const BASE = { barra: "barra", barra_z: "barra", smith: "maquina" };
@@ -200,7 +200,7 @@ export function hayQuePreguntarAnteriores(registros, ejercicioId, equipo, pesoNu
   if (equipo && typeof equipo.aplicarAAnteriores === "boolean") return false;
   for (const r of registros) {
     if (r?.ejercicioId !== ejercicioId || Object.prototype.hasOwnProperty.call(r, "pesoBaseKg")) continue;
-    if ((r.series || []).some((s) => s && s.reps > 0 && s.kg > 0)) return true;
+    if (seriesQueCuentan(r.series).some((s) => s && s.reps > 0 && s.kg > 0)) return true;
   }
   return false;
 }

@@ -125,14 +125,17 @@ export function ajustesProgramaHTML({ programa, fechaInicio, propuesta, hoyFase,
  * @param {boolean} op.auto         iniciar el descanso automáticamente
  * @param {boolean} op.pantalla     mantener la pantalla encendida
  * @param {boolean} op.hayWakeLock  el navegador lo permite
+ * @param {boolean} [op.pasar]      (H13, F-39) pasar solo al siguiente ejercicio
  */
-export function ajustesDescansoHTML({ auto, pantalla, hayWakeLock }) {
+export function ajustesDescansoHTML({ auto, pantalla, hayWakeLock, pasar = true }) {
   return `<section class="panel ajuste">
       <h3>Descanso</h3>
       <label class="eq toggle"><input type="checkbox" id="aj-auto"${auto ? " checked" : ""}><span>Iniciar el descanso automáticamente</span></label>
       <p class="small">Al completar una serie empieza la cuenta del descanso del bloque. También puedes tocar el descanso de cada tarjeta.</p>
       <label class="eq toggle"><input type="checkbox" id="aj-pantalla"${pantalla && hayWakeLock ? " checked" : ""}${hayWakeLock ? "" : " disabled"}><span>Mantener la pantalla encendida mientras entreno</span></label>
       ${hayWakeLock ? "" : `<p class="small">Este navegador no lo permite.</p>`}
+      <label class="eq toggle"><input type="checkbox" id="aj-pasar"${pasar ? " checked" : ""}><span>Pasar solo al siguiente ejercicio</span></label>
+      <p class="small">Al completar todas las series, la tarjeta se cierra con un resumen y se abre la siguiente. Tócala para corregir.</p>
     </section>`;
 }
 

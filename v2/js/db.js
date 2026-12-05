@@ -72,12 +72,13 @@ export async function guardarPerfil(usuario) {
 //  - migracionV1 (H6): si ya trajo sus datos de la v1.2 (solo se mira si existe)
 //  - fechaInicio (H8): inicio del programa, "AAAA-MM-DD"
 //  - rutinaId e historialRutinas (H8.1): la rutina que sigue y las que usó
+//  - discosDisponibles (H13, F-41): discos de su gimnasio (lista de kg; ausente = los de por defecto)
 // Las listas se escriben con arrayUnion/arrayRemove y el resto con merge,
 // sin pisar los demás campos del perfil.
 
 /**
  * Llama a fn({favoritos: Set, nombreVisible, equipoNoDisponible: Set, grupoId, migracionV1, fechaInicio,
- * rutinaId, historialRutinas, confirmado})
+ * rutinaId, historialRutinas, discosDisponibles, confirmado})
  * al inicio y con cada cambio. `confirmado` = el dato viene del servidor y no
  * hay escrituras pendientes (H5.1: solo entonces se corrigen los registros).
  */
@@ -98,6 +99,8 @@ export function escucharPerfil(uid, fn, alFallar) {
         // H8.1: rutina que sigue (null = aún no se sabe) y su historial.
         rutinaId: typeof d.rutinaId === "string" && d.rutinaId ? d.rutinaId : null,
         historialRutinas: limpiarHistorial(d.historialRutinas),
+        // H13: discos del gimnasio (null = no los cambió: se usan los de por defecto).
+        discosDisponibles: Array.isArray(d.discosDisponibles) ? d.discosDisponibles.filter((n) => typeof n === "number") : null,
         confirmado: !s.metadata.fromCache && !s.metadata.hasPendingWrites
       });
     },
@@ -133,6 +136,15 @@ export function guardarFechaInicio(uid, fecha, historialRutinas = null) {
  */
 export function cambiarRutina(uid, { rutinaId, fechaInicio, historialRutinas }) {
   return setDoc(doc(db, "usuarios", uid), { rutinaId, fechaInicio, historialRutinas }, { merge: true }).catch(sinError);
+}
+
+/**
+ * H13 (F-41): discos de su gimnasio, lista completa de kg (reemplaza la anterior).
+ * No se espera: sin señal queda en cola y se sube sola. Las reglas no limitan las
+ * claves de usuarios/{uid}: no hace falta cambiarlas.
+ */
+export function guardarDiscos(uid, lista) {
+  return setDoc(doc(db, "usuarios", uid), { discosDisponibles: lista }, { merge: true }).catch(sinError);
 }
 
 /** Marca un tipo de equipo como no disponible (no = true) o disponible otra vez. */

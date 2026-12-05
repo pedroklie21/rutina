@@ -19,7 +19,7 @@
 // vista simple del gráfico agrupa los valores por región (funciones *Region).
 import { e1rmRegistro, kgEquivalentes, confianzaDe, datosDe, cuentaParaCalcular, nivelMin, fuerzaValida } from "./fuerza.js";
 import { cargaTotal } from "./carga.js";
-import { seriesValidas, tipoDe } from "./registro.js";
+import { seriesValidas, tipoDe, seriesQueCuentan, conSeriesQueCuentan } from "./registro.js";
 import { semanaDe } from "./progreso.js";
 import { resumenCuerpo, ultimoPeso } from "./cuerpo.js";
 
@@ -85,7 +85,7 @@ function candidatos({ registros, ejercicios, musculos, equipoDe = () => undefine
     if (!g) continue;
     const equipo = equipoDe(r.ejercicioId);
     const kgEq = kgEquivalentes(r, ej, equipo, fuerza, calibrada);
-    const conPeso = Array.isArray(r.series) && r.series.some((s) => s && s.kg > 0 && s.reps > 0);
+    const conPeso = Array.isArray(r.series) && seriesQueCuentan(r.series).some((s) => s && s.kg > 0 && s.reps > 0);
     if (!(kgEq > 0) && !conPeso) continue;
     out.push({ r, id: r.ejercicioId, ej, d, g, dia, kgEq: kgEq > 0 ? kgEq : null, x: e1rmRegistro(r, ej, equipo), equipo, cuenta: cuentaParaCalcular(r, sinFallo) });
   }
@@ -115,12 +115,13 @@ const mejorDe = (l) => l.reduce((a, c) => (!a || c.kgEq > a.kgEq || (c.kgEq === 
 
 /** Serie más pesada (carga total × multiplicador) de un registro de peso. */
 function serieMasPesada(c) {
-  const total = cargaTotal(c.r, c.equipo, c.ej);
+  const r = conSeriesQueCuentan(c.r); // H13: sin los calentamientos
+  const total = cargaTotal(r, c.equipo, c.ej);
   let mejor = null;
   (total.series || []).forEach((s, i) => {
     if (!s || !(s.reps > 0) || !(s.kg > 0)) return;
     const kg = s.kg * c.d.multiplicador;
-    if (!mejor || kg > mejor.kgReal) mejor = { kgReal: kg, kg: c.r.series[i]?.kg > 0 ? c.r.series[i].kg : 0, reps: s.reps, fecha: c.r.fecha };
+    if (!mejor || kg > mejor.kgReal) mejor = { kgReal: kg, kg: r.series[i]?.kg > 0 ? r.series[i].kg : 0, reps: s.reps, fecha: c.r.fecha };
   });
   return mejor;
 }
@@ -169,7 +170,7 @@ export function fuerzaPorGrupo(op) {
 
 /** Serie destacada de un registro de peso con la carga TOTAL: la más pesada o la de mejor 1RM (1–12 reps). */
 function serieDestacada(r, ej, equipo, modo) {
-  const total = cargaTotal(r, equipo, ej);
+  const total = cargaTotal(conSeriesQueCuentan(r), equipo, ej); // H13: sin los calentamientos
   let mejor = null;
   for (const s of total.series || []) {
     if (!s || !(s.kg > 0) || !(s.reps > 0)) continue;
