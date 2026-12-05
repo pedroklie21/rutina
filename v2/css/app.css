@@ -678,6 +678,8 @@ select.field{appearance:auto}
 .busca-op{margin:12px 0 4px}
 .busca-op .field{width:100%;box-sizing:border-box}
 .tag.ya{border-style:dashed}
+/* H12.2: "Ya está en…" en Recomendados, debajo del nombre como "No disponible" */
+.opt .tag.ya{justify-self:start;margin-top:2px;display:block;width:fit-content;max-width:100%;border-radius:8px}
 .log-nota{margin:6px 0 0}
 .eq-sug,.eq-rap{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .eq-rap .btn{min-width:84px}
