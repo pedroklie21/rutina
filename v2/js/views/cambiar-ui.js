@@ -6,17 +6,19 @@
 import { esc, discoDe, etiquetaEquipo } from "../util.js";
 import { fechaCorta } from "../registro.js";
 
-const fila = (e) => `<li><button class="cam-op" type="button" data-accion="cam-elegir" data-ej="${esc(e.id)}">
+// H12.3: `tambien` = alias que coincidió en la búsqueda ("también: Supine press").
+const fila = (e, tambien = null) => `<li><button class="cam-op" type="button" data-accion="cam-elegir" data-ej="${esc(e.id)}">
     <i class="plate k-${discoDe(e.equipo)}" aria-hidden="true"></i>
-    <span class="cam-n">${esc(e.nombre)}</span>
+    <span class="cam-n">${esc(e.nombre)}${tambien ? `<span class="tambien">también: ${esc(tambien)}</span>` : ""}</span>
     <span class="small">${esc(etiquetaEquipo(e.equipo))}</span>
   </button></li>`;
 
 /** Secciones de la lista (opciones del bloque, parecidos y, si se busca, resultados). */
 export function listaCambioHTML({ bloque = [], parecidos = [], busqueda = [] }, q = "") {
-  const sec = (titulo, l) => (l.length ? `<h4 class="sec">${esc(titulo)}</h4><ul class="cam-lista">${l.map(fila).join("")}</ul>` : "");
+  const sec = (titulo, l, alias = null) => (l.length
+    ? `<h4 class="sec">${esc(titulo)}</h4><ul class="cam-lista">${l.map((e) => fila(e, alias?.get(e.id))).join("")}</ul>` : "");
   const buscando = busqueda.length || (q && q.trim());
-  return (buscando ? sec("Resultados de la búsqueda", busqueda) || `<p class="small">No hay ejercicios con ese nombre.</p>` : "") +
+  return (buscando ? sec("Resultados de la búsqueda", busqueda, busqueda.alias) || `<p class="small">No hay ejercicios con ese nombre.</p>` : "") +
     sec("Opciones de ese bloque", bloque) + sec("Parecidos", parecidos) +
     (!bloque.length && !parecidos.length && !buscando ? `<p class="small">Busca el ejercicio por su nombre.</p>` : "");
 }

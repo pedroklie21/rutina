@@ -42,7 +42,7 @@ import { resumenCuerpo, cambioCorporal, resumenCompartido, textoCambio, leerMedi
 import { cuerpoHTML } from "./cuerpo-ui.js";
 import {
   usaPesoBase, cargaTotal, conCargaTotal, pesoBaseActual, etiquetaBase, pesoBaseValido, hayQuePreguntarAnteriores,
-  tipoCarga, equipoEfectivo, preguntaCarga, nombreBase
+  tipoCarga, equipoEfectivo, preguntaCarga, nombreBase, cargaElegible, parejaDe, textoContraria, pesoBaseAlGuardar
 } from "../carga.js";
 import { buscarPorNombre, ordenarVerMas, dondeSeVe, marcarBusqueda, marcarSecciones, avisoRepetido } from "../opciones.js";
 import { hojaEquipoHTML } from "./equipo-ui.js";
@@ -77,6 +77,7 @@ const CLAVE_PROGRESO = "gymbrosio-progreso"; // "yo", "fuerza" (H11), "historial
 const CLAVE_FUERZA = "gymbrosio-fuerza";     // H11: estado del gráfico de araña; H11.1: {v: 2, vista, nivel, kgModo, progModo, base, comparar, ocultos[], ocultosSimple[]}
 const CLAVE_AVISO_V1 = "gymbrosio-aviso-v1";  // true = se cerró el aviso de la v1.2 (H6)
 const CLAVE_AUTO = "gymbrosio-descanso-auto"; // H8: iniciar el descanso al completar una serie (sí por defecto)
+const CLAVE_CARGA_AVISADA = "gymbrosio-carga-avisada"; // H12.3: {uid: [ejercicioId…]} avisos de carga contraria ya vistos
 const CLAVE_PANTALLA = "gymbrosio-pantalla";  // H8: mantener la pantalla encendida (no por defecto)
 const CLAVE_AHORA_NO = "gymbrosio-rutina-ahora-no"; // H8.1: {rutinaId, hasta}: "Ahora no" oculta la rutina nueva 3 días
 const CLAVE_MANCUERNAS = "gymbrosio-aviso-mancuernas"; // H9: true = ya se aclaró "Anota el peso de una mancuerna"
@@ -664,7 +665,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
    * Último hecho, Favoritos y Ver más: el círculo elige directo, el nombre
    * abre la vista previa (sin elegir) y la estrella marca el favorito.
    */
-  function filaHTML(b, x, hab, usado, fechaTag = null, extra = "") {
+  function filaHTML(b, x, hab, usado, fechaTag = null, extra = "", tambien = null) {
     const k = discoDe(x.equipo), marcada = x.id === hab.id;
     const hoyActivo = x.id === usado.id && usado.id !== hab.id;
     return `<li class="fila-x">
@@ -672,6 +673,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
           aria-label="${esc(x.nombre)}" data-usar="${esc(b.id)}" data-ej="${esc(x.id)}"><span class="radio k-${k}">${ICON_CHECK}</span></button>
         <button class="opt-nombre" type="button" data-ficha="${esc(b.id)}" data-ej="${esc(x.id)}" aria-haspopup="dialog">
           <span class="name">${esc(x.nombre)}</span>
+          ${tambien ? `<span class="tambien">también: ${esc(tambien)}</span>` : ""}
           <span class="alt-meta"><span class="type k-${k}">${esc(etiquetaEquipo(equipoVisto(x)))}</span>${hoyActivo ? `<span class="tag hoy">${esc(etiquetaHoy())}</span>` : ""}${extra}${etiquetasHTML(x, fechaTag)}</span>
         </button>
         ${estrellaHTML(b, x)}
@@ -703,13 +705,13 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
    * Fila de "Ver más" o de la búsqueda, con "Ya está en…" (y, en la búsqueda,
    * dónde se ve ya arriba, "Otro músculo" y "No disponible").
    */
-  function filaMasHTML(b, { e: x, yaEn, arriba = null }, hab, usado, busqueda = false) {
+  function filaMasHTML(b, { e: x, yaEn, arriba = null, alias = null }, hab, usado, busqueda = false) {
     const tags = [];
     if (arriba) tags.push(`<span class="tag">${esc(arriba)}</span>`);
     if (yaEn) tags.push(tagYaEn(yaEn));
     if (busqueda && b.grupo && grupoDeEj(x) !== b.grupo) tags.push(`<span class="tag">Otro músculo</span>`);
     if (busqueda && !equipoDisponible(x, equipoNo)) tags.push(`<span class="tag">No disponible en tu gimnasio</span>`);
-    return filaHTML(b, x, hab, usado, null, tags.join(""));
+    return filaHTML(b, x, hab, usado, null, tags.join(""), alias);
   }
 
   /** "Ver más": chips de equipo, lista filtrada y el número que se ve. */
@@ -750,7 +752,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (!q.trim()) return verMasHTML(b, sec.resto, sec.hab, sec.e);
     const lista = buscarPorNombre(contenido.ejercicios, q, 30);
     if (!lista.length) return `<p class="small" role="status">No hay ejercicios con ese nombre.</p>`;
-    const filas = marcarBusqueda(lista, dondeSeVe(sec), usadosDelDia(b));
+    // H12.3: si apareció solo por un alias, "también: {alias}" debajo del nombre.
+    const filas = marcarBusqueda(lista, dondeSeVe(sec), usadosDelDia(b)).map((f) => ({ ...f, alias: lista.alias?.get(f.e.id) || null }));
     return `<div class="vm">
         <h4 class="sec" role="status">Resultados (${lista.length})</h4>
         <ul class="opts">${filas.map((f) => filaMasHTML(b, f, sec.hab, sec.e, true)).join("")}</ul>
@@ -883,13 +886,18 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         // H9: peso de la barra o la máquina (la sugerencia usa la carga total) y "kg c/u".
         // H12.1: en una máquina de placas, un botón pequeño para cambiar cómo se carga.
         carga: conBase(e) ? { ...baseDe(e), etiqueta: etiquetaBase(e, equipoDe(e.id)), seriesPrevio: previo ? conTotal(previo).series : null }
-          : tipoCarga(e, equipoDe(e.id)) === "placas" ? { placas: true, etiqueta: "Placas · cambiar" } : null,
+          : cargaElegible(e) && tipoCarga(e, equipoDe(e.id)) === "placas" ? { placas: true, etiqueta: "Placas · cambiar" } : null,
         unidad: porUnidad(e) && tipo === "peso" ? (e.equipo === "kettlebell" ? "kettlebell" : "mancuerna") : "",
         nota: porUnidad(e) && tipo === "peso" && !avisoMancuernas ? `Anota el peso de una ${e.equipo === "kettlebell" ? "kettlebell" : "mancuerna"}.` : "",
         // H10: sin vez pasada, sugerencia desde un ejercicio parecido (si hay datos de fuerza).
         parecido: previo ? null : parecidoDe(b, e, fase),
         porQueAbierto: porQueAbiertos.has(b.id),
-        seguro: seguroDe(b, e, r?.series || [])
+        seguro: seguroDe(b, e, r?.series || []),
+        // H12.3: botón para pasar a la otra versión de la máquina (se ve solo con la tarjeta
+        // desplegada: lo oculta el CSS, porque abrir la tarjeta no la repinta) y aviso si
+        // antes se marcó la carga contraria de una máquina con carga fija.
+        pareja: cambiable ? parejaDe(e, contenido.ejercicios) : null,
+        avisoCarga: avisoCargaDe(e, cambiable)
       });
     }
 
@@ -1621,13 +1629,10 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     // (o en un registro nuevo, o si cambió el ejercicio) va el peso base actual,
     // si ya está anotado. Un registro de otro día conserva el que tenía; si no
     // tiene, sigue sin él (vale la regla de "aplicar a los anteriores").
-    const antes = registros.get(id);
-    const mismoEj = antes?.ejercicioId === final.ejercicioId;
-    const anotado = equipoBase.has(final.ejercicioId);
-    if (!conBase(e)) delete final.pesoBaseKg;
-    else if (anotado && (final.fecha === hoyStr() || !antes || !mismoEj)) final.pesoBaseKg = equipoDe(final.ejercicioId).pesoBaseKg;
-    else if (mismoEj && Object.prototype.hasOwnProperty.call(antes, "pesoBaseKg")) final.pesoBaseKg = antes.pesoBaseKg;
-    else delete final.pesoBaseKg;
+    // H12.3: en las máquinas de placas con carga fija, ver pesoBaseAlGuardar (carga.js).
+    const kgBase = pesoBaseAlGuardar({ e, equipo: equipoDe(final.ejercicioId), antes: registros.get(id), final, hoy: hoyStr() });
+    if (kgBase === undefined) delete final.pesoBaseKg;
+    else final.pesoBaseKg = kgBase;
     guardarRegistro(id, final);
     // Copia local inmediata (la confirmación de Firestore llega enseguida).
     registros.set(id, { ...final, id, _ms: Date.now() });
@@ -1822,9 +1827,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   function lineaCargaHTML(x) {
     const t = tipoCarga(x, equipoDe(x.id));
     if (!t) return "";
+    // H12.3: si existe la otra versión de la máquina, solo un texto (sin botón).
+    const p = parejaDe(x, contenido.ejercicios);
     return `<p class="small ficha-carga">${t === "placas"
       ? "Pesas apiladas con un pasador: anota el número de la pila."
-      : "Se le cargan discos: anota el peso de los discos; la app suma el de la máquina."}</p>`;
+      : "Se le cargan discos: anota el peso de los discos; la app suma el de la máquina."}${p ? ` También hay versión de ${p.version}.` : ""}</p>`;
   }
   function fichaHTML(b, x) {
     const hab = habitualDe(b), usado = usadoDe(b);
@@ -2945,18 +2952,63 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (enfocar) enfocarEn(bloqueId, '[data-accion="editar-nota"]');
   }
 
+  // ---------- Máquinas de placas y de discos (H12.3) ----------
+  /** Ids de los ejercicios cuyo aviso de carga contraria ya se vio (en este teléfono). */
+  const cargaAvisada = () => {
+    const l = (almacen.leer(CLAVE_CARGA_AVISADA, null) || {})[usuario.uid];
+    return new Set(Array.isArray(l) ? l : []);
+  };
+  function marcarCargaAvisada(ejId) {
+    const todo = almacen.leer(CLAVE_CARGA_AVISADA, null) || {};
+    const l = cargaAvisada();
+    if (l.has(ejId)) return;
+    l.add(ejId);
+    almacen.guardar(CLAVE_CARGA_AVISADA, { ...todo, [usuario.uid]: [...l] });
+  }
+
+  /**
+   * Aviso (una vez) si la persona había marcado la carga contraria de una
+   * máquina con carga fija: {texto, pareja} o null. El botón de la pareja solo
+   * si el bloque deja cambiar el ejercicio. La respuesta guardada no se borra.
+   */
+  function avisoCargaDe(e, cambiable) {
+    const texto = textoContraria(e, equipoDe(e.id));
+    if (!texto || cargaAvisada().has(e.id)) return null;
+    return { texto, pareja: cambiable ? parejaDe(e, contenido.ejercicios) : null };
+  }
+
+  /** "Cambiar a máquina de discos/placas": lo mismo que elegir la pareja con el círculo. */
+  function cambiarAPareja(bloqueId, ejId) {
+    const b = bloques.get(bloqueId)?.b;
+    const actual = b ? usadoDe(b) : null;
+    if (!b || !actual || parejaDe(actual, contenido.ejercicios)?.id !== ejId) return;
+    marcarCargaAvisada(actual.id);
+    elegirHabitual(bloqueId, ejId);
+    // El foco, al botón de vuelta (solo se ve con la tarjeta desplegada) o al título de la tarjeta.
+    if (!abiertas.has(bloqueId) || !enfocarEn(bloqueId, '.log-x [data-accion="pareja"]')) enfocarEn(bloqueId, "button.slot-abrir");
+  }
+
+  /** "Entendido" del aviso de carga contraria. */
+  function cargaEntendido(bloqueId, ejId) {
+    marcarCargaAvisada(ejId);
+    repintarPanel();
+    if (!enfocarEn(bloqueId, "input[data-reg]")) enfocarEn(bloqueId, "button.slot-abrir");
+  }
+
   // ---------- Peso de la barra o la máquina (H9, F-29) y cómo se carga (H12.1) ----------
   /**
    * Abre la hoja del equipo. En las máquinas (placas o discos) empieza por
    * "¿Cómo se carga esta máquina?"; en barra, barra Z y Smith, por el peso.
+   * H12.3: en las máquinas con carga fija no se pregunta la carga (las de
+   * discos van directo al peso; las de placas no abren la hoja).
    * `siguiente` = campo que recibe el foco al cerrar.
    */
   function abrirHojaEquipo(ejId, { siguiente = null } = {}) {
     const e = contenido.ejercicios.get(ejId);
-    if (!e || !(preguntaCarga(e) || conBase(e))) return;
+    if (!e || !(cargaElegible(e) || conBase(e))) return;
     preguntadosBase.add(ejId);
     if (!dialogoEq) dialogoEq = crearHoja("equipo-h", "eq-t", alCerrarHojaEquipo);
-    eqDlg = { ejId, paso: preguntaCarga(e) ? "carga" : "peso", valor: null, campo: null, sugerencias: [], siguiente, origen: document.activeElement };
+    eqDlg = { ejId, paso: cargaElegible(e) ? "carga" : "peso", valor: null, campo: null, sugerencias: [], siguiente, origen: document.activeElement };
     if (!dialogoEq.open) dialogoEq.showModal();
     pintarHojaEquipo();
     dialogoEq.querySelector("#eq-t")?.focus({ preventScroll: true });
@@ -3024,8 +3076,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
 
   function fijarPesoBase(id, kg, aplicar) {
     const e = contenido.ejercicios.get(id);
-    // En una máquina, elegir un peso es elegir "discos" (H12.1).
-    const carga = preguntaCarga(e) ? "discos" : null;
+    // En una máquina, elegir un peso es elegir "discos" (H12.1). H12.3: con carga
+    // fija no se toca la carga guardada (null = se conserva la que había).
+    const carga = cargaElegible(e) ? "discos" : null;
     fijarEquipoEj(id, { pesoBaseKg: kg, aplicarAAnteriores: aplicar, carga });
   }
 
@@ -3052,7 +3105,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   function preguntarBase(input, b) {
     if (input.dataset.campo !== "kg" || !String(input.value).trim()) return;
     const e = contenido.ejercicios.get(registroDe(b)?.ejercicioId);
-    if (!e || !(preguntaCarga(e) || conBase(e)) || equipoBase.has(e.id) || preguntadosBase.has(e.id)) return;
+    if (!e || !(cargaElegible(e) || conBase(e)) || equipoBase.has(e.id) || preguntadosBase.has(e.id)) return;
     const j = +input.dataset.j;
     abrirHojaEquipo(e.id, { siguiente: `input[data-reg="${CSS.escape(b.id)}"][data-j="${j}"][data-campo="reps"]` });
   }
@@ -3243,6 +3296,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (d.accion === "quitar-molestias") quitarMolestias();
     else if (d.accion === "editar-nota") editarNota(d.bloqueId);
     else if (d.accion === "peso-base") abrirHojaEquipo(d.ej);
+    else if (d.accion === "pareja") cambiarAPareja(d.bloqueId, d.ej);
+    else if (d.accion === "carga-entendido") cargaEntendido(d.bloqueId, d.ej);
     else if (d.accion === "eq-carga") elegirCarga(d.carga);
     else if (d.accion === "eq-sugerida") elegirCarga(d.carga, d.kg === "" || d.kg == null ? null : Number(d.kg));
     else if (d.accion === "eq-valor") elegirPesoBase(Number(d.kg));

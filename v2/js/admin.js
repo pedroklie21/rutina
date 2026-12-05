@@ -8,6 +8,7 @@ import { db } from "./firebase.js";
 import { alCambiarSesion, entrarConGoogle, cerrarSesion } from "./auth.js";
 import { ADMIN_EMAIL } from "./firebase-config.js";
 import { VERSION } from "./version.js";
+import { huellaEjercicios } from "./huella.js";
 
 const vista = document.getElementById("vista");
 document.getElementById("version").textContent = VERSION;
@@ -301,7 +302,9 @@ const textoMusculos = (m) => `${(m.musculos || []).length} músculos · ${(m.gru
 
 function resumenSemilla({ ejercicios, indice, rutinas, musculos, claves, programa, fuerza }) {
   return {
-    ejercicios: (ejercicios.ejercicios || []).length,
+    // H12.3: cantidad y huella del contenido (si cambia un ejercicio, la fila sale en amarillo).
+    ejercicios: `${(ejercicios.ejercicios || []).length} · ${huellaEjercicios(ejercicios)}`,
+    total: (ejercicios.ejercicios || []).length,
     rutinas: new Map(rutinas.map((r) => [r.id, { nombre: r.nombre || r.id, texto: textoRutina(r) }])),
     recomendada: indice.recomendada,
     musculos: textoMusculos(musculos),
@@ -331,7 +334,7 @@ async function leerEstadoFirestore() {
   const p = programa.exists() ? programa.data() : null;
   const s = semilla.exists() ? semilla.data() : null;
   return {
-    ejercicios: cuenta.data().count,
+    ejercicios: `${cuenta.data().count} · ${s?.ejerciciosHuella || "sin huella"}`,
     rutinas: lista,
     recomendada: recomendada.exists() ? recomendada.data().recomendada || "—" : "—",
     musculos: m ? textoMusculos(m) : "—",
@@ -360,6 +363,7 @@ async function cargarEnFirestore({ ejercicios, indice, rutinas, musculos, claves
   lote.set(doc(db, "config", "semilla"), {
     ejerciciosVersion: ejercicios.version,
     ejerciciosTotal: ejercicios.ejercicios.length,
+    ejerciciosHuella: huellaEjercicios(ejercicios),
     rutinas: Object.fromEntries(rutinas.map((r) => [r.id, r.version ?? null])),
     recomendada: indice.recomendada,
     clavesVersion: claves.version ?? null,
@@ -492,7 +496,7 @@ async function vistaAdmin(usuario) {
   const estado = document.getElementById("estado");
   boton.onclick = async () => {
     const nr = resumen.rutinas.size;
-    if (!confirm(`¿Cargar ${resumen.ejercicios} ejercicios, ${nr === 1 ? "la rutina" : `las ${nr} rutinas`}, los músculos, las claves, el programa y las equivalencias de fuerza en Firestore?`)) return;
+    if (!confirm(`¿Cargar ${resumen.total} ejercicios, ${nr === 1 ? "la rutina" : `las ${nr} rutinas`}, los músculos, las claves, el programa y las equivalencias de fuerza en Firestore?`)) return;
     boton.disabled = true;
     estado.className = "small";
     estado.textContent = "Guardando…";

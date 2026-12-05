@@ -100,27 +100,49 @@ const activo = (e) => e && e.activo !== false;
 const porNombre = (a, b) => String(a.nombre).localeCompare(String(b.nombre), "es");
 
 /**
+ * H12.3: alias que hizo aparecer al ejercicio en la búsqueda. null si coincide
+ * el nombre (o si no coincide nada); si no, el PRIMER alias que contiene `q`,
+ * tal como está escrito en la librería.
+ */
+export function aliasQueCoincide(e, q) {
+  const t = normalizar(q).trim();
+  if (!t || !e || normalizar(e.nombre).includes(t)) return null;
+  return (Array.isArray(e.alias) ? e.alias : []).find((a) => normalizar(a).includes(t)) ?? null;
+}
+
+/**
  * "Buscar por nombre" (H11.1; H12.1 también en la tarjeta abierta): ejercicios
  * activos cuyo nombre o algún alias contiene `q` (sin acentos y sin distinguir
  * mayúsculas), ordenados por nombre. Máximo `max` resultados.
+ * H12.3: la lista trae además `alias`, un Map id → alias que coincidió, solo
+ * con los que aparecen por un alias y no por el nombre ("también: Supine press").
+ * Sigue siendo una lista de ejercicios: quien ya la usaba no cambia (`alias`
+ * no es enumerable, así que no cuenta al comparar o copiar la lista).
  * @param {Map|Iterable} ejercicios  Map id → ejercicio (o una lista)
+ * @returns {Array<object> & {alias: Map<string, string>}}
  */
 export function buscarPorNombre(ejercicios, q, max = 30) {
   const t = normalizar(q).trim();
-  if (!t) return [];
+  if (!t) return conAlias([], new Map());
   const lista = ejercicios instanceof Map ? [...ejercicios.values()] : [...(ejercicios || [])];
-  return lista
+  const out = lista
     .filter((e) => activo(e) && [e.nombre, ...(Array.isArray(e.alias) ? e.alias : [])].some((n) => normalizar(n).includes(t)))
     .sort(porNombre)
     .slice(0, max);
+  const alias = new Map();
+  for (const e of out) { const a = aliasQueCoincide(e, q); if (a) alias.set(e.id, a); }
+  return conAlias(out, alias);
 }
+
+const conAlias = (lista, alias) => Object.defineProperty(lista, "alias", { value: alias, enumerable: false });
 
 /**
  * Opciones para cambiar el ejercicio de un registro:
  *   bloque:    las opciones del bloque del registro (en su orden)
  *   parecidos: ejercicios de la librería con el mismo patrón y músculo principal
  *              que el ejercicio actual o que alguna opción del bloque
- *   busqueda:  con `q`, los ejercicios cuyo nombre o alias la contienen (sin acentos, máx. 30)
+ *   busqueda:  con `q`, los ejercicios cuyo nombre o alias la contienen (sin acentos, máx. 30;
+ *              H12.3: con `busqueda.alias`, el alias que coincidió)
  * Nunca incluye el ejercicio actual ni ejercicios inactivos, y no repite.
  * @param {object} op
  * @param {object} op.registro
