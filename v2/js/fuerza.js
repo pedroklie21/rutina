@@ -12,7 +12,7 @@
 // kgEquivalentes = e1RM (carga total) × multiplicador ÷ relativa  → kg del ancla.
 // Un ejercicio que no está en fuerza.json no tiene equivalencia.
 import { unoRM, seriesValidas, tipoDe, fkg, fechaCorta } from "./registro.js";
-import { cargaTotal, usaPesoBase } from "./carga.js";
+import { cargaTotal } from "./carga.js";
 import { esDescarga } from "./programa.js";
 import { unidadKg } from "./util.js";
 
@@ -85,7 +85,7 @@ export const cuentaParaCalcular = (r, sinFallo) => !(sinFallo?.size && r?.fase !
  */
 export function e1rmRegistro(registro, ejercicio, equipo) {
   if (!registro || !ejercicio || tipoDe(ejercicio) !== "peso" || !Array.isArray(registro.series)) return null;
-  const total = usaPesoBase(ejercicio) ? cargaTotal(registro, equipo) : registro;
+  const total = cargaTotal(registro, equipo, ejercicio);
   const enRango = (s) => s && s.reps >= 1 && s.reps <= REPS_MAX;
   const rm = unoRM(seriesValidas(total.series.filter(enRango), "peso"));
   if (!(rm > 0)) return null;

@@ -96,8 +96,8 @@ export function miEquipoSeccionHTML({ items, equipoNo }) {
       <span>${esc(q.txt)}</span>
     </label>`).join("");
   return `<section class="panel ajuste">
-      <h3>Peso de la barra y la máquina</h3>
-      <p class="small">En la casilla anotas solo los discos. La app suma este peso para el 1RM, las mejoras y la sugerencia.</p>
+      <h3>Barra y máquinas</h3>
+      <p class="small">Cómo se carga cada máquina en tu gimnasio y cuánto pesan la barra o la máquina sin discos. En la casilla anotas solo los discos (o el número de la pila); la app suma este peso para el 1RM, las mejoras y la sugerencia.</p>
       ${miEquipoHTML(items)}
     </section>
     <section class="panel ajuste">

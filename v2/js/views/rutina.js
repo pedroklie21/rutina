@@ -15,7 +15,7 @@ import {
 import { mapaCorporal } from "../mapa.js";
 import { aviso, ocultar } from "../aviso.js";
 import {
-  esc, formatoSeries, discoDe, etiquetaEquipo, yt, img, ICON_PLAY, ICON_IMG, hoyStr, almacen, equipoDisponible,
+  esc, formatoSeries, discoDe, etiquetaEquipo, enlacesTecnica, ICON_PLAY, ICON_IMG, hoyStr, almacen, equipoDisponible,
   ARTICULACIONES, nombreArticulacion, cargasMolestas, porUnidad, unidadKg
 } from "../util.js";
 import { fuerzaValida, fasesSinFallo, calibrar, sugerenciaParecida, equivalenteVisible, datosDe as datosFuerza, NOMBRE_CONFIANZA } from "../fuerza.js";
@@ -41,8 +41,10 @@ import { resumenHTML } from "./resumen-ui.js";
 import { resumenCuerpo, cambioCorporal, resumenCompartido, textoCambio, leerMedida, f1, ultimoPeso, pesoInicial } from "../cuerpo.js";
 import { cuerpoHTML } from "./cuerpo-ui.js";
 import {
-  usaPesoBase, tipoBase, cargaTotal, conCargaTotal, pesoBaseActual, etiquetaBase, pesoBaseValido, hayQuePreguntarAnteriores
+  usaPesoBase, cargaTotal, conCargaTotal, pesoBaseActual, etiquetaBase, pesoBaseValido, hayQuePreguntarAnteriores,
+  tipoCarga, equipoEfectivo, preguntaCarga, nombreBase
 } from "../carga.js";
+import { buscarPorNombre, ordenarVerMas } from "../opciones.js";
 import { hojaEquipoHTML } from "./equipo-ui.js";
 import { compartirTexto, compartirLink, estadoInstalacion, instalar, alCambiarInstalacion } from "../plataforma.js";
 import { CLAVE_INSTALAR, registrarVisita, marcarSesionTerminada, ocultar as ocultarInstalar, mostrarTarjeta } from "../instalar.js";
@@ -188,6 +190,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   const consejosAbiertos = new Set(); // bloques con el consejo completo a la vista
   const verMas = new Set();   // bloques con "Ver más" desplegado
   const filtroEquipo = new Map(); // bloqueId → categoría del filtro de "Ver más"
+  const busquedas = new Map();    // bloqueId → texto de "Buscar por nombre" (H12.1)
   let favoritos = new Set();  // ejercicioId marcados con la estrella (perfil)
   let ficha = null;           // { bloqueId, ejId }: vista previa abierta
   let dialogo = null;         // <dialog> de la vista previa
@@ -405,12 +408,19 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
 
   // ---------- Peso de la barra o la máquina (H9, F-29) ----------
   const equipoDe = (ejId) => equipoBase.get(ejId);
-  /** Registro con la carga total (discos + peso base) si el ejercicio lo lleva; si no, el mismo. */
-  const conTotal = (r) => (usaPesoBase(contenido.ejercicios.get(r?.ejercicioId)) ? cargaTotal(r, equipoDe(r.ejercicioId)) : r);
+  /**
+   * ¿El ejercicio suma un peso base para esta persona? H12.1: en las máquinas
+   * depende de cómo se carga SU máquina (tipoCarga: placas o discos).
+   */
+  const conBase = (e) => !!e && usaPesoBase(e, equipoDe(e.id));
+  /** Equipo que se muestra en la tarjeta y la ficha: el tipo efectivo de la persona (H12.1). */
+  const equipoVisto = (e) => equipoEfectivo(e, equipoDe(e?.id));
+  /** Registro con la carga total (discos + peso base) si corresponde; si no, el mismo. */
+  const conTotal = (r) => { const e = contenido.ejercicios.get(r?.ejercicioId); return e ? cargaTotal(r, equipoDe(r.ejercicioId), e) : r; };
   /** Todos los registros propios con la carga total (para 1RM, "mejoró", tendencia y gráficas). */
   const registrosTotales = () => conCargaTotal(registros.values(), contenido.ejercicios, equipoDe);
   /** Peso base de hoy del ejercicio y su nombre ("la barra" / "la máquina"). */
-  const baseDe = (e) => ({ base: pesoBaseActual(equipoDe(e.id)), nombreBase: tipoBase(e) === "maquina" ? "la máquina" : "la barra" });
+  const baseDe = (e) => ({ base: pesoBaseActual(equipoDe(e.id), e), nombreBase: nombreBase(e) });
 
   // ---------- Fuerza: kg equivalentes y sugerencia desde un ejercicio parecido (H10) ----------
   /** config/fuerza (o null: sin él, todo sigue como antes del H10). */
@@ -470,8 +480,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     return sugerenciaParecida({
       e, repsMin: b.repsMin, registros: propiosCalc(), fecha: fecha(), ejercicios: contenido.ejercicios, equipoDe,
       fuerza: fz, calibrada: calibrada(), sinFallo: sinFallo(), descarga: esDescarga(fase),
-      base: usaPesoBase(e)
-        ? { usa: true, kg: typeof eq?.pesoBaseKg === "number" ? eq.pesoBaseKg : null, nombre: tipoBase(e) === "maquina" ? "la máquina" : "la barra" }
+      base: conBase(e)
+        ? { usa: true, kg: typeof eq?.pesoBaseKg === "number" ? eq.pesoBaseKg : null, nombre: nombreBase(e) }
         : null
     });
   }
@@ -481,7 +491,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
    * ejercicio lleva peso base, se muestran los discos a cargar (o "solo la barra").
    */
   function aproxConBase(pasos, e, previo) {
-    if (!usaPesoBase(e)) return aproximacion(pasos, previo ? kgTrabajo(previo.series) : 0, e.incrementoKg);
+    if (!conBase(e)) return aproximacion(pasos, previo ? kgTrabajo(previo.series) : 0, e.incrementoKg);
     const { base, nombreBase } = baseDe(e);
     const lista = aproximacion(pasos, previo ? kgTrabajo(conTotal(previo).series) : 0, e.incrementoKg);
     if (!base) return lista;
@@ -604,6 +614,15 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
 
   const etiquetaHoy = () => (fecha() === hoyStr() ? "Solo hoy" : "Solo esta sesión");
 
+  /** Botones Video e Imágenes (H12.1: con `busqueda` si el ejercicio la trae). */
+  function enlacesHTML(e) {
+    const l = enlacesTecnica(e);
+    return `<div class="links">
+          <a href="${esc(l.video)}" target="_blank" rel="noopener">${ICON_PLAY}Video</a>
+          <a href="${esc(l.imagenes)}" target="_blank" rel="noopener">${ICON_IMG}Imágenes</a>
+        </div>`;
+  }
+
   /** Estrella de favorito (no elige el ejercicio). */
   function estrellaHTML(b, x, conTexto = false) {
     const on = favoritos.has(x.id);
@@ -629,7 +648,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
           <span class="radio k-${ko}">${ICON_CHECK}</span>
           <span class="body">
             <span class="name">${esc(o.nombre)}</span>
-            <span class="type k-${ko}">${esc(etiquetaEquipo(o.equipo))}</span>
+            <span class="type k-${ko}">${esc(etiquetaEquipo(equipoVisto(o)))}</span>
             ${noDisp ? `<span class="tag nd">No disponible en tu gimnasio</span>` : ""}
             ${molesta.length ? `<span class="tag nd">Carga ${esc(molesta.map((c) => nombreArticulacion(c).toLocaleLowerCase("es")).join(", "))}</span>` : ""}
           </span>
@@ -644,7 +663,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
    * Último hecho, Favoritos y Ver más: el círculo elige directo, el nombre
    * abre la vista previa (sin elegir) y la estrella marca el favorito.
    */
-  function filaHTML(b, x, hab, usado, fechaTag = null) {
+  function filaHTML(b, x, hab, usado, fechaTag = null, extra = "") {
     const k = discoDe(x.equipo), marcada = x.id === hab.id;
     const hoyActivo = x.id === usado.id && usado.id !== hab.id;
     return `<li class="fila-x">
@@ -652,10 +671,37 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
           aria-label="${esc(x.nombre)}" data-usar="${esc(b.id)}" data-ej="${esc(x.id)}"><span class="radio k-${k}">${ICON_CHECK}</span></button>
         <button class="opt-nombre" type="button" data-ficha="${esc(b.id)}" data-ej="${esc(x.id)}" aria-haspopup="dialog">
           <span class="name">${esc(x.nombre)}</span>
-          <span class="alt-meta"><span class="type k-${k}">${esc(etiquetaEquipo(x.equipo))}</span>${hoyActivo ? `<span class="tag hoy">${esc(etiquetaHoy())}</span>` : ""}${etiquetasHTML(x, fechaTag)}</span>
+          <span class="alt-meta"><span class="type k-${k}">${esc(etiquetaEquipo(equipoVisto(x)))}</span>${hoyActivo ? `<span class="tag hoy">${esc(etiquetaHoy())}</span>` : ""}${extra}${etiquetasHTML(x, fechaTag)}</span>
         </button>
         ${estrellaHTML(b, x)}
       </li>`;
+  }
+
+  /**
+   * H12.1: ejercicios que ya son la elección (el de la sesión) de OTRO bloque
+   * del mismo día → nombre de ese bloque.
+   */
+  function usadosDelDia(b) {
+    const diaId = bloques.get(b.id)?.diaId;
+    const m = new Map();
+    for (const { b: otro, diaId: d } of bloques.values()) {
+      if (d !== diaId || otro.id === b.id) continue;
+      const x = habitualDe(otro) ? usadoDe(otro) : null;
+      if (x && !m.has(x.id)) m.set(x.id, otro.nombre);
+    }
+    return m;
+  }
+
+  /** Grupo muscular de un ejercicio (el de su músculo principal en config/musculos). */
+  const grupoDeEj = (x) => contenido.musculos.get(x.musculoPrincipal)?.grupo || x.musculoPrincipal;
+
+  /** Fila de "Ver más" o de la búsqueda, con "Ya está en…" (y, en la búsqueda, "Otro músculo" y "No disponible"). */
+  function filaMasHTML(b, { e: x, yaEn }, hab, usado, busqueda = false) {
+    const tags = [];
+    if (yaEn) tags.push(`<span class="tag ya">Ya está en ${esc(yaEn)}</span>`);
+    if (busqueda && b.grupo && grupoDeEj(x) !== b.grupo) tags.push(`<span class="tag">Otro músculo</span>`);
+    if (busqueda && !equipoDisponible(x, equipoNo)) tags.push(`<span class="tag">No disponible en tu gimnasio</span>`);
+    return filaHTML(b, x, hab, usado, null, tags.join(""));
   }
 
   /** "Ver más": chips de equipo, lista filtrada y el número que se ve. */
@@ -676,12 +722,42 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
           return `<button class="chip-f" type="button" data-filtro="${esc(b.id)}" data-valor="${f.id}" aria-pressed="${f.id === filtro}">${esc(f.txt)} <span class="n">${n}</span></button>`;
         }).join("")}</div>`
       : "";
+    // H12.1: los que ya están en otro bloque del día van al final, con la etiqueta.
+    const filas = ordenarVerMas(visibles, usadosDelDia(b));
     return `<div class="vm">
         <h4 class="sec">Más alternativas (${visibles.length})</h4>
         ${chips}
-        <ul class="opts">${visibles.map((x) => filaHTML(b, x, hab, usado)).join("")}</ul>
+        <ul class="opts">${filas.map((f) => filaMasHTML(b, f, hab, usado)).join("")}</ul>
         <button class="btn quiet vermas" type="button" data-vermas="${esc(b.id)}" aria-expanded="true">Ver menos</button>
       </div>`;
+  }
+
+  /**
+   * H12.1: "Buscar por nombre" en toda la librería activa (nombre y alias, sin
+   * acentos, máx. 30), sin los que ya se ven arriba. Con texto, ocupa el lugar de "Ver más".
+   */
+  function resultadosHTML(b, mostrados, resto, hab, usado) {
+    const q = busquedas.get(b.id) || "";
+    if (!q.trim()) return verMasHTML(b, resto, hab, usado);
+    const lista = buscarPorNombre(contenido.ejercicios, q, 30).filter((x) => !mostrados.has(x.id));
+    if (!lista.length) return `<p class="small" role="status">No hay ejercicios con ese nombre.</p>`;
+    const filas = ordenarVerMas(lista, usadosDelDia(b));
+    return `<div class="vm">
+        <h4 class="sec" role="status">Resultados (${lista.length})</h4>
+        <ul class="opts">${filas.map((f) => filaMasHTML(b, f, hab, usado, true)).join("")}</ul>
+      </div>`;
+  }
+
+  /** Ids que ya se ven en Recomendados, Último hecho y Favoritos (la búsqueda no los repite). */
+  const mostradosDe = ({ rec, ultimo, favs }) => new Set([...rec, ...(ultimo ? [ultimo.e] : []), ...favs].map((x) => x.id));
+
+  /** Campo "Buscar por nombre" y, debajo, "Ver más" o los resultados. */
+  function masHTML(b, sec) {
+    return `<div class="busca-op">
+        <input class="field" type="search" id="busca-${esc(b.id)}" data-busca="${esc(b.id)}" value="${esc(busquedas.get(b.id) || "")}"
+          placeholder="Buscar por nombre" aria-label="Buscar un ejercicio por nombre" autocomplete="off" enterkeyhint="search">
+      </div>
+      <div data-mas="${esc(b.id)}">${resultadosHTML(b, mostradosDe(sec), sec.resto, sec.hab, sec.e)}</div>`;
   }
 
   /** "Me molesta…" (H9, F-23): chips de articulaciones, guardados en el perfil privado. */
@@ -729,7 +805,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const titulo = `
         <span class="num">${i + 1} · ${esc(b.nombre)}</span>
         <span class="ex-nombre">${e ? esc(e.nombre) : "Sin ejercicio disponible"}</span>
-        ${e ? `<span class="type k-${k}"><i class="plate"></i>${esc(etiquetaEquipo(e.equipo))}</span>` : ""}`;
+        ${e ? `<span class="type k-${k}"><i class="plate"></i>${esc(etiquetaEquipo(equipoVisto(e)))}</span>` : ""}`;
     const cabeza = cambiable
       ? `<button class="slot-abrir" type="button" data-abrir="${esc(b.id)}" aria-expanded="${abierta}" aria-controls="${idc}">
           <span class="slot-tit">${titulo}</span>
@@ -747,10 +823,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         ${e.consejo ? `<button class="tip${consejoAbierto ? " abierto" : ""}" type="button" data-consejo="${esc(b.id)}" aria-expanded="${consejoAbierto}">${esc(e.consejo)}</button>` : ""}
         <p class="musc">${esc(musculosTexto(e))}</p>
         ${notaHTML(b, e)}
-        <div class="links">
-          <a href="${yt(e.nombre)}" target="_blank" rel="noopener">${ICON_PLAY}Video</a>
-          <a href="${img(e.nombre)}" target="_blank" rel="noopener">${ICON_IMG}Imágenes</a>
-        </div>`
+        ${enlacesHTML(e)}`
       : `<p class="small">Las opciones de este bloque no están en la librería. Hay que volver a cargar los datos en Administración.</p>`;
 
     const arriba = `
@@ -782,7 +855,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
           <ul class="opts">${filaHTML(b, ultimo.e, hab, e, fechaCorta(ultimo.fecha))}</ul>` : ""}
           ${favs.length ? `<h4 class="sec">Favoritos</h4>
           <ul class="opts">${favs.map((x) => filaHTML(b, x, hab, e)).join("")}</ul>` : ""}
-          ${verMasHTML(b, resto, hab, e)}
+          ${masHTML(b, { hab, e, rec, ultimo, favs, resto })}
         </div>
       </div>` : "";
 
@@ -800,7 +873,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         objetivo, rpe: rpeDe(fase), descarga: desc,
         masSerie: desc && objetivo < (b.series || 1),
         // H9: peso de la barra o la máquina (la sugerencia usa la carga total) y "kg c/u".
-        carga: usaPesoBase(e) ? { ...baseDe(e), etiqueta: etiquetaBase(e, equipoDe(e.id)), seriesPrevio: previo ? conTotal(previo).series : null } : null,
+        // H12.1: en una máquina de placas, un botón pequeño para cambiar cómo se carga.
+        carga: conBase(e) ? { ...baseDe(e), etiqueta: etiquetaBase(e, equipoDe(e.id)), seriesPrevio: previo ? conTotal(previo).series : null }
+          : tipoCarga(e, equipoDe(e.id)) === "placas" ? { placas: true, etiqueta: "Placas · cambiar" } : null,
         unidad: porUnidad(e) && tipo === "peso" ? (e.equipo === "kettlebell" ? "kettlebell" : "mancuerna") : "",
         nota: porUnidad(e) && tipo === "peso" && !avisoMancuernas ? `Anota el peso de una ${e.equipo === "kettlebell" ? "kettlebell" : "mancuerna"}.` : "",
         // H10: sin vez pasada, sugerencia desde un ejercicio parecido (si hay datos de fuerza).
@@ -1082,11 +1157,13 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     });
   }
 
-  /** Ejercicios para Ajustes → Mi equipo: los que tienen peso base anotado y los de la rutina actual que lo llevan. */
+  /** Ejercicios de Ajustes → Mi equipo: barra, Smith o máquina (H12.1: también las de placas). */
+  const conEquipo = (e) => !!e && (preguntaCarga(e) || conBase(e));
+  /** Los que tienen documento de equipo y los de la rutina actual que lo admiten. */
   function itemsEquipo() {
     const ids = new Set(equipoBase.keys());
-    for (const { b } of bloques.values()) { const e = habitualDe(b); if (e && usaPesoBase(e)) ids.add(e.id); }
-    return [...ids].map((id) => contenido.ejercicios.get(id)).filter((e) => e && usaPesoBase(e))
+    for (const { b } of bloques.values()) { const e = habitualDe(b); if (conEquipo(e)) ids.add(e.id); }
+    return [...ids].map((id) => contenido.ejercicios.get(id)).filter(conEquipo)
       .sort((a, c) => a.nombre.localeCompare(c.nombre, "es")).map((e) => ({ e, equipo: equipoDe(e.id) }));
   }
 
@@ -1127,8 +1204,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   /** "Incluye la barra (20 kg)" para las tarjetas de Yo (H9): ahí los kg son la carga total. */
   function notaBaseCorta(ejId) {
     const e = contenido.ejercicios.get(ejId);
-    const base = e && usaPesoBase(e) ? pesoBaseActual(equipoDe(ejId)) : 0;
-    return base ? `Incluye ${tipoBase(e) === "maquina" ? "la máquina" : "la barra"} (${f1(base)} kg)` : "";
+    const base = conBase(e) ? pesoBaseActual(equipoDe(ejId), e) : 0;
+    return base ? `Incluye ${nombreBase(e)} (${f1(base)} kg)` : "";
   }
 
   /** Nombre de una fase por su id (de config/programa). */
@@ -1171,7 +1248,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       ancla: df && df.ancla !== id ? anc?.nombre || df.ancla : null,
       anclaUnidad: df ? unidadKg(anc || e) : "kg",
       anclaMult: df ? datosFuerza(fz, df.ancla)?.multiplicador || 1 : 1,
-      nombreBase: e && tipoBase(e) === "maquina" ? "la máquina" : "la barra"
+      nombreBase: nombreBase(e)
     };
   }
 
@@ -1476,7 +1553,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         selector = a.tagName.toLowerCase() + Object.entries(a.dataset).map(([k, v]) =>
           `[data-${k.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase())}="${CSS.escape(v)}"]`).join("");
       }
-      if (a.tagName === "INPUT" && a.type === "text") cursor = [a.selectionStart, a.selectionEnd];
+      if (a.tagName === "INPUT" && (a.type === "text" || a.type === "search")) cursor = [a.selectionStart, a.selectionEnd];
     }
     caja.innerHTML = panelHTML();
     const nav = vista.querySelector("nav.tabs");
@@ -1539,7 +1616,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const antes = registros.get(id);
     const mismoEj = antes?.ejercicioId === final.ejercicioId;
     const anotado = equipoBase.has(final.ejercicioId);
-    if (!usaPesoBase(e)) delete final.pesoBaseKg;
+    if (!conBase(e)) delete final.pesoBaseKg;
     else if (anotado && (final.fecha === hoyStr() || !antes || !mismoEj)) final.pesoBaseKg = equipoDe(final.ejercicioId).pesoBaseKg;
     else if (mismoEj && Object.prototype.hasOwnProperty.call(antes, "pesoBaseKg")) final.pesoBaseKg = antes.pesoBaseKg;
     else delete final.pesoBaseKg;
@@ -1724,6 +1801,14 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   }
 
   // ---------- Vista previa (ficha) ----------
+  /** H12.1: en una máquina, cómo se anota según cómo se carga la de esta persona. */
+  function lineaCargaHTML(x) {
+    const t = tipoCarga(x, equipoDe(x.id));
+    if (!t) return "";
+    return `<p class="small ficha-carga">${t === "placas"
+      ? "Pesas apiladas con un pasador: anota el número de la pila."
+      : "Se le cargan discos: anota el peso de los discos; la app suma el de la máquina."}</p>`;
+  }
   function fichaHTML(b, x) {
     const hab = habitualDe(b), usado = usadoDe(b);
     const k = discoDe(x.equipo);
@@ -1736,7 +1821,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     return `<div class="ficha-c">
         <div class="eyebrow">${esc(b.nombre)}</div>
         <h3 id="ficha-t" tabindex="-1">${esc(x.nombre)}</h3>
-        <div class="alt-meta"><span class="type k-${k}"><i class="plate"></i>${esc(etiquetaEquipo(x.equipo))}</span>${etiquetasHTML(x)}</div>
+        <div class="alt-meta"><span class="type k-${k}"><i class="plate"></i>${esc(etiquetaEquipo(equipoVisto(x)))}</span>${etiquetasHTML(x)}</div>
+        ${lineaCargaHTML(x)}
         ${mini || mapa ? `<div class="ficha-vis">
           ${mini ? `<div class="mini"><img src="${esc(mini)}" alt="" loading="lazy"></div>` : ""}
           ${mapa || ""}
@@ -1744,10 +1830,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         <p class="musc"><span class="lbl">Principal:</span> ${esc(nombreMusculo(x.musculoPrincipal))}</p>
         ${sec ? `<p class="musc"><span class="lbl">Secundarios:</span> ${esc(sec)}</p>` : ""}
         ${x.consejo ? `<p class="ficha-tip">${esc(x.consejo)}</p>` : ""}
-        <div class="links">
-          <a href="${yt(x.nombre)}" target="_blank" rel="noopener">${ICON_PLAY}Video</a>
-          <a href="${img(x.nombre)}" target="_blank" rel="noopener">${ICON_IMG}Imágenes</a>
-        </div>
+        ${enlacesHTML(x)}
         ${prev ? `<p class="prev">La vez pasada (${esc(fechaCorta(prev.fecha))}): <b>${esc(textoSeries(prev.series, tipo))}</b></p>` : ""}
         <div class="ficha-b">
           ${esHab
@@ -1826,8 +1909,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (!t) return cerrarDetalle();
     const enCerrar = document.activeElement?.hasAttribute?.("data-cerrar") && dialogoDet.contains(document.activeElement);
     const e = contenido.ejercicios.get(t.id);
-    const base = e && usaPesoBase(e) ? pesoBaseActual(equipoDe(e.id)) : 0;
-    const notaBase = base ? `Las series y el 1RM incluyen ${tipoBase(e) === "maquina" ? "la máquina" : "la barra"} (${f1(base)} kg) además de los discos.` : "";
+    const base = conBase(e) ? pesoBaseActual(equipoDe(e.id), e) : 0;
+    const notaBase = base ? `Las series y el 1RM incluyen ${nombreBase(e)} (${f1(base)} kg) además de los discos.` : "";
     dialogoDet.innerHTML = detalleHTML({ t, rutina: contenido.rutina, rutinas, hoy: hoyStr(), nombreFase, notaBase, equivalente: equivalenteDe(e), equivAbierto, dudosos: dudosos() });
     if (enCerrar) dialogoDet.querySelector("[data-cerrar]")?.focus({ preventScroll: true });
   }
@@ -2845,23 +2928,30 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (enfocar) enfocarEn(bloqueId, '[data-accion="editar-nota"]');
   }
 
-  // ---------- Peso de la barra o la máquina (H9, F-29) ----------
-  /** Abre la hoja "¿Cuánto pesa la barra sin discos?". `siguiente` = campo que recibe el foco al cerrar. */
+  // ---------- Peso de la barra o la máquina (H9, F-29) y cómo se carga (H12.1) ----------
+  /**
+   * Abre la hoja del equipo. En las máquinas (placas o discos) empieza por
+   * "¿Cómo se carga esta máquina?"; en barra, barra Z y Smith, por el peso.
+   * `siguiente` = campo que recibe el foco al cerrar.
+   */
   function abrirHojaEquipo(ejId, { siguiente = null } = {}) {
     const e = contenido.ejercicios.get(ejId);
-    if (!e || !usaPesoBase(e)) return;
+    if (!e || !(preguntaCarga(e) || conBase(e))) return;
     preguntadosBase.add(ejId);
     if (!dialogoEq) dialogoEq = crearHoja("equipo-h", "eq-t", alCerrarHojaEquipo);
-    eqDlg = { ejId, paso: "peso", valor: null, campo: null, sugerencias: [], siguiente, origen: document.activeElement };
+    eqDlg = { ejId, paso: preguntaCarga(e) ? "carga" : "peso", valor: null, campo: null, sugerencias: [], siguiente, origen: document.activeElement };
     if (!dialogoEq.open) dialogoEq.showModal();
     pintarHojaEquipo();
     dialogoEq.querySelector("#eq-t")?.focus({ preventScroll: true });
     // Sugerencias del grupo: lo que anotaron los demás miembros (caché primero).
     const otros = miembros().filter((m) => !m.esYo);
-    Promise.all(otros.map(async (m) => ({ nombre: String(m.nombre || "").trim().split(/\s+/)[0] || "Alguien", kg: await leerEquipoDe(m.uid, ejId) }))).then((lista) => {
+    Promise.all(otros.map(async (m) => ({ nombre: String(m.nombre || "").trim().split(/\s+/)[0] || "Alguien", eq: await leerEquipoDe(m.uid, ejId) }))).then((lista) => {
       if (!eqDlg || eqDlg.ejId !== ejId) return;
-      eqDlg.sugerencias = lista.filter((x) => typeof x.kg === "number");
-      if (eqDlg.sugerencias.length && eqDlg.paso === "peso") pintarHojaEquipo();
+      // Sin `carga` guardada, el del otro miembro es el de la librería (igual que el propio).
+      eqDlg.sugerencias = lista.filter((x) => x.eq).map((x) => ({
+        nombre: x.nombre, kg: x.eq.kg, carga: preguntaCarga(e) ? tipoCarga(e, x.eq) : null
+      })).filter((x) => x.carga || typeof x.kg === "number");
+      if (eqDlg.sugerencias.length) pintarHojaEquipo();
     });
   }
 
@@ -2885,39 +2975,67 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     destino?.focus?.({ preventScroll: true });
   }
 
+  /** Pasa a otro paso de la hoja y lleva el foco al título. */
+  function pasoHojaEquipo(paso, valor = null) {
+    eqDlg.paso = paso;
+    eqDlg.valor = valor;
+    pintarHojaEquipo();
+    dialogoEq.querySelector("#eq-t")?.focus({ preventScroll: true });
+  }
+
+  /**
+   * H12.1: la persona eligió cómo se carga su máquina. Placas → se guarda y
+   * listo (sin peso). Discos → sigue "¿Cuánto pesa la máquina sin discos?"
+   * (o, con `kg` de una sugerencia del grupo, se usa ese peso).
+   */
+  function elegirCarga(carga, kg) {
+    if (!eqDlg) return;
+    const id = eqDlg.ejId;
+    if (carga === "placas") return fijarEquipoEj(id, { ...(equipoDe(id) || { pesoBaseKg: null, aplicarAAnteriores: null }), carga: "placas" });
+    if (typeof kg === "number") return elegirPesoBase(kg);
+    pasoHojaEquipo("peso");
+  }
+
   /** Guarda el peso base elegido (número o null = "No sé"); si hace falta, pregunta por los registros anteriores. */
   function elegirPesoBase(kg) {
     if (!eqDlg) return;
     const id = eqDlg.ejId;
     const equipo = equipoDe(id);
-    if (hayQuePreguntarAnteriores(registros.values(), id, equipo, kg)) {
-      eqDlg.paso = "anteriores";
-      eqDlg.valor = kg;
-      pintarHojaEquipo();
-      dialogoEq.querySelector("#eq-t")?.focus({ preventScroll: true });
-      return;
-    }
+    if (hayQuePreguntarAnteriores(registros.values(), id, equipo, kg)) return pasoHojaEquipo("anteriores", kg);
     fijarPesoBase(id, kg, equipo?.aplicarAAnteriores ?? null);
   }
 
   function fijarPesoBase(id, kg, aplicar) {
     const e = contenido.ejercicios.get(id);
-    equipoBase = new Map(equipoBase).set(id, { pesoBaseKg: kg, aplicarAAnteriores: aplicar });
-    guardarEquipo(usuario.uid, id, { pesoBaseKg: kg, aplicarAAnteriores: aplicar });
-    // El registro de hoy de ese ejercicio pasa a llevar el peso base nuevo.
+    // En una máquina, elegir un peso es elegir "discos" (H12.1).
+    const carga = preguntaCarga(e) ? "discos" : null;
+    fijarEquipoEj(id, { pesoBaseKg: kg, aplicarAAnteriores: aplicar, carga });
+  }
+
+  /** Guarda el documento de equipo, actualiza el registro de hoy y avisa. */
+  function fijarEquipoEj(id, eq) {
+    const e = contenido.ejercicios.get(id);
+    const antes = equipoDe(id);
+    const datos = { pesoBaseKg: eq.pesoBaseKg ?? null, aplicarAAnteriores: eq.aplicarAAnteriores ?? null, carga: eq.carga ?? antes?.carga ?? null };
+    equipoBase = new Map(equipoBase).set(id, datos);
+    guardarEquipo(usuario.uid, id, datos);
+    // El registro de hoy de ese ejercicio pasa a llevar el peso base nuevo (o a no llevarlo, en placas).
+    const kgHoy = conBase(e) ? datos.pesoBaseKg : undefined;
     for (const r of registros.values()) {
-      if (r.ejercicioId === id && r.fecha === hoyStr() && r.pesoBaseKg !== kg && !borradores.has(r.id)) escribir(r.id, r);
+      if (r.ejercicioId === id && r.fecha === hoyStr() && r.pesoBaseKg !== kgHoy && !borradores.has(r.id)) escribir(r.id, r);
     }
     dialogoEq?.close();
     repintarPanel();
-    aviso(kg == null ? "Listo. Puedes anotarlo cuando lo sepas, tocando “+ ? kg”." : `${e?.nombre || "Ejercicio"}: ${etiquetaBase(e, { pesoBaseKg: kg })}`);
+    if (tipoCarga(e, datos) === "placas") aviso(`${e?.nombre || "Ejercicio"}: máquina de placas`);
+    else if (datos.pesoBaseKg == null) aviso("Listo. Puedes anotarlo cuando lo sepas, tocando “+ ? kg”.");
+    else aviso(`${e?.nombre || "Ejercicio"}: ${etiquetaBase(e, datos)}`);
   }
 
-  /** Al salir de una casilla de kg: la primera vez que se registra el ejercicio, pregunta el peso base. */
+  /** Al salir de una casilla de kg: la primera vez que se registra el ejercicio, pregunta (cómo se carga y) el peso base. */
   function preguntarBase(input, b) {
     if (input.dataset.campo !== "kg" || !String(input.value).trim()) return;
     const e = contenido.ejercicios.get(registroDe(b)?.ejercicioId);
-    if (!e || !usaPesoBase(e) || equipoBase.has(e.id) || preguntadosBase.has(e.id)) return;
+    if (!e || !(preguntaCarga(e) || conBase(e)) || equipoBase.has(e.id) || preguntadosBase.has(e.id)) return;
     const j = +input.dataset.j;
     abrirHojaEquipo(e.id, { siguiente: `input[data-reg="${CSS.escape(b.id)}"][data-j="${j}"][data-campo="reps"]` });
   }
@@ -3108,6 +3226,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (d.accion === "quitar-molestias") quitarMolestias();
     else if (d.accion === "editar-nota") editarNota(d.bloqueId);
     else if (d.accion === "peso-base") abrirHojaEquipo(d.ej);
+    else if (d.accion === "eq-carga") elegirCarga(d.carga);
+    else if (d.accion === "eq-sugerida") elegirCarga(d.carga, d.kg === "" || d.kg == null ? null : Number(d.kg));
     else if (d.accion === "eq-valor") elegirPesoBase(Number(d.kg));
     else if (d.accion === "eq-nose") elegirPesoBase(null);
     else if (d.accion === "eq-guardar") {
@@ -3132,6 +3252,17 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       if (!avisoMancuernas && ev.target.dataset.campo === "kg" && ev.target.value.trim()) {
         const e = usadoDe(bloques.get(ev.target.dataset.reg)?.b || {});
         if (e && porUnidad(e)) { avisoMancuernas = true; almacen.guardar(CLAVE_MANCUERNAS, true); }
+      }
+    }
+    else if (ev.target.dataset?.busca) {
+      // H12.1: solo se repinta la lista (el campo conserva el foco y el teclado).
+      const id = ev.target.dataset.busca;
+      busquedas.set(id, ev.target.value);
+      const b = bloques.get(id)?.b;
+      const caja = vista.querySelector(`[data-mas="${CSS.escape(id)}"]`);
+      if (b && caja) {
+        const sec = seccionesDe(b);
+        caja.innerHTML = resultadosHTML(b, mostradosDe(sec), sec.resto, sec.hab, sec.e);
       }
     }
     else if (ev.target.dataset?.nota) {

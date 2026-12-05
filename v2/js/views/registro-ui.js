@@ -35,7 +35,8 @@ const valorCampo = (v, campo) => (v == null ? "" : campo === "kg" ? fkg(v) : Str
  * @param {{series, ultima}|null} [op.rpe] RPE objetivo de la fase (H8)
  * @param {boolean} [op.descarga] semana de descarga (H8)
  * @param {boolean} [op.masSerie] mostrar "+ serie" (H8, en descarga)
- * @param {object} [op.carga]     (H9, F-29) peso de barra o máquina: {base, nombreBase, etiqueta, seriesPrevio}
+ * @param {object} [op.carga]     (H9, F-29) peso de barra o máquina: {base, nombreBase, etiqueta, seriesPrevio};
+ *   H12.1: en una máquina de placas, {placas: true, etiqueta: "Placas · cambiar"} (sin peso base)
  *   base = peso base de hoy; seriesPrevio = series de la vez pasada con la carga total;
  *   etiqueta = texto del botón ("+ 20 kg barra"). Las casillas siguen siendo los discos.
  * @param {string} [op.unidad]    (H9) "mancuerna" o "kettlebell": la casilla dice "kg c/u" (se anota el peso de UNA)
@@ -99,7 +100,7 @@ export function registroHTML({ b, e, tipo, series, previo, rangoAntes, objetivo,
       ${porQue}
       ${carga?.etiqueta || cu ? `<div class="log-x">
         ${cu ? `<span class="unidad">kg c/u</span>` : ""}
-        ${carga?.etiqueta ? `<button class="base-btn" type="button" data-accion="peso-base" data-ej="${esc(e.id)}" aria-label="Peso sin discos: ${esc(carga.etiqueta)}. Cambiar">${esc(carga.etiqueta)}</button>` : ""}
+        ${carga?.etiqueta ? `<button class="base-btn${carga.placas ? " placas" : ""}" type="button" data-accion="peso-base" data-ej="${esc(e.id)}" aria-label="${carga.placas ? "Máquina de placas. Cambiar cómo se carga" : `Peso sin discos: ${esc(carga.etiqueta)}. Cambiar`}">${esc(carga.etiqueta)}</button>` : ""}
       </div>` : ""}
       <div class="sets${campos.length === 1 ? " uno" : ""}">${celdas}</div>
       <p class="small log-seguro" data-seguro="${esc(b.id)}" role="status"${seguro ? "" : " hidden"}>${esc(seguro)}</p>
