@@ -1,7 +1,7 @@
 {
  "version": 1,
  "esquema": "docs/plan_v2.md#5",
- "total": 182,
+ "total": 183,
  "ejercicios": [
   {
    "id": "press-pecho-maquina",
@@ -33,7 +33,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "seated chest press machine selectorized"
   },
   {
    "id": "press-banca-mancuernas",
@@ -131,7 +132,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "incline chest press machine selectorized"
   },
   {
    "id": "press-inclinado-mancuernas",
@@ -227,7 +229,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "assisted dip machine"
   },
   {
    "id": "aperturas-maquina",
@@ -260,7 +263,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "pec deck fly machine"
   },
   {
    "id": "aperturas-mancuernas",
@@ -354,7 +358,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "chest supported row machine"
   },
   {
    "id": "remo-mancuerna-una-mano",
@@ -485,7 +490,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "t-bar row"
   },
   {
    "id": "remo-polea-baja",
@@ -677,7 +683,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "assisted pull up machine"
   },
   {
    "id": "press-hombro-maquina",
@@ -709,7 +716,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "seated shoulder press machine selectorized"
   },
   {
    "id": "press-militar-mancuernas-sentado",
@@ -804,7 +812,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "lateral raise machine"
   },
   {
    "id": "elevaciones-laterales-mancuernas",
@@ -899,7 +908,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "reverse pec deck machine rear delt"
   },
   {
    "id": "pajaros-mancuernas",
@@ -993,7 +1003,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "preacher curl machine"
   },
   {
    "id": "curl-mancuernas-alterno",
@@ -1414,7 +1425,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "hack squat machine"
   },
   {
    "id": "sentadilla-goblet",
@@ -1515,7 +1527,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "45 degree leg press machine"
   },
   {
    "id": "sentadilla-bulgara",
@@ -1640,7 +1653,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "leg extension machine"
   },
   {
    "id": "sentadilla-goblet-talones-elevados",
@@ -1859,7 +1873,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "seated leg curl machine"
   },
   {
    "id": "curl-femoral-acostado",
@@ -1890,7 +1905,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "lying leg curl machine"
   },
   {
    "id": "curl-femoral-mancuerna",
@@ -2011,7 +2027,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "hip thrust machine glute drive"
   },
   {
    "id": "hip-thrust-mancuerna",
@@ -2096,7 +2113,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "standing calf raise machine"
   },
   {
    "id": "gemelos-una-pierna-escalon",
@@ -2150,7 +2168,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "calf press on leg press machine"
   },
   {
    "id": "gemelos-sentado-maquina",
@@ -2177,7 +2196,8 @@
     "video": null
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
-   "activo": true
+   "activo": true,
+   "busqueda": "seated calf raise machine"
   },
   {
    "id": "gemelos-sentado-mancuernas",
@@ -2612,7 +2632,8 @@
     "video": null
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Leverage Chest Press",
-   "activo": true
+   "activo": true,
+   "busqueda": "plate loaded chest press machine"
   },
   {
    "id": "press-inclinado-maquina-discos",
@@ -2643,7 +2664,43 @@
     "video": null
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Leverage Incline Chest Press",
-   "activo": true
+   "activo": true,
+   "busqueda": "plate loaded incline chest press machine"
+  },
+  {
+   "id": "press-supino-maquina-discos",
+   "nombre": "Press de pecho acostado en máquina de discos",
+   "alias": [
+    "Supine press",
+    "Hammer supine press",
+    "Press supino en máquina",
+    "Press acostado en máquina"
+   ],
+   "equipo": "maquina_discos",
+   "musculoPrincipal": "pecho",
+   "musculosSecundarios": [
+    "triceps",
+    "hombro_frontal"
+   ],
+   "patron": "empuje_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "acostado",
+   "nivel": "principiante",
+   "cargaArticular": [
+    "hombro"
+   ],
+   "consejo": "Acostado con la espalda apoyada, como un press de banca guiado. Pies firmes, omóplatos juntos y baja hasta sentir el estiramiento del pecho sin despegar los hombros del respaldo.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "Contenido propio",
+   "activo": true,
+   "busqueda": "plate loaded supine press machine"
   },
   {
    "id": "press-pecho-polea-de-pie",
@@ -3146,7 +3203,8 @@
     "video": null
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Leverage High Row",
-   "activo": true
+   "activo": true,
+   "busqueda": "plate loaded high row machine"
   },
   {
    "id": "remo-maquina-discos",
@@ -3177,7 +3235,8 @@
     "video": null
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Leverage Iso Row",
-   "activo": true
+   "activo": true,
+   "busqueda": "plate loaded seated row machine"
   },
   {
    "id": "remo-landmine-una-mano",
@@ -3323,7 +3382,8 @@
     "video": null
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Leverage Shrug",
-   "activo": true
+   "activo": true,
+   "busqueda": "shrug machine"
   },
   {
    "id": "peso-muerto-barra",
@@ -3612,7 +3672,8 @@
     "video": null
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Leverage Shoulder Press",
-   "activo": true
+   "activo": true,
+   "busqueda": "plate loaded shoulder press machine"
   },
   {
    "id": "elevaciones-frontales-mancuernas",
@@ -4353,7 +4414,8 @@
     "video": null
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Dip Machine",
-   "activo": true
+   "activo": true,
+   "busqueda": "seated dip machine triceps"
   },
   {
    "id": "extension-triceps-maquina",
@@ -4381,7 +4443,8 @@
     "video": null
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Machine Triceps Extension",
-   "activo": true
+   "activo": true,
+   "busqueda": "triceps extension machine"
   },
   {
    "id": "flexiones-cerradas",
@@ -4751,7 +4814,8 @@
     "video": null
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Single-Leg Leg Extension",
-   "activo": true
+   "activo": true,
+   "busqueda": "single leg extension machine"
   },
   {
    "id": "sentadilla-sumo-mancuerna",
@@ -4849,7 +4913,8 @@
     "video": null
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Standing Leg Curl",
-   "activo": true
+   "activo": true,
+   "busqueda": "standing leg curl machine"
   },
   {
    "id": "peso-muerto-rumano-smith",
@@ -5088,7 +5153,8 @@
     "video": null
    },
    "fuente": "Contenido propio",
-   "activo": true
+   "activo": true,
+   "busqueda": "glute kickback machine"
   },
   {
    "id": "abduccion-maquina",
@@ -5119,7 +5185,8 @@
     "video": null
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Thigh Abductor",
-   "activo": true
+   "activo": true,
+   "busqueda": "hip abduction machine"
   },
   {
    "id": "aduccion-maquina",
@@ -5148,7 +5215,8 @@
     "video": null
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Thigh Adductor",
-   "activo": true
+   "activo": true,
+   "busqueda": "hip adduction machine"
   },
   {
    "id": "caminata-lateral-banda",
@@ -5351,7 +5419,8 @@
     "video": null
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Ab Crunch Machine",
-   "activo": true
+   "activo": true,
+   "busqueda": "ab crunch machine"
   },
   {
    "id": "crunch-inverso",

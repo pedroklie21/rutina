@@ -327,6 +327,7 @@
           "descanso": "2 min",
           "nota": null,
           "opciones": [
+            "press-supino-maquina-discos",
             "press-banca-smith",
             "press-mancuerna-un-brazo",
             "flexiones-pies-elevados"
