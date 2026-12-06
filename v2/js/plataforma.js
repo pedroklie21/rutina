@@ -1,6 +1,7 @@
 // Plataforma: TODO lo que cambia entre la web y la app nativa (Capacitor,
 // plan sección 10) pasa por aquí: login, compartir, instalar (service worker
-// y aviso de versión nueva), vibrar y, más adelante, notificaciones.
+// y aviso de versión nueva), descargar archivos (H15), vibrar y, más adelante,
+// notificaciones.
 // El resto del código no pregunta en qué plataforma está: llama a estas
 // funciones. Este módulo no importa Firebase de forma fija (así app.js puede
 // mostrar el aviso de "No se pudo cargar" sin señal).
@@ -211,6 +212,67 @@ export async function compartirLink({ titulo, texto, url }) {
     }
   }
   return (await copiarTexto(url)) ? "copiado" : "manual";
+}
+
+// ---------- Descargar un archivo (H15, F-46) ----------
+
+/**
+ * ¿La descarga con un enlace funciona bien aquí? No en navegadores internos
+ * (WhatsApp, Instagram…), ni en el iPhone con la app instalada (abre una vista
+ * del archivo sin forma de volver), ni si el navegador no conoce `download`.
+ */
+function descargaFiable() {
+  if (!("download" in HTMLAnchorElement.prototype)) return false;
+  const p = plataforma();
+  if (p === "interno") return false;
+  if (p === "ios" && estaInstalada()) return false;
+  return true;
+}
+
+/** Abre el menú de compartir con el archivo. null = no se puede compartir archivos aquí. */
+async function compartirArchivo(nombre, blob, tipo) {
+  let archivo;
+  try { archivo = new File([blob], nombre, { type: tipo }); } catch { return null; }
+  if (!navigator.share || !navigator.canShare?.({ files: [archivo] })) return null;
+  try {
+    await navigator.share({ files: [archivo], title: nombre });
+    return "compartido";
+  } catch (e) {
+    return e?.name === "AbortError" ? "cancelado" : null;
+  }
+}
+
+/**
+ * Guarda un archivo de texto en el teléfono (p. ej. el CSV de "Descargar mis datos").
+ * Tiene que llamarse dentro de un toque. Orden en la web: descarga con un enlace
+ * (Blob + `download`); si aquí no es fiable, el menú de compartir con el archivo;
+ * si tampoco, "no-disponible" (la vista muestra un aviso dentro de la app).
+ * App nativa (Capacitor): AQUÍ va el cambio, sin tocar el resto. Plugin
+ * @capacitor/filesystem (Filesystem.writeFile en Directory.Cache, encoding utf8)
+ * y después @capacitor/share (Share.share({ files: [uri] })) para guardarlo en
+ * Archivos, Drive o mandarlo. No se instala nada hasta que un hito lo pida.
+ * @param {{nombre: string, texto: string, tipo?: string}} op
+ * @returns {Promise<"descargado"|"compartido"|"cancelado"|"no-disponible">}
+ */
+export async function descargarArchivo({ nombre, texto, tipo = "text/plain;charset=utf-8" }) {
+  let blob;
+  try { blob = new Blob([texto], { type: tipo }); } catch { return "no-disponible"; }
+  if (descargaFiable()) {
+    try {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nombre;
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000); // tiempo para que empiece la descarga
+      return "descargado";
+    } catch { /* sigue con compartir */ }
+  }
+  return (await compartirArchivo(nombre, blob, tipo)) || "no-disponible";
 }
 
 // ---------- Vibrar ----------
