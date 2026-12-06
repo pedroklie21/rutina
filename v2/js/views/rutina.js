@@ -47,7 +47,8 @@ import {
 } from "../carga.js";
 import { buscarPorNombre, ordenarVerMas, dondeSeVe, marcarBusqueda, marcarSecciones, avisoRepetido } from "../opciones.js";
 import { hojaEquipoHTML } from "./equipo-ui.js";
-import { compartirTexto, compartirLink, estadoInstalacion, instalar, alCambiarInstalacion } from "../plataforma.js";
+import { compartirTexto, compartirLink, estadoInstalacion, instalar, alCambiarInstalacion, descargarArchivo } from "../plataforma.js";
+import { csvEntrenamientos, csvMedidas, contarSeries, hayMedidas, nombreArchivo, TIPO_CSV } from "../exportar.js";
 import { CLAVE_INSTALAR, registrarVisita, marcarSesionTerminada, ocultar as ocultarInstalar, mostrarTarjeta } from "../instalar.js";
 import { appSeccionHTML, tarjetaInstalarHTML } from "./instalar-ui.js";
 import * as invitacion from "../invitacion.js";
@@ -1486,9 +1487,31 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         "aj-cuenta": cuentaAjustesHTML({
           nombreCampo: borradorNombre ?? nombreVisible ?? "", nombreGoogle, nombre: nombre(), usuario, esAdmin, version: VERSION, avatar: avatarHTML()
         }),
-        "aj-datos": datosHTML(migracionV1 === true)
+        "aj-datos": datosHTML(migracionV1 === true, { series: contarSeries(datosExportar()), medidas: hayMedidas(medidas) })
       }
     });
+  }
+
+  // ---------- Descargar mis datos (H15, F-46) ----------
+  /**
+   * Lo que ya está cargado en el teléfono (sin consultas nuevas: funciona sin
+   * señal). Solo los registros PROPIOS (nunca los del grupo) y la librería y
+   * rutinas para los nombres.
+   */
+  const datosExportar = () => ({
+    registros: registros.values(), ejercicios: contenido.ejercicios, rutinaActual: contenido.rutina,
+    rutinaDe: rutinaDeId, equipoDe, programa: programa(), fechaInicio: fechaInicio || propuesta(), historialRutinas: historial
+  });
+
+  /** Arma el CSV y lo descarga (plataforma.js). `cual`: "entrenamientos" | "medidas". */
+  async function exportarDatos(cual) {
+    guardarTodo(); // lo tecleado y todavía sin guardar también entra
+    const nombre = nombreArchivo(cual, hoyStr());
+    const { texto } = cual === "medidas" ? csvMedidas(medidas) : csvEntrenamientos(datosExportar());
+    let r;
+    try { r = await descargarArchivo({ nombre, texto, tipo: TIPO_CSV }); } catch (e) { console.error(e); r = "no-disponible"; }
+    if (r === "descargado" || r === "compartido") aviso(`Listo: ${nombre}`);
+    else if (r === "no-disponible") aviso("Este navegador no deja descargar archivos. Abre Gymbrosio en Chrome o Safari.", { ms: 8000 });
   }
 
   /** Sección Cuerpo de Progreso → Yo (H9, F-05). */
@@ -3833,6 +3856,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (d.accion === "salir-grupo") salirMiGrupo();
     else if (d.accion === "reintentar") cargar();
     else if (d.accion === "abrir-migracion") abrirMigracion();
+    else if (d.accion === "exportar-entrenamientos") exportarDatos("entrenamientos");
+    else if (d.accion === "exportar-medidas") exportarDatos("medidas");
     else if (d.accion === "ir-migracion") abrirMigracion(hayV1 ? "telefono" : null);
     else if (d.accion === "cerrar-aviso-v1") cerrarAvisoV1();
     else if (d.accion === "barra-programa") alternarBarra(t);

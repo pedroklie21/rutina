@@ -1,6 +1,6 @@
 // HTML de la pantalla de Ajustes (H9, F-38): sección propia, fuera de
 // Progreso, con botón para volver. Secciones en este orden:
-// Mi rutina · Mi perfil · Mi equipo · Descanso · Grupo · App (H12) · Cuenta · Datos.
+// Mi rutina · Mi perfil · Mi equipo · Descanso · Grupo · App (H12) · Cuenta · Datos (H15: + descargar en CSV).
 // Una sección sin contenido (p. ej. "App" en la app nativa) no sale, ni su acceso.
 // Funciones puras: reciben los datos (o el HTML de cada parte) y devuelven texto HTML.
 import { esc, EQUIPO_AJUSTES } from "../util.js";
@@ -192,9 +192,23 @@ export function cuentaHTML({ nombreCampo, nombreGoogle, nombre, usuario, esAdmin
     </section>`;
 }
 
-/** Datos: traer los datos de la v1.2 (H6). */
-export function datosHTML(migrado) {
+/**
+ * Datos: descargar mis datos en CSV (H15, F-46) y traer los datos de la v1.2 (H6).
+ * @param {boolean} migrado
+ * @param {{series: number, medidas: boolean}} [descarga] cuántas series hay y si hay medidas
+ */
+export function datosHTML(migrado, descarga = { series: 0, medidas: false }) {
+  const n = descarga?.series || 0;
+  const botones = [
+    n > 0 ? `<button class="btn grande" type="button" data-accion="exportar-entrenamientos">Entrenamientos (CSV) <span class="small">· ${n} ${n === 1 ? "serie" : "series"}</span></button>` : "",
+    descarga?.medidas ? `<button class="btn grande" type="button" data-accion="exportar-medidas">Peso y cintura (CSV)</button>` : ""
+  ].join("");
   return `<section class="panel ajuste">
+      <h3>Descargar mis datos</h3>
+      <p class="small">Una copia de lo que anotaste, para abrir en Google Sheets o Excel. Solo tus datos.</p>
+      ${botones ? `<div class="btns col">${botones}</div>` : `<p class="small">Todavía no anotaste series.</p>`}
+    </section>
+    <section class="panel ajuste">
       <h3>Datos de la v1.2</h3>
       <p class="small">${migrado
         ? "Ya trajiste tus datos. Si seguiste anotando en la v1.2, puedes traer lo nuevo: no se duplica nada."
