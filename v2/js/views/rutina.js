@@ -75,6 +75,9 @@ import {
 } from "./programa-ui.js";
 import * as descanso from "../descanso.js";
 import { superseriesDe, paresDelDia, compatibles, ordenAlternado, trasCompletar, nombreCorto, letraSuperserie, campoSuperserie } from "../superserie.js";
+import { periodoDe, moverPeriodo, resumenPeriodo, textoCompartir, recordsDe } from "../resumen-periodo.js";
+import { insigniasDe, insigniasNuevas, resumenInsignias } from "../insignias.js";
+import { tuSemanaHTML, resumenPeriodoHTML, insigniasHTML } from "./resumen-periodo-ui.js";
 
 const CLAVE_PESTANA = "gymbrosio-pestana";
 const CLAVE_PROGRESO = "gymbrosio-progreso"; // "yo", "fuerza" (H11), "historial" o "grupo" (H9: Ajustes es una pantalla propia)
@@ -86,6 +89,7 @@ const CLAVE_PANTALLA = "gymbrosio-pantalla";  // H8: mantener la pantalla encend
 const CLAVE_AHORA_NO = "gymbrosio-rutina-ahora-no"; // H8.1: {rutinaId, hasta}: "Ahora no" oculta la rutina nueva 3 días
 const CLAVE_MANCUERNAS = "gymbrosio-aviso-mancuernas"; // H9: true = ya se aclaró "Anota el peso de una mancuerna"
 const CLAVE_PASAR = "gymbrosio-pasar-solo"; // H13: pasar solo al siguiente ejercicio (sí por defecto)
+const CLAVE_TU_SEMANA = "gymbrosio-tu-semana"; // H16: {ini}: semana cuya tarjeta "Tu semana" se ocultó
 const MAX_CALENT = 5;      // H13: calentamientos por bloque
 const MAX_SERIES = 20;     // H13: series por registro (lo exige firestore.rules)
 const ESPERA_CIERRE = 300; // H13: ms antes de cerrar una tarjeta completa (sin Enter)
@@ -262,6 +266,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   let histLimite = HIST_PASO; // sesiones visibles en Historial
   let pararPrivado = null, pararEquipo = null, pararNotas = null, pararMedidas = null;
   let dialogoRes = null, resumenTexto = null; // hoja "Terminar sesión" (F-13) y texto a copiar a mano
+  let rpPeriodo = null;       // H16: período del Resumen en Yo (null = la semana pasada); no se guarda
+  let rpTexto = null;         // H16: texto del Resumen para copiar a mano si no se pudo compartir
+  let insCache = { firma: null, valor: null, records: null }; // H16: insignias y récords propios
   let dialogoEq = null, eqDlg = null;         // hoja del peso de la barra o la máquina
   let dialogoCam = null, camDlg = null;       // H11.1: hoja "Cambiar ejercicio" ({id, q})
   const preguntadosBase = new Set();          // ejercicios por los que ya se preguntó en esta sesión de la app
@@ -1355,7 +1362,10 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     asegurarRutina(contenido.recomendada);
     historial.forEach((h) => asegurarRutina(h.rutinaId));
     for (const r of registros.values()) asegurarRutina(r.rutinaId);
-    for (const p of perfilesGrupo.values()) asegurarRutina(p.rutinaId);
+    for (const p of perfilesGrupo.values()) {
+      asegurarRutina(p.rutinaId);
+      (p.historialRutinas || []).forEach((h) => asegurarRutina(h.rutinaId)); // H16: bloques completos del grupo
+    }
   }
 
   /** Aviso discreto (H6): registros de la v1.2 en este teléfono que aún no se trajeron. */
@@ -1375,6 +1385,104 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     registros: registrosTotales(), ejercicios: contenido.ejercicios, rutina: contenido.rutina, hoy: hoyStr(),
     descarga: descargaIds()
   });
+
+  // ---------- Resumen e insignias (H16, F-43 y F-44) ----------
+  // Todo con los registros que ya están en el teléfono: no se guarda nada nuevo.
+  /** Rutinas por id (la actual y las ya leídas), para las insignias de bloque completo. */
+  const rutinasPorId = { get: (id) => rutinaDeId(id) };
+  const historialEfectivo = () => (historial.length ? historial : historialInicial(contenido.rutinaId, fechaInicio));
+  /** Insignias y récords propios (carga total; sin los dudosos en los récords). Solo se recalculan si cambió algún dato. */
+  function misInsignias() {
+    const firma = [...firmaDatos(), historial, fechaInicio, contenido.rutina, rutinas.size];
+    if (igualFirma(insCache.firma, firma)) return insCache;
+    const op = { registros: [...registros.values()], ejercicios: contenido.ejercicios, total: conTotal, dudosos: dudosos() };
+    insCache = {
+      firma,
+      valor: insigniasDe({ ...op, rutina: contenido.rutina, rutinas: rutinasPorId, historialRutinas: historialEfectivo(), hoy: hoyStr() }),
+      records: recordsDe(op)
+    };
+    return insCache;
+  }
+  const semanaPasada = () => moverPeriodo(periodoDe("semana", hoyStr()), -1);
+  const periodoVisible = () => rpPeriodo || semanaPasada();
+  /** Resumen de un período. `conPeso`: el cambio de peso corporal (solo la vista propia, nunca al compartir). */
+  function resumenDe(periodo, conPeso = true) {
+    const ins = misInsignias();
+    return resumenPeriodo({
+      periodo, registros: [...registros.values()], ejercicios: contenido.ejercicios, rutina: contenido.rutina, hoy: hoyStr(),
+      descarga: descargaIds(), total: conTotal, dudosos: dudosos(), medidas: conPeso ? medidas : null, insignias: ins.valor, records: ins.records
+    });
+  }
+  /** Tarjeta "Tu semana": de lunes a miércoles, la semana que terminó (si tuvo sesiones y no se ocultó). */
+  function tuSemanaVisible() {
+    const hoy = hoyStr();
+    const [a, m, d] = hoy.split("-").map(Number);
+    if ((new Date(a, m - 1, d).getDay() + 6) % 7 > 2) return "";
+    const p = semanaPasada();
+    if (almacen.leer(CLAVE_TU_SEMANA)?.ini === p.ini) return "";
+    const res = resumenDe(p, false);
+    return res.sesiones ? tuSemanaHTML({ res, hoy }) : "";
+  }
+  /** Lo que H16 suma a Yo: "Tu semana", el Resumen y las Insignias. */
+  function yoExtra() {
+    const hoy = hoyStr();
+    const p = periodoVisible();
+    let primero = null;
+    for (const r of registros.values()) if (r?.fecha && (!primero || r.fecha < primero)) primero = r.fecha;
+    return {
+      tuSemana: tuSemanaVisible(),
+      resumen: resumenPeriodoHTML({ res: resumenDe(p), hoy, puedeAntes: !!primero && moverPeriodo(p, -1).fin >= primero, puedeDespues: p.fin < hoy, manual: rpTexto }),
+      insignias: insigniasHTML({ res: misInsignias().valor, hoy })
+    };
+  }
+  /** Semana · Mes · Año: la semana vuelve a la pasada; el mes y el año abren el actual. */
+  function cambiarPeriodo(tipo) {
+    rpPeriodo = tipo === "mes" || tipo === "anio" ? periodoDe(tipo, hoyStr()) : null;
+    rpTexto = null;
+    repintarPanel();
+  }
+  function moverResumen(n) {
+    const p = moverPeriodo(periodoVisible(), n);
+    if (p.ini > hoyStr()) return;
+    rpPeriodo = p;
+    rpTexto = null;
+    repintarPanel();
+    const b = vista.querySelector(`[data-accion="rp-mover"][data-n="${n}"]`);
+    if (b?.disabled) vista.querySelector(`[data-accion="rp-mover"][data-n="${-n}"]`)?.focus({ preventScroll: true });
+  }
+  async function compartirPeriodo() {
+    const texto = textoCompartir(resumenDe(periodoVisible(), false), hoyStr()); // sin el peso corporal
+    const r = await compartirTexto(texto);
+    if (r === "copiado") aviso("Resumen copiado. Pégalo en el chat del grupo.");
+    else if (r === "manual") {
+      rpTexto = texto;
+      repintarPanel();
+      vista.querySelector("#rp-manual")?.select();
+    }
+  }
+  function verResumenSemana() {
+    rpPeriodo = null;
+    rpTexto = null;
+    repintarPanel();
+    const sec = vista.querySelector("#resumen");
+    sec?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    sec?.focus({ preventScroll: true });
+  }
+  function ocultarTuSemana() {
+    almacen.guardar(CLAVE_TU_SEMANA, { ini: semanaPasada().ini });
+    repintarPanel();
+    vista.querySelector("#resumen")?.focus({ preventScroll: true });
+  }
+  /** Insignias que se ganaron con los registros de esa fecha (con y sin ellos). */
+  function insigniasDeFecha(f) {
+    const con = misInsignias().valor;
+    if (!con) return [];
+    const sin = insigniasDe({
+      registros: [...registros.values()].filter((r) => r?.fecha !== f), ejercicios: contenido.ejercicios, rutina: contenido.rutina,
+      rutinas: rutinasPorId, historialRutinas: historialEfectivo(), hoy: hoyStr(), total: conTotal, dudosos: dudosos()
+    });
+    return insigniasNuevas(con, sin);
+  }
 
   /** ¿Se muestra la opción Grupo? (con grupo, o mientras se lee el del perfil) */
   const conGrupo = () => !!grupo || (grupo === undefined && !!escuchandoGrupoId);
@@ -1431,9 +1539,23 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       const rut = rutinaDe(m.uid);
       cst.set(m.uid, rut ? constanciaDe({ registros: porUid.get(m.uid) || [], ejercicios, previstos: previstosDe(rut), hoy }) : null);
     }
+    // H16 (F-44): insignias de cada miembro con sus registros, SU rutina y su historial (sin pesos ni datos personales).
+    // Los registros de los demás usan el peso base guardado en cada registro (su equipo no se lee).
+    const ins = new Map();
+    const totalAjeno = (r) => { const e = ejercicios.get(r?.ejercicioId); return e ? cargaTotal(r, undefined, e) : r; };
+    for (const m of ms) {
+      const rut = rutinaDe(m.uid);
+      if (!rut) continue;
+      const res = m.esYo ? misInsignias().valor : datosGrupoListos ? insigniasDe({
+        registros: porUid.get(m.uid) || [], ejercicios, rutina: rut, rutinas: rutinasPorId,
+        historialRutinas: perfilesGrupo.get(m.uid)?.historialRutinas || [], hoy, total: totalAjeno, dudosos: dudosos()
+      }) : null;
+      const r = resumenInsignias(res);
+      if (r) ins.set(m.uid, r);
+    }
     return grupoHTML({
       grupo, miembros: ms, resumenes, cargando: !datosGrupoListos, rutinaDe, hoy, semana: semanaDe(hoy),
-      opciones, compararId: cid, comparacion, cuerpo, constancia: { porUid: cst, racha: rachaGrupo([...cst.values()], hoy) }
+      opciones, compararId: cid, comparacion, cuerpo, constancia: { porUid: cst, racha: rachaGrupo([...cst.values()], hoy) }, insignias: ins
     });
   }
 
@@ -1827,7 +1949,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     } else {
       const d = rutina.dias.find((x) => x.id === (diaDeHoy(rutina) || rutina.dias[0].id));
       const constancia = constanciaDe({ registros: registros.values(), ejercicios: contenido.ejercicios, previstos: previstosDe(rutina), hoy: hoyStr() });
-      cuerpo = yoHTML({ p: progreso(), rutina, hoy: hoyStr(), irA: d ? { id: d.id, txt: d.corto || d.nombre } : null, notaBase: notaBaseCorta, constancia }) + cuerpoSeccion();
+      cuerpo = yoHTML({ p: progreso(), rutina, hoy: hoyStr(), irA: d ? { id: d.id, txt: d.corto || d.nombre } : null, notaBase: notaBaseCorta, constancia, extra: yoExtra() }) + cuerpoSeccion();
     }
     return progresoCabeza(v, vg) + cuerpo;
   }
@@ -3278,7 +3400,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     }).filter(Boolean);
     const titulo = dias.length ? dias.map((d) => d.corto || d.nombre).join(" + ") : "Entrenamiento";
     const { n, fase } = faseEn(f);
-    return { res, titulo, semana: fase ? n : null, programa: fase ? `Semana ${n} · ${fase.nombre || fase.id}` : "", fechaTxt: fechaConDia(f, hoyStr()) };
+    // H16: insignias que se ganaron con esta sesión ("🏅 Nueva insignia: 10 sesiones"); van también en el texto.
+    const insignias = insigniasDeFecha(f);
+    return { res, titulo, semana: fase ? n : null, programa: fase ? `Semana ${n} · ${fase.nombre || fase.id}` : "", fechaTxt: fechaConDia(f, hoyStr()), insignias };
   }
 
   function pintarResumen() {
@@ -3899,6 +4023,12 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     }
     else if (d.accion === "terminar-sesion") abrirResumen();
     else if (d.accion === "compartir-resumen") compartirResumen(d.modo);
+    // H16: Resumen de la semana, el mes y el año, y "Tu semana"
+    else if (d.accion === "rp-tipo") cambiarPeriodo(d.tipo);
+    else if (d.accion === "rp-mover") moverResumen(Number(d.n));
+    else if (d.accion === "rp-compartir") compartirPeriodo();
+    else if (d.accion === "tu-semana-ver") verResumenSemana();
+    else if (d.accion === "tu-semana-ocultar") ocultarTuSemana();
     else if (d.accion === "guardar-medida") guardarMedidaUI();
     else if (d.accion === "guardar-peso-hoy") guardarPesoHoyUI();
     else if (d.accion === "por-que-fuerza") alternarPorQue(t);
