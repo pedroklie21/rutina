@@ -13,7 +13,7 @@ import { esc } from "../util.js";
  */
 export function resumenHTML({ res, titulo, fechaTxt, programa, corto, manual = null }) {
   const filas = res.ejercicios.map((e) => `<li>
-      <span class="h-nom">${esc(e.nombre)}</span>
+      <span class="h-nom">${e.superserie ? `<span class="ss-tag">${esc(e.superserie)}</span> ` : ""}${esc(e.nombre)}</span>
       <span class="h-ser">${esc(e.texto)}${e.mejoro ? ` <b class="trend up" aria-label="mejoró">↑</b>` : ""}</span>
     </li>`).join("");
   return `<div class="ficha-c">

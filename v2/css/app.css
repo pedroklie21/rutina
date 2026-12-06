@@ -6,6 +6,7 @@
   --bg:#ECEEF1; --surface:#FFFFFF; --sunk:#F4F5F7; --ink:#15191E; --muted:#5A636E; --line:#D6DBE1;
   --accent:#C8242F; --accent-soft:rgba(200,36,47,.32);
   --plate-m:#1F5FBF; --plate-d:#B07A00; --plate-a:#1E8A4C;
+  --ss:#1E8A4C; --ss-ink:#FFFFFF; --ss-soft:rgba(30,138,76,.10); /* H14: superserie (verde de los discos) */
   --body:#C9CFD7;
   --f-display:"Saira Condensed","Arial Narrow",Impact,sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -15,11 +16,13 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#101317; --surface:#181C22; --sunk:#1F242B; --ink:#E8EBEE; --muted:#9AA3AD; --line:#2B3139;
   --accent:#EF5A5F; --accent-soft:rgba(239,90,95,.35);
-  --plate-m:#6AA2F2; --plate-d:#E6B23A; --plate-a:#45C47A; --body:#39404A; color-scheme:dark}}
+  --plate-m:#6AA2F2; --plate-d:#E6B23A; --plate-a:#45C47A; --body:#39404A; color-scheme:dark;
+  --ss:#45C47A; --ss-ink:#101317; --ss-soft:rgba(69,196,122,.12)}}
 :root[data-theme="dark"]{
   --bg:#101317; --surface:#181C22; --sunk:#1F242B; --ink:#E8EBEE; --muted:#9AA3AD; --line:#2B3139;
   --accent:#EF5A5F; --accent-soft:rgba(239,90,95,.35);
-  --plate-m:#6AA2F2; --plate-d:#E6B23A; --plate-a:#45C47A; --body:#39404A; color-scheme:dark}
+  --plate-m:#6AA2F2; --plate-d:#E6B23A; --plate-a:#45C47A; --body:#39404A; color-scheme:dark;
+  --ss:#45C47A; --ss-ink:#101317; --ss-soft:rgba(69,196,122,.12)}
 
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -884,3 +887,11 @@ dialog.cambiar{max-height:92vh;overflow-y:auto}
 .inst-pasos[hidden]{display:none}
 .ic-compartir{display:inline-block;vertical-align:-3px;color:var(--plate-m)}
 .inst-ok{font-weight:600;color:var(--plate-a)}
+
+/* ---------- Superserie (H14, F-56) ---------- */
+.ss-tag{display:inline-block;min-width:2.1em;padding:1px 5px;border-radius:4px;background:var(--ss);color:var(--ss-ink);
+  font-family:var(--f-mono);font-weight:700;font-size:11px;letter-spacing:.02em;text-align:center;line-height:1.35;vertical-align:1px}
+.slot.ss{border-color:var(--ss);border-left:4px solid var(--ss)}
+.ss-linea{margin:2px 0 0;font-size:13px;display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline;color:var(--ss)}
+.ss-linea b{font-weight:600;color:var(--ink)}
+.mas-serie .ss-btn{color:var(--ss);font-weight:500}
