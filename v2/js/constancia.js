@@ -16,15 +16,25 @@ const textoDe = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2
 const semanaAntes = (ini, n = 1) => { const d = aFecha(ini); d.setDate(d.getDate() - 7 * n); return textoDe(d); };
 
 /**
- * Días entrenados por semana: Map lunes → número de fechas distintas con
- * alguna serie válida (hasta hoy).
+ * (H16) Fechas entrenadas (fechas distintas con alguna serie válida, hasta hoy),
+ * de la más vieja a la más nueva. Es la "sesión" de la constancia, el resumen y
+ * las insignias.
  */
-export function diasPorSemana(registros, ejercicios, hoy) {
+export function fechasEntrenadas(registros, ejercicios, hoy) {
   const fechas = new Set();
   for (const r of registros || []) {
     if (!r?.fecha || r.fecha > hoy || fechas.has(r.fecha)) continue;
     if (seriesValidas(r.series, tipoDe(ejercicios?.get?.(r.ejercicioId))).length) fechas.add(r.fecha);
   }
+  return [...fechas].sort();
+}
+
+/**
+ * Días entrenados por semana: Map lunes → número de fechas distintas con
+ * alguna serie válida (hasta hoy).
+ */
+export function diasPorSemana(registros, ejercicios, hoy) {
+  const fechas = fechasEntrenadas(registros, ejercicios, hoy);
   const m = new Map();
   for (const f of fechas) {
     const { ini } = semanaDe(f);
@@ -91,4 +101,35 @@ export function rachaGrupo(miembros, hoy) {
     else break;
   }
   return n;
+}
+
+/**
+ * (H16) Racha semana a semana, de la primera semana con registros a la actual
+ * (de la más vieja a la más nueva). Misma regla que racha(): la semana en curso
+ * sin cumplir no corta la racha (queda con la racha de la anterior).
+ * @param {Map} dias  de diasPorSemana()
+ * @returns {Array<{ini, dias, cumplida, racha}>}  [] si no se conocen los días previstos
+ */
+export function historialRacha(dias, previstos, hoy) {
+  if (!(previstos > 0)) return [];
+  const desde = primera(dias);
+  if (!desde) return [];
+  const actual = semanaDe(hoy).ini;
+  const semanas = [];
+  for (let ini = actual, k = 0; k < MAX_SEMANAS && ini >= desde; k++, ini = semanaAntes(ini)) semanas.push(ini);
+  semanas.reverse();
+  let n = 0;
+  return semanas.map((ini) => {
+    const d = dias.get(ini) || 0;
+    const cumplida = d >= previstos;
+    if (cumplida) n++;
+    else if (ini !== actual) n = 0;
+    return { ini, dias: d, cumplida, racha: n };
+  });
+}
+
+/** (H16) La mejor racha de la historia (semanas cumplidas seguidas). null sin días previstos. */
+export function mejorRacha(dias, previstos, hoy) {
+  if (!(previstos > 0)) return null;
+  return historialRacha(dias, previstos, hoy).reduce((m, s) => Math.max(m, s.racha), 0);
 }

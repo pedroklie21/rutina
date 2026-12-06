@@ -45,8 +45,9 @@ function rangoSemana(ini, fin, hoy) {
  * @param {Map} [op.cuerpo]   uid → cambio corporal (H9: solo si la persona lo comparte; nunca el peso exacto)
  * @param {{porUid: Map, racha: number|null}|null} [op.constancia]  (H11, F-14) uid → constanciaDe() (null = sin
  *   su rutina) y la racha del grupo
+ * @param {Map} [op.insignias]  (H16, F-44) uid → {n, ultima} de resumenInsignias() (sin su rutina, no está)
  */
-export function grupoHTML({ grupo, miembros, resumenes, cargando, rutinaDe, hoy, semana, opciones, compararId, comparacion, cuerpo = new Map(), constancia = null }) {
+export function grupoHTML({ grupo, miembros, resumenes, cargando, rutinaDe, hoy, semana, opciones, compararId, comparacion, cuerpo = new Map(), constancia = null, insignias = new Map() }) {
   const tarjetas = miembros.map((m) => {
     const s = resumenes.get(m.uid);
     const dias = rutinaDe(m.uid)?.dias || [];
@@ -63,9 +64,11 @@ export function grupoHTML({ grupo, miembros, resumenes, cargando, rutinaDe, hoy,
         ${chips ? `<div class="chips">${chips}</div>` : ""}`
       : `<p class="small">${cargando ? "Cargando…" : "Sin datos todavía."}</p>`;
     const cu = cuerpo.get(m.uid);
+    const ins = insignias.get(m.uid);
     return `<li class="gcard${m.esYo ? " yo" : ""}">
         <div class="ghead">${avatarDe(m.nombre, m.foto)}<span class="mname">${esc(m.nombre)}${tu(m)}</span></div>
         ${datos}
+        ${ins && !cargando ? `<p class="small gins"><span aria-label="Insignias">🏅</span> ${ins.n}${ins.ultima ? ` · Última: ${esc(ins.ultima.nombre)} (${esc(fechaTabla(ins.ultima.fecha, hoy))})` : ""}</p>` : ""}
         ${cu ? `<p class="small gcuerpo"><span class="lbl">Cuerpo:</span> ${esc(cu)}</p>` : ""}
       </li>`;
   }).join("");

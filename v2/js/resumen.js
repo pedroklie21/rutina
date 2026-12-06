@@ -75,15 +75,17 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
  * @param {object} op
  * @param {string} op.titulo  nombre del día (o "Entrenamiento")
  * @param {number|null} [op.semana]  semana del programa
+ * @param {Array<{nombre}>} [op.insignias]  (H16) insignias ganadas con esta sesión: "🏅 10 sesiones"
  */
-export function textoCorto(res, { titulo, semana = null }) {
+export function textoCorto(res, { titulo, semana = null, insignias = [] }) {
   const partes = [
     `${titulo || "Entrenamiento"} ✅`,
     plural(res.nEjercicios, "ejercicio", "ejercicios"),
     plural(res.nSeries, "serie", "series"),
     res.mejoras ? plural(res.mejoras, "mejora", "mejoras") : null,
     res.minutos ? `${res.minutos} min` : null,
-    semana ? `Semana ${semana}` : null
+    semana ? `Semana ${semana}` : null,
+    insignias?.length ? `🏅 ${insignias.map((i) => i.nombre).join(", ")}` : null
   ];
   return partes.filter(Boolean).join(" · ");
 }

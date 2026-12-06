@@ -67,16 +67,20 @@ export function progresoCabeza(vista, conGrupo = false) {
  * @param {{id, txt}|null} op.irA  pestaña del día al que invita el mensaje sin registros
  * @param {(id: string) => string} [op.notaBase]  (H9) "incluye la barra (20 kg)" si el ejercicio suma un peso base
  * @param {object|null} [op.constancia]  (H11, F-14) de constanciaDe()
+ * @param {{tuSemana?: string, resumen?: string, insignias?: string}} [op.extra]  (H16) HTML de la
+ *   tarjeta "Tu semana" (arriba de todo), el Resumen (debajo de Constancia) y las Insignias (al final)
  */
-export function yoHTML({ p, rutina, hoy, irA, notaBase = () => "", constancia = null }) {
+export function yoHTML({ p, rutina, hoy, irA, notaBase = () => "", constancia = null, extra = {} }) {
   // H11.1: la constancia va arriba de todo y siempre a la vista (también con racha 0 o sin registros).
-  const cst = constancia ? rachaHTML(constancia, hoy) : "";
+  // H16: "Tu semana" va encima, y el Resumen justo debajo de la constancia.
+  const cst = (extra.tuSemana || "") + (constancia ? rachaHTML(constancia, hoy) : "") + (extra.resumen || "");
+  const ins = extra.insignias || "";
   if (!p.tarjetas.length) {
     return cst + `<section class="panel">
         <h3>Todavía no hay registros</h3>
         <p>Entra a un día y anota tu primera serie. Aquí verás tu semana y el avance de cada ejercicio.</p>
         ${irA ? `<div class="btns col"><button class="btn primary grande" type="button" data-pestana="${esc(irA.id)}">Ir a ${esc(irA.txt)}</button></div>` : ""}
-      </section>`;
+      </section>` + ins;
   }
   const s = p.semana;
   const chips = (rutina.dias || []).map((d, i) => {
@@ -112,7 +116,7 @@ export function yoHTML({ p, rutina, hoy, irA, notaBase = () => "", constancia = 
     <div class="chips">${chips}</div>
     <h3 class="sect">Por ejercicio</h3>
     <ul class="xgrid">${tarjetas}</ul>
-    <p class="small"><b>1RM est.</b>: el peso que podrías levantar una sola vez, calculado con tu mejor serie. Sube si subes peso o repeticiones. Toca un ejercicio para ver todas sus sesiones.</p>`;
+    <p class="small"><b>1RM est.</b>: el peso que podrías levantar una sola vez, calculado con tu mejor serie. Sube si subes peso o repeticiones. Toca un ejercicio para ver todas sus sesiones.</p>${ins}`;
 }
 
 // ---------- Constancia (H11, F-14) ----------

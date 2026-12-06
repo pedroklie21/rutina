@@ -82,6 +82,27 @@ export function comparar(tipo, a, b) {
   return signo(d) || signo(suma(a, "reps") - suma(b, "reps"));
 }
 
+/**
+ * (H16) Cuántos ejercicios mejoraron entre dos fechas (incluidas): la última
+ * sesión de cada ejercicio en ese período frente a su sesión anterior (puede ser
+ * de antes del período). Sin las sesiones de descarga (H8). Regla única para
+ * Progreso → Yo y el resumen de la semana, el mes y el año.
+ * @param {Map} sesiones  de sesionesPorEjercicio()
+ * @returns {{mejoraron: number, comparados: number}}
+ */
+export function mejoraronEn(sesiones, ejercicios, desde, hasta) {
+  let mejoraron = 0, comparados = 0;
+  for (const [id, todas] of sesiones) {
+    const ss = todas.filter((s) => !s.descarga); // la descarga no cuenta (H8)
+    let k = -1;
+    for (let i = ss.length - 1; i >= 0; i--) if (ss[i].fecha >= desde && ss[i].fecha <= hasta) { k = i; break; }
+    if (k < 1) continue; // no se hizo en el período, o es la primera vez
+    comparados++;
+    if (comparar(tipoDe(ejercicios.get(id)), ss[k].series, ss[k - 1].series) > 0) mejoraron++;
+  }
+  return { mejoraron, comparados };
+}
+
 // ---------- Métrica de la tarjeta ----------
 // clase: rm (1RM est.), ayuda (mínima), lastre (máximo), reps (mejor serie), seg (total)
 
@@ -182,15 +203,7 @@ export function progresoDe({ registros, ejercicios, rutina, hoy, descarga = null
 
   // Mejoraron: la última sesión de la semana de cada ejercicio frente a la anterior.
   const sesiones = sesionesPorEjercicio(lista, ejercicios, descarga);
-  let mejoraron = 0, comparados = 0;
-  for (const [id, todas] of sesiones) {
-    const ss = todas.filter((s) => !s.descarga); // la descarga no cuenta (H8)
-    let k = -1;
-    for (let i = ss.length - 1; i >= 0; i--) if (enSemana(ss[i].fecha)) { k = i; break; }
-    if (k < 1) continue; // no se hizo esta semana, o es la primera vez
-    comparados++;
-    if (comparar(tipoDe(ejercicios.get(id)), ss[k].series, ss[k - 1].series) > 0) mejoraron++;
-  }
+  const { mejoraron, comparados } = mejoraronEn(sesiones, ejercicios, ini, fin);
 
   const previstos = previstosDe(rutina);
 

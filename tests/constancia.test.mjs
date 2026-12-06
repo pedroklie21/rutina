@@ -51,3 +51,26 @@ test("racha del grupo: se corta cuando falla uno", () => {
   assert.equal(rachaGrupo([a], HOY), 3);
   assert.equal(rachaGrupo([a, null], HOY), null); // falta la rutina de alguien
 });
+
+// ---------- H16: mejor racha de la historia ----------
+import { diasPorSemana, historialRacha, mejorRacha } from "../v2/js/constancia.js";
+
+test("mejorRacha: la mejor está en el pasado aunque la actual sea menor", () => {
+  // 3 semanas cumplidas (5, 12 y 19 oct), una sin cumplir (26 oct), 1 cumplida (2 nov) y la en curso.
+  const regs = [
+    ...["2026-10-05", "2026-10-07", "2026-10-09", "2026-10-12", "2026-10-14", "2026-10-16", "2026-10-19", "2026-10-21", "2026-10-23"].map(reg),
+    reg("2026-10-26"),
+    ...["2026-11-02", "2026-11-04", "2026-11-06"].map(reg)
+  ];
+  const d = diasPorSemana(regs, lib, "2026-11-10");
+  assert.equal(mejorRacha(d, 3, "2026-11-10"), 3);
+  const h = historialRacha(d, 3, "2026-11-10");
+  assert.deepEqual(h.map((s) => s.racha), [1, 2, 3, 0, 1, 1]); // la semana en curso (9 nov) sin cumplir no corta
+  assert.equal(h[h.length - 1].ini, "2026-11-09");
+});
+
+test("mejorRacha: sin registros 0; sin días previstos null", () => {
+  assert.equal(mejorRacha(new Map(), 3, HOY), 0);
+  assert.deepEqual(historialRacha(new Map(), 3, HOY), []);
+  assert.equal(mejorRacha(new Map(), 0, HOY), null);
+});

@@ -387,10 +387,14 @@ export function escucharPerfilesGrupo(grupoId, fn, alFallar) {
   const q = query(collection(db, "usuarios"), where("grupoId", "==", grupoId));
   return onSnapshot(q, (s) => {
     const m = new Map();
-    // Solo se toman el nombre, la foto y (H8.1) su rutina, para sus días previstos.
+    // Solo se toman el nombre, la foto, (H8.1) su rutina, para sus días previstos, y
+    // (H16) su historial de rutinas, para sus insignias de bloque completo.
     s.forEach((d) => {
       const x = d.data();
-      m.set(d.id, { nombre: x.nombre || "", nombreVisible: x.nombreVisible || "", foto: x.foto || "", rutinaId: typeof x.rutinaId === "string" ? x.rutinaId : null });
+      m.set(d.id, {
+        nombre: x.nombre || "", nombreVisible: x.nombreVisible || "", foto: x.foto || "",
+        rutinaId: typeof x.rutinaId === "string" ? x.rutinaId : null, historialRutinas: limpiarHistorial(x.historialRutinas)
+      });
     });
     fn(m);
   }, (e) => { sinError(e); alFallar?.(e); });
