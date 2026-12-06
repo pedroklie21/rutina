@@ -58,10 +58,13 @@ const valorCampo = (v, campo) => (v == null ? "" : campo === "kg" ? fkg(v) : Str
  * @param {boolean} [op.dropOk]    se puede marcar la última casilla como drop set
  * @param {string} [op.avisoDrop]  "Hay que quitar discos." (barra)
  * @param {boolean} [op.masCalentamiento] mostrar "+ calentamiento"
+ * H14:
+ * @param {{texto, aria}|null} [op.superserie] (F-56) botón discreto "Superserie con {B}" en la fila de "+ serie"
+ *   (solo cuando la pareja con el bloque siguiente es compatible y no hay una activa)
  */
 export function registroHTML({ b, e, tipo, series, previo, rangoAntes, objetivo, rpe = null, descarga = false, masSerie = false,
   carga = null, unidad = "", nota = "", parecido = null, porQueAbierto = false, seguro = "", pareja = null, avisoCarga = null,
-  discos = null, menu = null, dropOk = false, avisoDrop = "", masCalentamiento = false }) {
+  discos = null, menu = null, dropOk = false, avisoDrop = "", masCalentamiento = false, superserie = null }) {
   const campos = camposDe(tipo);
   const cu = unidad && tipo === "peso"; // "kg c/u" (H9)
   const total = objetivo || b.series || 1;
@@ -192,9 +195,10 @@ export function registroHTML({ b, e, tipo, series, previo, rangoAntes, objetivo,
       ${discos ? `<p class="small lado" data-lado="${esc(b.id)}" aria-live="polite"${lado ? "" : " hidden"}>${lado ? `Por lado: ${esc(lado)}` : ""}</p>` : ""}
       <p class="small log-seguro" data-seguro="${esc(b.id)}" role="status"${seguro ? "" : " hidden"}>${esc(seguro)}</p>
       ${nota ? `<p class="small log-nota">${esc(nota)}</p>` : ""}
-      ${masSerie || masCalentamiento ? `<div class="mas-serie">
+      ${masSerie || masCalentamiento || superserie ? `<div class="mas-serie">
         ${masSerie ? `<button class="btn quiet" type="button" data-accion="mas-serie" data-bloque-id="${esc(b.id)}">+ serie</button>` : ""}
         ${masCalentamiento ? `<button class="btn quiet mas-cal" type="button" data-accion="mas-calentamiento" data-bloque-id="${esc(b.id)}">+ calentamiento</button>` : ""}
+        ${superserie ? `<button class="btn quiet ss-btn" type="button" data-accion="superserie" data-bloque-id="${esc(b.id)}" aria-label="${esc(superserie.aria)}">${esc(superserie.texto)}</button>` : ""}
       </div>` : ""}
     </div>`;
 }

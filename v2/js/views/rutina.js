@@ -3,7 +3,7 @@
 // Progreso, Por músculo y Claves (H5). Todo el contenido sale de Firestore:
 // aquí no hay texto de la rutina escrito a mano.
 import {
-  guardarPerfil, cargarContenido, escucharElecciones, guardarEleccion, guardarSoloHoy,
+  guardarPerfil, cargarContenido, escucharElecciones, guardarEleccion, guardarSoloHoy, guardarSuperseries,
   escucharRegistros, guardarRegistro, borrarRegistro, escucharPerfil, marcarFavorito,
   guardarNombreVisible, marcarEquipo, escucharGrupo, leerGrupo, crearGrupo, entrarAGrupo, quitarmeDeGrupo,
   ponerGrupoEnPerfil, renombrarGrupo, ponerGrupoEnRegistros, escucharPerfilesGrupo, escucharRegistrosGrupo,
@@ -73,6 +73,7 @@ import {
   barraProgramaHTML, avisoDescargaHTML, avisoInicioHTML, calentamientoHTML, serieLigeraHTML, ajustesProgramaHTML, ajustesDescansoHTML
 } from "./programa-ui.js";
 import * as descanso from "../descanso.js";
+import { superseriesDe, paresDelDia, compatibles, ordenAlternado, trasCompletar, nombreCorto, letraSuperserie, campoSuperserie } from "../superserie.js";
 
 const CLAVE_PESTANA = "gymbrosio-pestana";
 const CLAVE_PROGRESO = "gymbrosio-progreso"; // "yo", "fuerza" (H11), "historial" o "grupo" (H9: Ajustes es una pantalla propia)
@@ -145,7 +146,7 @@ function pestanaInicial(rutina) {
 }
 
 /** Firma del contenido de un registro (para saber si cambió algo visible). */
-const firma = (r) => JSON.stringify([r.ejercicioId, r.soloHoy, r.series, r.confirmado === true]);
+const firma = (r) => JSON.stringify([r.ejercicioId, r.soloHoy, r.series, r.confirmado === true, r.superserie ?? null]);
 
 /**
  * Monta la vista en `vista`. Devuelve una función para desmontarla
@@ -161,6 +162,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   let grupoId = null;
   let elecciones = {};       // elección habitual: bloqueId → ejercicioId
   let soloHoy = null;        // { fecha, mapa: bloqueId → ejercicioId }
+  let superseries = null;    // H14 (F-56): { fecha, pares: [bloqueId de A1…] } (solo esa sesión)
   let registros = new Map(); // id → registro (todos los de la persona)
   let firmas = new Map();    // id → firma
   let syncPendiente = false; // Firestore tiene escrituras sin subir
@@ -227,6 +229,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   let cierrePendiente = null;
   let borradorDisco = "";          // lo tecleado en "Agregar disco" sin guardar      // {id, timer}: tarjeta que se cerrará en un momento
   let toqueEn = { bloqueId: null, ms: 0 }; // último toque dentro de una tarjeta
+  let pasoPendiente = null;        // H14: {timer}: paso A1 ↔ A2 tras salir de la casilla
 
   // Rutinas por persona (H8.1). La actual es contenido.rutina; aquí se guardan
   // también la recomendada, las del historial, las de los registros propios y
@@ -847,13 +850,211 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const d = (r.series || []).find((x) => tipoSerie(x) === "drop");
     return !d || (Array.isArray(d.caidas) && d.caidas.some((c) => c?.reps > 0));
   }
+  // ---------- Superserie (H14, F-56) ----------
+  // Dos bloques seguidos del día, sin descanso entre ellos y con un solo descanso
+  // al final. Solo para la sesión (elecciones.superseries, como soloHoy); la
+  // compatibilidad sale de superserie.js con el ejercicio elegido HOY.
+  const bloqueDe = (id) => bloques.get(id)?.b || null;
+  /** Bloque inmediatamente siguiente en el día (null si es el último). */
+  function siguienteBloque(b) {
+    const lista = contenido.rutina.dias.find((d) => d.id === bloques.get(b.id)?.diaId)?.bloques || [];
+    const i = lista.findIndex((x) => x.id === b.id);
+    return i >= 0 ? lista[i + 1] || null : null;
+  }
+  /** Datos de un bloque para compatibles(): ejercicio de hoy, reps mínimas y casillas de la sesión. */
+  const datoSS = (b) => (b ? { ejercicio: usadoDe(b), repsMin: b.repsMin, casillas: objetivoDe(b) } : null);
+  /** ¿Tiene un drop set marcado en la sesión? (entonces no se ofrece la superserie) */
+  const conDrop = (b) => (registroDe(b)?.series || []).some((x) => tipoSerie(x) === "drop");
+  /** Bloques A1 guardados para la fecha de la sesión. */
+  const paresGuardados = () => superseriesDe(superseries, fecha());
+
+  /**
+   * Superseries de la sesión. porBloque: bloqueId → {a1, a2, lado (0 = A1, 1 = A2), letra};
+   * invalidas: las guardadas que ya no se pueden ({a1, motivo}).
+   */
+  function estadoSuperseries() {
+    const porBloque = new Map(), invalidas = [];
+    const guardados = paresGuardados();
+    if (!guardados.length || !contenido?.rutina) return { porBloque, invalidas };
+    const descarga = esDescarga(faseSesion().fase);
+    const validos = new Set();
+    for (const d of contenido.rutina.dias) {
+      const pares = paresDelDia(guardados, (d.bloques || []).map((x) => x.id));
+      let i = 0;
+      for (const [a1, a2] of pares) {
+        validos.add(a1);
+        const c = compatibles({ a: datoSS(bloqueDe(a1)), b: datoSS(bloqueDe(a2)), descarga });
+        if (!c.ok) { invalidas.push({ a1, motivo: c.motivo }); continue; }
+        const letra = letraSuperserie(i++);
+        porBloque.set(a1, { a1, a2, lado: 0, letra });
+        porBloque.set(a2, { a1, a2, lado: 1, letra });
+      }
+    }
+    for (const a1 of guardados) if (!validos.has(a1)) invalidas.push({ a1, motivo: "ya no es el bloque siguiente" });
+    return { porBloque, invalidas };
+  }
+  /** Superserie activa del bloque (o null). */
+  const ssDe = (b) => (b ? estadoSuperseries().porBloque.get(b.id) || null : null);
+
+  /** Botón "Superserie con {B}" en A1: solo si la pareja con el bloque siguiente es compatible. */
+  function ofertaSS(b) {
+    const B = siguienteBloque(b);
+    if (!B) return null;
+    const { porBloque } = estadoSuperseries();
+    if (porBloque.has(b.id) || porBloque.has(B.id) || conDrop(b) || conDrop(B)) return null;
+    const a = datoSS(b), x = datoSS(B);
+    if (!compatibles({ a, b: x, descarga: esDescarga(faseSesion().fase) }).ok) return null;
+    return { texto: `Superserie con ${nombreCorto(x.ejercicio.nombre)}`, aria: `Superserie con ${x.ejercicio.nombre}, sin descanso entre los dos. Solo esta sesión` };
+  }
+
+  /** Guarda los bloques A1 de la sesión (sin escribir si no cambió nada). */
+  function fijarPares(lista) {
+    const antes = paresGuardados();
+    if (antes.length === lista.length && antes.every((x, i) => x === lista[i])) return;
+    superseries = { fecha: fecha(), pares: [...lista] };
+    guardarSuperseries(usuario.uid, contenido.rutinaId, superseries);
+  }
+
+  /**
+   * Vuelve a escribir los registros de la sesión de A1 y del bloque siguiente para
+   * que lleven (o dejen de llevar) el campo `superserie` (lo decide escribir()).
+   */
+  function reescribirSS(a1s) {
+    for (const a1 of a1s) {
+      const b = bloqueDe(a1);
+      for (const x of [b, b && siguienteBloque(b)]) {
+        if (!x) continue;
+        const id = idDe(x);
+        guardarYa(id);
+        const r = registros.get(id);
+        if (r && (r.superserie ?? null) !== (ssDe(x)?.a1 ?? null)) escribir(id, copiar(r));
+      }
+    }
+    pintarSync();
+  }
+
+  /** "Superserie con {B}": activa la pareja para esta sesión. */
+  function activarSuperserie(a1) {
+    const b = bloqueDe(a1);
+    if (!b || !ofertaSS(b)) return;
+    const B = siguienteBloque(b);
+    fijarPares([...paresGuardados(), a1]);
+    for (const x of [b, B]) { cerradas.delete(idDe(x)); abiertasAMano.delete(idDe(x)); }
+    if (menuSerie && (menuSerie.bloqueId === b.id || menuSerie.bloqueId === B.id)) menuSerie = null;
+    reescribirSS([a1]);
+    repintarPanel();
+    enTarjeta(a1, '[data-accion="quitar-superserie"]')?.focus({ preventScroll: true });
+    aviso(`Superserie: ${usadoDe(b)?.nombre} + ${usadoDe(B)?.nombre}. Sin descanso entre los dos.`);
+  }
+
+  /** "Quitar": deshace la unión (no borra series), con "Deshacer". */
+  function quitarSuperserie(a1) {
+    if (!paresGuardados().includes(a1)) return;
+    fijarPares(paresGuardados().filter((x) => x !== a1));
+    reescribirSS([a1]);
+    repintarPanel();
+    enTarjeta(a1, '[data-accion="superserie"]')?.focus({ preventScroll: true });
+    aviso("Se quitó la superserie.", {
+      accion: "Deshacer", ms: MS_DESHACER,
+      alTocar: () => {
+        const b = bloqueDe(a1);
+        if (!b || !ofertaSS(b)) return aviso("Ya no se puede hacer esa superserie.");
+        fijarPares([...paresGuardados(), a1]);
+        reescribirSS([a1]);
+        repintarPanel();
+        aviso("Listo, se recuperó la superserie.");
+      }
+    });
+  }
+
+  /**
+   * Después de cambiar un ejercicio: quita las superseries que ya no se pueden
+   * (y el campo de sus registros). Devuelve el motivo de la primera (o null).
+   */
+  function revisarSuperseries() {
+    const { invalidas } = estadoSuperseries();
+    if (!invalidas.length) return null;
+    const fuera = new Set(invalidas.map((x) => x.a1));
+    fijarPares(paresGuardados().filter((x) => !fuera.has(x)));
+    reescribirSS([...fuera]);
+    return invalidas[0].motivo;
+  }
+
+  /** Filas de la tarjeta (series que cuentan y calentamientos) en la sesión. */
+  const filasDe = (b) => filasRegistro(registroDe(b)?.series || [], objetivoDe(b));
+  /**
+   * Paso de la superserie al completar la serie j del bloque b: {descanso, siguiente, ss}
+   * (siguiente = {bloque, j}); null si el bloque no está en una superserie o j es un calentamiento.
+   */
+  function pasoSS(b, j) {
+    const ss = ssDe(b);
+    if (!ss) return null;
+    const A = [bloqueDe(ss.a1), bloqueDe(ss.a2)];
+    const filas = A.map(filasDe);
+    const k = filas[ss.lado].find((f) => f.j === j)?.k;
+    if (k == null) return null;
+    const tipos = A.map((x) => tipoDe(usadoDe(x)));
+    const hecha = (p) => serieCompleta(registroDe(A[p.lado])?.series?.[p.j], tipos[p.lado]);
+    const r = trasCompletar(ordenAlternado(filas[0], filas[1]), ss.lado, k, hecha);
+    return { ss, descanso: r.descanso, siguiente: r.siguiente ? { bloque: A[r.siguiente.lado], j: r.siguiente.j } : null };
+  }
+  /** ¿Las dos tarjetas de la superserie (o la tarjeta sola) están n/n? */
+  function listaPar(b) {
+    const ss = ssDe(b);
+    return ss ? tarjetaLista(bloqueDe(ss.a1)) && tarjetaLista(bloqueDe(ss.a2)) : tarjetaLista(b);
+  }
+  /** Ids de registro de la tarjeta y, si está en una superserie, de su pareja. */
+  function idsPar(b) {
+    const ss = ssDe(b);
+    return ss ? [idDe(bloqueDe(ss.a1)), idDe(bloqueDe(ss.a2))] : [idDe(b)];
+  }
+  /**
+   * Pasa al otro ejercicio de la superserie (F-39 con la superserie): la vista va
+   * suave a esa serie y, si el teclado estaba abierto (`foco`), el foco va a su
+   * primera casilla vacía. Devuelve true si hubo a dónde ir.
+   */
+  function pasarEnSS(b, j, { foco = false } = {}) {
+    if (!pasarSolo) return false;
+    const p = pasoSS(b, j);
+    if (!p?.siguiente) return false;
+    const dest = p.siguiente.bloque;
+    const fila = [...vista.querySelectorAll(`input[data-reg="${CSS.escape(dest.id)}"][data-j="${p.siguiente.j}"]:not([data-caida])`)];
+    const input = fila.find((x) => !x.value.trim()) || fila[0] || primeraVacia(dest);
+    if (foco) input?.focus({ preventScroll: true });
+    const suave = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    (input?.closest(".set") || enTarjeta(dest.id, ""))?.scrollIntoView?.({ behavior: suave, block: "center" });
+    return true;
+  }
+  /**
+   * Al salir de la casilla que completa una serie de la superserie (sin Enter):
+   * un momento después se va al otro ejercicio, salvo que el foco ya esté en otra
+   * casilla o se haya tocado algo de las tarjetas hace muy poco.
+   */
+  function pasoDiferido(b, j) {
+    if (!pasarSolo || !ssDe(b)) return;
+    clearTimeout(pasoPendiente?.timer);
+    pasoPendiente = {
+      timer: setTimeout(() => {
+        pasoPendiente = null;
+        if (!activo || enAjustes || document.querySelector("dialog[open]")) return;
+        const a = document.activeElement;
+        if (a && a.tagName === "INPUT" && a.dataset?.campo && vista.contains(a)) return;
+        const ss = ssDe(b);
+        if (!ss) return;
+        if ([ss.a1, ss.a2].includes(toqueEn.bloqueId) && Date.now() - toqueEn.ms < 700) return;
+        pasarEnSS(b, j);
+      }, ESPERA_CIERRE)
+    };
+  }
+
   /** Tarjeta cerrada (F-39): una línea con lo hecho; tocarla la vuelve a abrir. */
   function tarjetaCerradaHTML(b, i, e, r) {
     const res = resumenTarjeta(r.series, tipoDe(e));
-    return `<article class="slot cerrada" data-bloque="${esc(b.id)}">
+    const ss = ssDe(b), et = ss ? `${ss.letra}${ss.lado + 1}` : "";
+    return `<article class="slot cerrada${ss ? " ss" : ""}" data-bloque="${esc(b.id)}">
         <button class="slot-hecho" type="button" data-accion="reabrir" data-bloque-id="${esc(b.id)}" aria-expanded="false"
-          aria-label="${esc(`${i + 1} · ${b.nombre}: ${e.nombre}. ${res}. Abrir para corregir`)}">
-          <span class="num">${i + 1} · ${esc(b.nombre)}</span>
+          aria-label="${esc(`${et ? `Superserie ${et}. ` : ""}${i + 1} · ${b.nombre}: ${e.nombre}. ${res}. Abrir para corregir`)}">
+          <span class="num">${et ? `<span class="ss-tag">${et}</span> ` : ""}${i + 1} · ${esc(b.nombre)}</span>
           <span class="hecho-nombre">${esc(e.nombre)}</span>
           <span class="hecho">${esc(res)}</span>
         </button>
@@ -875,9 +1076,12 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const cambiable = !!e && total > 1;
     const abierta = cambiable && abiertas.has(b.id);
     const k = e ? discoDe(e.equipo) : "a";
+    // H14: superserie activa (A1/A2 con el mismo color).
+    const ss = e ? ssDe(b) : null;
+    const etSS = ss ? `${ss.letra}${ss.lado + 1}` : "";
 
     const titulo = `
-        <span class="num">${i + 1} · ${esc(b.nombre)}</span>
+        <span class="num">${etSS ? `<span class="ss-tag">${etSS}</span> ` : ""}${i + 1} · ${esc(b.nombre)}</span>
         <span class="ex-nombre">${e ? esc(e.nombre) : "Sin ejercicio disponible"}</span>
         ${e ? `<span class="type k-${k}"><i class="plate"></i>${esc(etiquetaEquipo(equipoVisto(e)))}</span>` : ""}`;
     const cabeza = cambiable
@@ -891,6 +1095,9 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
       ? `<p class="solohoy"><span>${esc(etiquetaHoy())}: <b>${esc(e.nombre)}</b></span>
           <button class="enlace" type="button" data-volver="${esc(b.id)}">Volver a ${esc(hab.nombre)}</button></p>`
       : "";
+    const otroSS = ss ? usadoDe(bloqueDe(ss.lado ? ss.a1 : ss.a2)) : null;
+    const lineaSS = ss ? `<p class="ss-linea"><span>Superserie con <b>${esc(otroSS?.nombre || "")}</b></span>${ss.lado === 0
+      ? ` <button class="enlace" type="button" data-accion="quitar-superserie" data-bloque-id="${esc(b.id)}" aria-label="Quitar la superserie con ${esc(otroSS?.nombre || "")}">Quitar</button>` : ""}</p>` : "";
 
     const consejoAbierto = consejosAbiertos.has(b.id);
     const info = e ? `
@@ -906,6 +1113,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         <div class="slot-txt">
           ${cabeza}
           ${marcaHoy}
+          ${lineaSS}
           <span class="meta">
             <span><span class="lbl">Series</span> <b>${esc(formatoSeries(b))}</b></span>
             ${b.descanso ? (e && segundosDescanso(b.descanso)
@@ -968,13 +1176,14 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         // H13: discos por lado, menú del tipo de serie, drop set y "+ calentamiento".
         discos: discosDe(e),
         menu: menuSerie?.bloqueId === b.id ? menuSerie.j : null,
-        dropOk: dropOkDe(e, fase),
+        dropOk: !ss && dropOkDe(e, fase), // H14: dentro de una superserie no se ofrece drop set
         avisoDrop: avisoDrop(equipoVisto(e)),
-        masCalentamiento: tipo !== "tiempo" && calent < MAX_CALENT && series.length < MAX_SERIES
+        masCalentamiento: tipo !== "tiempo" && calent < MAX_CALENT && series.length < MAX_SERIES,
+        superserie: ss ? null : ofertaSS(b) // H14: "Superserie con {B}"
       });
     }
 
-    return `<article class="slot${abierta ? " abierta" : ""}" data-bloque="${esc(b.id)}">${arriba}${opciones}${registro}</article>`;
+    return `<article class="slot${abierta ? " abierta" : ""}${ss ? " ss" : ""}" data-bloque="${esc(b.id)}">${arriba}${opciones}${registro}</article>`;
   }
 
   // ---------- Día ----------
@@ -1545,9 +1754,10 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const { pesoBaseKg, confirmado, ...resto } = r;
     registroLocal(id, { ...resto, ejercicioId: ejId, grupoId: g, origen: "v2" });
     dudAbiertos.delete(id);
+    const motivo = r.fecha === fecha() ? revisarSuperseries() : null; // H14
     repintarPanel();
     if (detalle) pintarDetalle();
-    aviso(`Cambiaste a ${nuevo.nombre}.`, {
+    aviso(`Cambiaste a ${nuevo.nombre}.${motivo ? ` Se quitó la superserie: ${motivo}` : ""}`, {
       accion: "Deshacer", ms: MS_DESHACER,
       alTocar: () => {
         const gg = grupoEfectivo();
@@ -1712,6 +1922,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const kgBase = pesoBaseAlGuardar({ e, equipo: equipoDe(final.ejercicioId), antes: registros.get(id), final, hoy: hoyStr() });
     if (kgBase === undefined) delete final.pesoBaseKg;
     else final.pesoBaseKg = kgBase;
+    // H14: en la sesión, `superserie` = bloque A1 si el bloque está en una superserie
+    // activa (si no, sin el campo); un registro de otro día conserva el suyo.
+    const enSesion = datos.fecha === fecha();
+    const ss = campoSuperserie({ fechaRegistro: datos.fecha, fechaSesion: fecha(), activa: enSesion ? ssDe(bloqueDe(datos.bloqueId))?.a1 ?? null : null, antes: datos.superserie });
+    if (ss) final.superserie = ss; else delete final.superserie;
     guardarRegistro(id, final);
     // Copia local inmediata (la confirmación de Firestore llega enseguida).
     registros.set(id, { ...final, id, _ms: Date.now() });
@@ -1819,7 +2034,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const r = registroDe(b);
     return {
       hab: elecciones[b.id] ?? null, solo: soloHoyId(b.id), reg: r ? { ej: r.ejercicioId, solo: !!r.soloHoy } : null,
-      favNuevo: favEj && !favoritos.has(favEj) ? favEj : null
+      favNuevo: favEj && !favoritos.has(favEj) ? favEj : null,
+      ss: paresGuardados() // H14: superseries de la sesión (el cambio puede quitar una)
     };
   }
 
@@ -1829,6 +2045,11 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     fijarSoloHoy(b.id, st.solo);
     if (st.reg) moverRegistro(b, st.reg.ej, st.reg.solo);
     if (st.favNuevo) fijarFavorito(st.favNuevo, false);
+    // H14: vuelve la superserie que el cambio quitó (si sigue siendo compatible).
+    if (st.ss) {
+      const quitadas = st.ss.filter((x) => !paresGuardados().includes(x));
+      if (quitadas.length) { fijarPares(st.ss); reescribirSS(quitadas); revisarSuperseries(); }
+    }
     repintarPanel(b.id);
   }
 
@@ -1836,8 +2057,10 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const antes = estadoDe(b, favEj);
     consejosAbiertos.delete(b.id); // ejercicio nuevo: el consejo vuelve a 2 líneas
     hacer();
+    // H14: si la superserie dejó de ser compatible, se quita sola (lo dice el mismo aviso).
+    const motivo = revisarSuperseries();
     repintarPanel(b.id);
-    aviso(texto, { accion: "Deshacer", alTocar: () => restaurar(b, antes), ms });
+    aviso(motivo ? `${texto} · Se quitó la superserie: ${motivo}` : texto, { accion: "Deshacer", alTocar: () => restaurar(b, antes), ms: motivo ? MS_DESHACER : ms });
   }
 
   /**
@@ -2592,6 +2815,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     if (!aplicarContenido({ ...contenido, rutinaId: r.id, rutina: r })) return;
     elecciones = {};
     soloHoy = null;
+    superseries = null;
     escucharMisElecciones(r.id);
     if (pintado) pintarRutina();
     actualizarPantalla();
@@ -2616,8 +2840,20 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     vista.querySelector(`input[data-reg="${CSS.escape(b.id)}"][data-j="${j}"]`)?.focus({ preventScroll: true });
   }
 
-  /** Empieza el descanso del bloque (el número menor del rango). */
-  function iniciarDescanso(b) {
+  /**
+   * Empieza el descanso del bloque (el número menor del rango). H14: en una
+   * superserie, el MAYOR de los dos bloques, salvo `propio` (las series que sobran).
+   */
+  function iniciarDescanso(b, propio = false) {
+    const ss = propio ? null : ssDe(b);
+    if (ss) {
+      const A = [bloqueDe(ss.a1), bloqueDe(ss.a2)];
+      const seg = A.map((x) => segundosDescanso(x.descanso) || 0);
+      const m = seg[1] > seg[0] ? 1 : 0;
+      if (!seg[m]) return;
+      const nombres = A.map((x) => nombreCorto(usadoDe(x)?.nombre || x.nombre));
+      return descanso.iniciar({ segundos: seg[m], ejercicio: `${ss.letra}1 ${nombres[0]} + ${ss.letra}2 ${nombres[1]}`, rango: A[m].descanso });
+    }
     const seg = segundosDescanso(b.descanso);
     if (!seg) return;
     descanso.iniciar({ segundos: seg, ejercicio: usadoDe(b)?.nombre || b.nombre, rango: b.descanso });
@@ -2646,10 +2882,13 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const tipo = tipoDe(contenido.ejercicios.get(r?.ejercicioId));
     const s = r?.series?.[j];
     if (!serieCompleta(s, tipo) || tipoSerie(s) === "calentamiento") return;
+    // H14: en una superserie, A1 Sk no descansa (se pasa a A2 Sk); A2 Sk descansa el mayor.
+    const p = pasoSS(b, j);
+    if (p && !p.descanso) return;
     const clave = `${idDe(b)}|${j}|${JSON.stringify(s)}`;
     if (ultimoDescanso.clave === clave && Date.now() - ultimoDescanso.ms < 3000) return;
     ultimoDescanso = { clave, ms: Date.now() };
-    iniciarDescanso(b);
+    iniciarDescanso(b, p?.descanso === "propio");
   }
 
   // ---------- Registro más rápido: acciones (H13) ----------
@@ -2737,6 +2976,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     descansoSerie(b, j);
     repintarPanel();
     if (revisarCierre(b, { inmediato: true, teclado: conTeclado })) return;
+    if (pasarEnSS(b, j, { foco: conTeclado })) return; // H14: al otro ejercicio de la superserie
     if (conTeclado) primeraVacia(b)?.focus({ preventScroll: true });
   }
 
@@ -2808,11 +3048,13 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
    * El temporizador de descanso no se toca.
    */
   function avanzar(b, { foco = false } = {}) {
-    const id = idDe(b);
-    cerradas.add(id);
-    abiertasAMano.delete(id);
-    if (menuSerie?.bloqueId === b.id) menuSerie = null;
-    const sig = siguienteNoLista(b);
+    // H14: en una superserie se cierran las dos y se abre el bloque que sigue a A2.
+    const ss = ssDe(b);
+    const ultimo = ss ? bloqueDe(ss.a2) : b;
+    for (const id of idsPar(b)) { cerradas.add(id); abiertasAMano.delete(id); }
+    if (menuSerie && (menuSerie.bloqueId === b.id || (ss && [ss.a1, ss.a2].includes(menuSerie.bloqueId)))) menuSerie = null;
+    clearTimeout(pasoPendiente?.timer); pasoPendiente = null;
+    const sig = siguienteNoLista(ultimo);
     repintarPanel();
     const suave = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
     if (sig) {
@@ -2828,8 +3070,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   function cerrarSinMover(b) {
     const a = document.activeElement;
     const antes = a?.getBoundingClientRect().top ?? null;
-    cerradas.add(idDe(b));
-    abiertasAMano.delete(idDe(b));
+    for (const id of idsPar(b)) { cerradas.add(id); abiertasAMano.delete(id); } // H14: con su pareja
     repintarPanel();
     const ahora = document.activeElement;
     if (antes != null && ahora && ahora !== document.body) window.scrollBy(0, ahora.getBoundingClientRect().top - antes);
@@ -2841,24 +3082,27 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
    * momento después y solo si el foco y el último toque ya no están en la tarjeta.
    * Devuelve true si la tarjeta se cierra (o se cerrará).
    */
+  // H14: en una superserie se mira el par (las dos n/n, ninguna reabierta a mano ni cerrada).
+  const cerrable = (b) => idsPar(b).every((x) => !abiertasAMano.has(x) && !cerradas.has(x)) && listaPar(b);
   function revisarCierre(b, { inmediato = false, teclado = false } = {}) {
     if (!pasarSolo || !b) return false;
     const id = idDe(b);
-    if (abiertasAMano.has(id) || cerradas.has(id) || !tarjetaLista(b)) return false;
+    if (!cerrable(b)) return false;
     if (inmediato) { avanzar(b, { foco: teclado }); return true; }
     clearTimeout(cierrePendiente?.timer);
     cierrePendiente = {
       id,
       timer: setTimeout(() => {
         cierrePendiente = null;
-        if (!activo || enAjustes || idDe(b) !== id || abiertasAMano.has(id) || cerradas.has(id) || !tarjetaLista(b)) return;
+        if (!activo || enAjustes || idDe(b) !== id || !cerrable(b)) return;
         if (document.querySelector("dialog[open]")) return; // p. ej. la pregunta del peso de la barra
-        const art = enTarjeta(b.id, "");
-        if (!art) return;
+        const ss = ssDe(b);
+        const arts = (ss ? [ss.a1, ss.a2] : [b.id]).map((x) => enTarjeta(x, "")).filter(Boolean);
+        if (!arts.length) return;
         const a = document.activeElement;
-        if (a && art.contains(a)) return; // sigue en la tarjeta
+        if (a && arts.some((art) => art.contains(a))) return; // sigue en la tarjeta (o en su pareja)
         // Tocó algo de la tarjeta hace muy poco: se vuelve a revisar cuando pase ese momento.
-        if (toqueEn.bloqueId === b.id && Date.now() - toqueEn.ms < 700) { revisarCierre(b); return; }
+        if ((ss ? [ss.a1, ss.a2] : [b.id]).includes(toqueEn.bloqueId) && Date.now() - toqueEn.ms < 700) { revisarCierre(b); return; }
         if (a && a.tagName === "INPUT" && a.dataset?.campo && vista.contains(a)) cerrarSinMover(b);
         else avanzar(b);
       }, ESPERA_CIERRE)
@@ -3604,6 +3848,8 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (d.accion === "mas-calentamiento") masCalentamiento(d.bloqueId);
     else if (d.accion === "mas-caida") masCaida(d.bloqueId, +d.j, d.kg === "" || d.kg == null ? null : Number(d.kg));
     else if (d.accion === "reabrir") reabrir(d.bloqueId);
+    else if (d.accion === "superserie") activarSuperserie(d.bloqueId);         // H14
+    else if (d.accion === "quitar-superserie") quitarSuperserie(d.bloqueId);
     else if (d.accion === "disco") alternarDisco(Number(d.kg));
     else if (d.accion === "disco-agregar") agregarDisco();
     else if (d.accion === "iniciar-descanso") { const b = bloques.get(d.bloqueId)?.b; if (b) iniciarDescanso(b); }
@@ -3730,7 +3976,14 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (t.id === "ar-comp") { estadoArana.comparar = t.checked; guardarEstadoArana(); repintarPanel(); }
     else if (t.dataset?.campo) {
       const b = bloques.get(t.dataset.reg)?.b;
-      if (b) { guardarYa(idDe(b)); descansoAuto(t, b); preguntarBase(t, b); revisarCierre(b); }
+      if (b) {
+        guardarYa(idDe(b)); descansoAuto(t, b); preguntarBase(t, b);
+        // H14: si completó una serie de una superserie (sin cerrar el par), al otro ejercicio.
+        if (!revisarCierre(b) && t.dataset.caida == null && ssDe(b)) {
+          const campos = camposDe(tipoDe(usadoDe(b)));
+          if (t.dataset.campo === campos[campos.length - 1] && serieCompleta(registroDe(b)?.series?.[+t.dataset.j], tipoDe(usadoDe(b)))) pasoDiferido(b, +t.dataset.j);
+        }
+      }
     }
   }, senal);
 
@@ -3823,7 +4076,10 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
           guardarYa(id);
           descansoAuto(t, b);
           // Tarjeta completa (con un drop set: con al menos una caída hecha): pasa a la siguiente.
-          if (!abiertasAMano.has(id) && !cerradas.has(id) && tarjetaLista(b)) { clearTimeout(cierrePendiente?.timer); cierrePendiente = null; avanzar(b, { foco: true }); return; }
+          // H14: en una superserie, cuando las dos están completas; si no, al otro ejercicio.
+          if (cerrable(b)) { clearTimeout(cierrePendiente?.timer); cierrePendiente = null; avanzar(b, { foco: true }); return; }
+          if (t.dataset.caida == null && !abiertasAMano.has(id) && serieCompleta(registroDe(b)?.series?.[+t.dataset.j], tipoDe(usadoDe(b))) &&
+            pasarEnSS(b, +t.dataset.j, { foco: true })) { clearTimeout(pasoPendiente?.timer); pasoPendiente = null; return; }
           // Drop set sin terminar: el foco va a "+ caída" (para otra caída se toca ese botón).
           const caidas = registroDe(b)?.series?.[+t.dataset.j]?.caidas;
           const esDrop = tipoSerie(registroDe(b)?.series?.[+t.dataset.j]) === "drop";
@@ -3931,9 +4187,10 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     let primera = true;
     pararElecciones = escucharElecciones(usuario.uid, rutinaId, (x) => {
       if (rutinaId !== contenido?.rutinaId) return;
-      const igual = JSON.stringify([elecciones, soloHoy]) === JSON.stringify([x.mapa, x.soloHoy]);
+      const igual = JSON.stringify([elecciones, soloHoy, superseries]) === JSON.stringify([x.mapa, x.soloHoy, x.superseries]);
       elecciones = x.mapa;
       soloHoy = x.soloHoy;
+      superseries = x.superseries;
       if (primera) { primera = false; listo?.(); }
       if (!igual && activo && pintado && contenido?.rutina) repintarPanel();
     }, () => {

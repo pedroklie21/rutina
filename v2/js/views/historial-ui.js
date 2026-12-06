@@ -41,7 +41,7 @@ export function historialHTML({ sesiones, hoy, limite, nombreFase, esDescarga, d
     }).join("");
     const fases = s.fases.map((f) => nombreFase(f) ? `<span class="tag${esDescarga(f) ? " desc" : ""}">${esc(nombreFase(f))}</span>` : "").join("");
     const filas = s.ejercicios.map((e) => `<li>
-        <span class="h-ej"><span class="h-nom">${esc(e.nombre)}${e.soloHoy ? ` <span class="tag hoy">Solo hoy</span>` : ""}${dudoso(e.id) ? ` <span class="tag dud">Parece un error</span>` : ""}</span>
+        <span class="h-ej"><span class="h-nom">${e.superserie ? `<span class="ss-tag">${esc(e.superserie)}</span> ` : ""}${esc(e.nombre)}${e.soloHoy ? ` <span class="tag hoy">Solo hoy</span>` : ""}${dudoso(e.id) ? ` <span class="tag dud">Parece un error</span>` : ""}</span>
           <span class="h-ser">${esc(e.texto)}</span>
           <button class="enlace h-cambiar" type="button" data-accion="cambiar-ej" data-id="${esc(e.id)}" aria-label="Cambiar el ejercicio de ${esc(e.nombre)} del ${esc(fc)}">Cambiar ejercicio</button></span>
         <button class="cerrar-x" type="button" data-accion="hist-borrar" data-id="${esc(e.id)}" aria-label="Borrar ${esc(e.nombre)} del ${esc(fc)}">×</button>

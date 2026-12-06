@@ -4,6 +4,7 @@
 // perfil, ni correo. Solo el entrenamiento.
 import { seriesValidas, textoConTipos, tipoDe } from "./registro.js";
 import { sesionesPorEjercicio, comparar } from "./progreso.js";
+import { etiquetasSuperserie } from "./superserie.js";
 
 const nombreEj = (id, ejercicios) =>
   ejercicios.get(id)?.nombre || String(id || "").replace(/-/g, " ").replace(/^./, (c) => c.toLocaleUpperCase("es"));
@@ -16,7 +17,8 @@ const nombreEj = (id, ejercicios) =>
  * @param {Set} [op.descarga]      ids de fases de descarga: no cuentan para "mejoró"
  * @param {(r) => object} [op.total]  registro con la carga total (cargaTotal, H9); por defecto el mismo
  * @returns {{fecha, ejercicios, nEjercicios, nSeries, mejoras, minutos, descarga, dias}}
- *   ejercicios: [{id, nombre, texto, nSeries, mejoro}] en el orden en que se anotaron
+ *   ejercicios: [{id, nombre, texto, nSeries, mejoro, superserie}] en el orden en que se anotaron
+ *   (H14: superserie = "A1", "A2", "B1"… o "")
  *   minutos: duración aproximada (del primer al último registro guardado) o null
  *   dias: [{rutinaId, diaId}] de los registros de esa fecha
  */
@@ -30,16 +32,18 @@ export function resumenSesion({ registros, ejercicios, fecha, descarga = null, t
   const porEj = new Map();
   const dias = new Map();
   let ms = [];
-  for (const r of [...delDia].sort((a, b) => (a._ms || 0) - (b._ms || 0))) {
+  const ordenados = [...delDia].sort((a, b) => (a._ms || 0) - (b._ms || 0));
+  const et = etiquetasSuperserie(ordenados, (r) => ordenados.indexOf(r)); // H14: A1/A2
+  for (const r of ordenados) {
     const tipo = tipoDe(ejercicios.get(r.ejercicioId));
-    if (!porEj.has(r.ejercicioId)) porEj.set(r.ejercicioId, { tipo, series: [] });
+    if (!porEj.has(r.ejercicioId)) porEj.set(r.ejercicioId, { tipo, series: [], superserie: et.get(r) || "" });
     porEj.get(r.ejercicioId).series.push(...(r.series || []));
     if (r.diaId) dias.set(`${r.rutinaId || ""}|${r.diaId}`, { rutinaId: r.rutinaId || null, diaId: r.diaId });
     if (r._ms > 0) ms.push(r._ms);
   }
 
   let nSeries = 0, mejoras = 0, hayDescarga = false;
-  const lista = [...porEj].map(([id, { tipo, series }]) => {
+  const lista = [...porEj].map(([id, { tipo, series, superserie }]) => {
     const n = seriesValidas(series, tipo).length;
     nSeries += n;
     const ss = sesiones.get(id) || [];
@@ -52,7 +56,7 @@ export function resumenSesion({ registros, ejercicios, fecha, descarga = null, t
       mejoro = !!prev && comparar(tipo, hoy.series, prev.series) > 0;
     }
     if (mejoro) mejoras++;
-    return { id, nombre: nombreEj(id, ejercicios), texto: textoConTipos(series, tipo), nSeries: n, mejoro };
+    return { id, nombre: nombreEj(id, ejercicios), texto: textoConTipos(series, tipo), nSeries: n, mejoro, superserie };
   });
 
   let minutos = null;
@@ -84,8 +88,26 @@ export function textoCorto(res, { titulo, semana = null }) {
   return partes.filter(Boolean).join(" · ");
 }
 
-/** Lo mismo, más una línea por ejercicio con sus series y ↑ si mejoró. */
+/**
+ * Lo mismo, más una línea por ejercicio con sus series y ↑ si mejoró. H14: los
+ * dos de una superserie van en una sola línea:
+ * "• A1 Curl en polea · 25 kg × 12/11/10 · A2 Extensión en polea · 30 kg × 12/12/11".
+ */
 export function textoDetallado(res, op) {
-  const lineas = res.ejercicios.map((e) => `• ${e.nombre}: ${e.texto}${e.mejoro ? " ↑" : ""}`);
+  const parte = (e) => `${e.superserie} ${e.nombre} · ${e.texto}${e.mejoro ? " ↑" : ""}`;
+  const pareja = (e) => {
+    const L = e.superserie?.[0], n = e.superserie?.slice(1);
+    return L ? res.ejercicios.find((x) => x !== e && x.superserie === `${L}${n === "1" ? "2" : "1"}`) : null;
+  };
+  const lineas = [], hechos = new Set();
+  for (const e of res.ejercicios) {
+    if (hechos.has(e)) continue;
+    const otro = e.superserie ? pareja(e) : null;
+    if (otro) {
+      const [a1, a2] = e.superserie.endsWith("1") ? [e, otro] : [otro, e];
+      hechos.add(a1); hechos.add(a2);
+      lineas.push(`• ${parte(a1)} · ${parte(a2)}`);
+    } else lineas.push(`• ${e.nombre}: ${e.texto}${e.mejoro ? " ↑" : ""}`);
+  }
   return [textoCorto(res, op), ...lineas].join("\n");
 }

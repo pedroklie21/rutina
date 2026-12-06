@@ -244,17 +244,18 @@ export async function cargarContenido(rutinaId, alActualizar) {
 // El documento es un mapa plano bloqueId → ejercicioId (la elección habitual,
 // puede ser cualquier ejercicio de la librería) y, aparte, el campo
 // soloHoy: {fecha, mapa: {bloqueId → ejercicioId}} para los cambios de un día.
+// H14 (F-56): superseries: {fecha, pares: [bloqueId de A1…]}, también de un día.
 
 /**
- * Llama a fn({mapa, soloHoy}) al inicio y cada vez que cambian (también desde
- * otro teléfono). `soloHoy` nunca aparece dentro de `mapa`.
+ * Llama a fn({mapa, soloHoy, superseries}) al inicio y cada vez que cambian
+ * (también desde otro teléfono). `soloHoy` y `superseries` nunca aparecen dentro de `mapa`.
  */
 export function escucharElecciones(uid, rutinaId, fn, alFallar) {
   return onSnapshot(
     doc(db, "usuarios", uid, "elecciones", rutinaId),
     (s) => {
-      const { soloHoy = null, ...mapa } = s.exists() ? s.data() : {};
-      fn({ mapa, soloHoy });
+      const { soloHoy = null, superseries = null, ...mapa } = s.exists() ? s.data() : {};
+      fn({ mapa, soloHoy, superseries });
     },
     (e) => { sinError(e); alFallar?.(e); }
   );
@@ -270,6 +271,12 @@ export function guardarEleccion(uid, rutinaId, bloqueId, ejercicioId) {
 export function guardarSoloHoy(uid, rutinaId, soloHoy) {
   const ref = doc(db, "usuarios", uid, "elecciones", rutinaId);
   return setDoc(ref, { soloHoy }, { mergeFields: ["soloHoy"] }).catch(sinError);
+}
+
+/** H14: reemplaza el campo superseries completo ({fecha, pares}). */
+export function guardarSuperseries(uid, rutinaId, superseries) {
+  const ref = doc(db, "usuarios", uid, "elecciones", rutinaId);
+  return setDoc(ref, { superseries }, { mergeFields: ["superseries"] }).catch(sinError);
 }
 
 // ---------- Registros: registros/{uid}_{fecha}_{bloqueId} ----------
@@ -408,7 +415,7 @@ export function escucharRegistrosGrupo(grupoId, fn, alFallar) {
 
 /**
  * Lo que ya hay en la v2: registros propios (id → {origen, v1Actualizado})
- * y la elección habitual de la rutina (sin soloHoy). Falla sin señal.
+ * y la elección habitual de la rutina (sin soloHoy ni superseries). Falla sin señal.
  */
 export async function leerParaMigrar(uid, rutinaId) {
   const [rs, el] = await Promise.all([
@@ -417,7 +424,7 @@ export async function leerParaMigrar(uid, rutinaId) {
   ]);
   const existentes = new Map();
   rs.forEach((d) => { const x = d.data(); existentes.set(d.id, { origen: x.origen || null, v1Actualizado: x.v1Actualizado || 0 }); });
-  const { soloHoy, ...elecciones } = el.exists() ? el.data() : {};
+  const { soloHoy, superseries, ...elecciones } = el.exists() ? el.data() : {};
   return { existentes, elecciones };
 }
 
