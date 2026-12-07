@@ -1139,6 +1139,14 @@
       "relativa": 1.0,
       "confianza": "alta"
     },
+    "remo-inclinado-maquina-discos": {
+      "familia": "remo",
+      "ancla": "remo-barra",
+      "multiplicador": 1,
+      "relativa": 1.0,
+      "confianza": "baja",
+      "nota": "aproximado"
+    },
     "remo-landmine-una-mano": {
       "familia": "remo",
       "ancla": "remo-barra",

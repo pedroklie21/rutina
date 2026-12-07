@@ -256,6 +256,8 @@ EX += [
    "Tira de arriba hacia abajo y atrás, entre un jalón y un remo. Pecho apoyado y hombros abajo."),
  EA(FDB+"Leverage Iso Row","remo-maquina-discos","Remo con apoyo en el pecho en máquina de discos",["Remo en máquina de discos","Remo hammer","Iso row","Chest supported row plate loaded"],"maquina_discos","espalda_media",["dorsal","hombro_posterior","biceps"],"tiron_horizontal",C,B,P,5,"sentado",PRI,[],
    "Cada brazo se mueve por separado: puedes hacerlo a una mano. Aprieta la espalda 1 segundo atrás."),
+ EA(FDB+"Lying T-Bar Row","remo-inclinado-maquina-discos","Remo inclinado con apoyo en el pecho en máquina de discos",["Remo en T con apoyo en el pecho","Remo en T inclinado","Chest supported T-bar row","Lying T-bar row","Incline lever row"],"maquina_discos","espalda_media",["dorsal","hombro_posterior","biceps"],"tiron_horizontal",C,B,P,5,"boca_abajo",PRI,[],
+   "Pecho apoyado en el cojín todo el recorrido y pies firmes atrás. Lleva los codos hacia atrás pegados al cuerpo, aprieta la espalda 1 segundo arriba y baja con control hasta estirar los brazos."),
  EA(FDB+"One-Arm Long Bar Row","remo-landmine-una-mano","Remo con barra en esquina a una mano",["Remo Meadows","Remo landmine"],"barra","dorsal",["espalda_media","biceps"],"tiron_horizontal",C,U,P,2.5,"inclinado",INT,["lumbar"],
    "Barra apoyada en una esquina o landmine. De lado a la barra, tira del extremo hacia la cadera con la espalda plana."),
  EA(FDB+"Suspended Row","remo-trx","Remo con correas (TRX)",["Remo en suspensión","Remo TRX"],"otro","espalda_media",["dorsal","hombro_posterior","biceps"],"tiron_horizontal",C,B,PC,None,"de_pie",PRI,[],
@@ -573,6 +575,7 @@ def main():
         "press-supino-maquina-discos": "plate loaded supine press machine",
         "remo-alto-maquina": "plate loaded high row machine",
         "remo-maquina-discos": "plate loaded chest supported row machine",
+        "remo-inclinado-maquina-discos": "chest supported incline t-bar row machine",
         "encogimientos-maquina": "shrug machine",
         "press-hombros-maquina-discos": "plate loaded shoulder press machine",
         "fondos-maquina": "seated dip machine triceps",
@@ -622,7 +625,7 @@ def main():
                ("press-inclinado-maquina", "press-inclinado-maquina-discos"),
                ("press-hombro-maquina", "press-hombros-maquina-discos"),
                ("remo-maquina-apoyo-pecho", "remo-maquina-discos")]
-    CARGA_FIJA = {x for p in PAREJAS for x in p} | {"press-supino-maquina-discos"}
+    CARGA_FIJA = {x for p in PAREJAS for x in p} | {"press-supino-maquina-discos", "remo-inclinado-maquina-discos"}
     assert CARGA_FIJA <= ids, CARGA_FIJA - ids
     por_id = {e["id"]: e for e in EX}
     for placas, discos in PAREJAS:

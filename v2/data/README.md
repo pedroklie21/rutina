@@ -22,11 +22,11 @@ Se agrega por tandas en `tools/build_data.py`. Cada ejercicio nuevo indica su `f
 
 | Tanda | Grupos | Ejercicios nuevos |
 |---|---|---|
-| 1 | Pecho, espalda, trapecio, cadena posterior | 33 |
+| 1 | Pecho, espalda, trapecio, cadena posterior | 35 |
 | 2 | Hombros, bíceps, tríceps, antebrazo | 37 |
 | 3 | Piernas, glúteos, gemelos, core | 35 |
 
-Total: 182 ejercicios (77 de la v1.2 + 105 nuevos).
+Total: 184 ejercicios (77 de la v1.2 + 107 nuevos).
 
 ## Rutinas por bloques (`rutinas/`)
 Desde el H8.1, cada rutina es un archivo en `v2/data/rutinas/{id}.json` y `rutinas/index.json` dice cuáles se cargan y cuál es la **recomendada** (la que se ofrece con "Rutina nueva · Empezar").

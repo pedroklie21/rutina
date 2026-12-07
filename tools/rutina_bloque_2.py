@@ -17,7 +17,7 @@ def B(nombre, grupo, sec, series, rmin, rmax, descanso, opciones, nota=None):
 DIAS = [
  dict(corto="Torso", nombre="Torso (fuerza)", desc="Pecho, espalda, hombros y brazos con pesos pesados.", tiempo="65–80 min", bloques=[
   B("Press horizontal", "pecho", ["triceps", "hombro_frontal"], 3, 6, 8, "2–3 min", ["press-banca-barra", "press-pecho-maquina-discos", "press-suelo-mancuernas"]),
-  B("Remo pesado", "espalda", ["biceps", "hombro_posterior"], 3, 6, 8, "2–3 min", ["remo-maquina-discos", "remo-barra-supino", "remo-landmine-una-mano"]),
+  B("Remo pesado", "espalda", ["biceps", "hombro_posterior"], 3, 6, 8, "2–3 min", ["remo-inclinado-maquina-discos", "remo-maquina-discos", "remo-barra-supino", "remo-landmine-una-mano"]),
   B("Press vertical", "hombro_frontal", ["triceps", "hombro_lateral"], 3, 8, 10, "2 min", ["press-hombros-maquina-discos", "press-arnold", "press-hombros-smith"]),
   B("Tirón vertical", "espalda", ["biceps"], 3, 8, 10, "2 min", ["jalon-supino", "jalon-una-mano", "dominadas"]),
   B("Elevación lateral", "hombro_lateral", [], 3, 12, 15, "1–1,5 min", ["elevacion-lateral-polea", "elevaciones-laterales-sentado", "elevacion-lateral-inclinada"]),
