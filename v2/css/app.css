@@ -150,10 +150,28 @@ nav.tabs::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:
 .tip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .musc{margin:0;font-size:13px;font-weight:600;overflow-wrap:anywhere}
 .links{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.links a{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;text-decoration:none;color:var(--muted);
+.links a,.links .enl3d{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;text-decoration:none;color:var(--muted);
   border:1px solid var(--line);background:var(--sunk);border-radius:6px;padding:4px 10px;min-height:34px;display:inline-flex;gap:6px;align-items:center}
-.links a:hover{border-color:var(--ink);color:var(--ink)}
+.links a:hover,.links .enl3d:hover{border-color:var(--ink);color:var(--ink)}
+.links .enl3d{cursor:pointer;margin:0}
 .links svg{width:11px;height:11px;flex:none}
+
+/* H17 (C-14): animación 2D en línea (toma --body, --muted y --accent del tema) */
+.slot-h.con-anim{grid-template-columns:88px minmax(0,1fr)}
+.slot-vis.anim{width:88px;padding:4px 0 0;background:none;border:0;color:inherit;font:inherit;display:block;border-radius:8px}
+button.slot-vis.anim{cursor:pointer}
+.slot-vis.anim gb-anim2d{aspect-ratio:326/296}
+.slot-vis.anim .map{width:76px}
+.ficha-anim{width:150px;flex:none;padding:0;background:none;border:0;color:inherit;font:inherit;display:block;border-radius:8px}
+button.ficha-anim{cursor:pointer}
+.ficha-anim gb-anim2d{aspect-ratio:326/296}
+.ficha-vis:has(.ficha-anim) .map{width:110px}
+gb-anim2d{display:block;width:100%}
+/* Hoja 3D: el video es transparente y se ve sobre la hoja */
+.v3d{width:100%;max-width:480px;margin:4px auto 0;aspect-ratio:4/3}
+.v3d video{width:100%;height:100%;display:block;object-fit:contain;background:transparent}
+@media (max-height:640px){.v3d{max-width:min(480px,calc((88dvh - 220px) * 4 / 3))}}
+.creditos{color:var(--muted);margin-top:2px}
 
 /* Parte abierta: solo la lista de opciones */
 .slot-c{border-top:1px solid var(--line);padding:2px 12px 8px}
@@ -482,10 +500,13 @@ body.con-aviso .wrap{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))
 @media (max-width:360px){
   .slot-h{grid-template-columns:64px minmax(0,1fr);gap:10px}
   .slot-vis,.slot-vis .map{width:64px}
+  .slot-h.con-anim{grid-template-columns:76px minmax(0,1fr)}
+  .slot-vis.anim{width:76px}
+  .slot-vis.anim .map{width:64px}
   .mini{width:64px;height:64px}
 }
 @media (prefers-reduced-motion:no-preference){
-  .btn,.tab,.opt,.radio,.hoy-btn,.opt-radio,.opt-nombre,.fav,.chip-f,.links a,.segb,.xcard,.eq{transition:background .15s,border-color .15s,color .15s}
+  .btn,.tab,.opt,.radio,.hoy-btn,.opt-radio,.opt-nombre,.fav,.chip-f,.links a,.links .enl3d,.segb,.xcard,.eq{transition:background .15s,border-color .15s,color .15s}
   .flecha svg{transition:transform .2s}
   .toast{transition:opacity .2s,transform .2s}
 }

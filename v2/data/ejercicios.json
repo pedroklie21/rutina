@@ -98,9 +98,10 @@
    ],
    "consejo": "Omóplatos juntos y barra al pecho bajo. Si entrenas solo, usa siempre las barras de seguridad y no llegues al fallo.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/press-banca-barra/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/press-banca-barra/animacion-3d-720.webm",
+    "poster": "media/ejercicios/press-banca-barra/poster-3d.webp"
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
    "activo": true

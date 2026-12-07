@@ -165,7 +165,7 @@ export function compartirFuerzaHTML({ on, conGrupo, hayPuntos = true, hayPeso = 
 }
 
 /**
- * Cuenta: nombre visible, foto y correo, cerrar sesión, v1.2, Administración y versión.
+ * Cuenta: nombre visible, foto y correo, cerrar sesión, v1.2, Administración, versión y créditos (H17).
  */
 export function cuentaHTML({ nombreCampo, nombreGoogle, nombre, usuario, esAdmin, version, avatar }) {
   return `<section class="panel ajuste">
@@ -189,6 +189,7 @@ export function cuentaHTML({ nombreCampo, nombreGoogle, nombre, usuario, esAdmin
         ${esAdmin ? `<a class="btn grande" href="admin.html">Administración</a>` : ""}
       </div>
       <p class="small mono">Versión ${esc(version)}</p>
+      <p class="small creditos">Animaciones 3D: personaje de MakeHuman (CC0)</p>
     </section>`;
 }
 

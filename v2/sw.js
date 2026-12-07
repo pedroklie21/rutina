@@ -13,7 +13,12 @@
 //   su cuenta y la app no los ve cargar.
 // - Al cambiar de versión de caché, lo guardado se copia a la nueva antes de
 //   borrar la vieja: la app sigue abriendo sin señal justo después de actualizar.
-const CACHE = "gymbrosio-app-3";
+// - H17: las animaciones (carpeta media/) van "caché primero": se guardan la
+//   primera vez que se ven (nada se precarga) y después salen de la copia al
+//   instante, también sin señal; con señal, la copia se renueva por detrás.
+//   El video se pide por partes (Range): se baja entero una vez, se guarda y
+//   se responde con la parte pedida.
+const CACHE = "gymbrosio-app-4";
 const ESPERA_MS = 4000;
 const AQUI = new URL("./", self.location).href;
 const HOSTS = ["https://www.gstatic.com/firebasejs/", "https://fonts.googleapis.com/", "https://fonts.gstatic.com/"];
@@ -26,6 +31,7 @@ const PRECARGA = [
   "icons/apple-touch-icon.png", "icons/favicon-32.png", "icons/favicon.svg"
 ].map((p) => new URL(p, AQUI).href);
 
+const MEDIA = AQUI + "media/";
 const seGuarda = (url) => url.startsWith(AQUI) || HOSTS.some((h) => url.startsWith(h));
 
 self.addEventListener("install", (ev) => {
@@ -80,6 +86,7 @@ self.addEventListener("message", (ev) => {
 self.addEventListener("fetch", (ev) => {
   const req = ev.request;
   if (req.method !== "GET" || !seGuarda(req.url)) return;
+  if (req.url.startsWith(MEDIA)) return ev.respondWith(media(req, ev));
   const red = fetch(req);
   // Copia de lo que llega de la red (solo respuestas correctas; las de otro
   // dominio deben venir con CORS). El clon se hace antes de que la página lea.
@@ -110,4 +117,62 @@ async function redPrimero(req, red) {
     if (r) return r;
     throw e;
   }
+}
+
+// ---------- Animaciones (media/), H17 ----------
+const enCurso = new Map(); // url → Promise<boolean> (una sola descarga a la vez)
+
+/**
+ * Baja el archivo ENTERO (sin Range) y lo guarda. true si quedó guardado.
+ * La caché HTTP del navegador evita bajarlo de nuevo si no cambió.
+ */
+function bajarMedia(url) {
+  if (!enCurso.has(url)) {
+    enCurso.set(url, (async () => {
+      const r = await fetch(url, { credentials: "same-origin" });
+      if (r.status !== 200) return false;
+      await (await caches.open(CACHE)).put(url, r);
+      return true;
+    })().finally(() => enCurso.delete(url)));
+  }
+  return enCurso.get(url);
+}
+
+/** Respuesta 206 con la parte pedida ("bytes=a-b") de una respuesta entera. */
+async function parte(r, rango) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(rango || "");
+  if (!m) return r;
+  const datos = await r.arrayBuffer();
+  const total = datos.byteLength;
+  let ini = m[1] === "" ? Math.max(0, total - Number(m[2] || 0)) : Number(m[1]);
+  let fin = m[1] !== "" && m[2] !== "" ? Math.min(Number(m[2]), total - 1) : total - 1;
+  if (ini >= total || ini > fin) {
+    return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${total}` } });
+  }
+  return new Response(datos.slice(ini, fin + 1), {
+    status: 206, statusText: "Partial Content",
+    headers: {
+      "Content-Type": r.headers.get("Content-Type") || "application/octet-stream",
+      "Content-Range": `bytes ${ini}-${fin}/${total}`,
+      "Content-Length": String(fin - ini + 1),
+      "Accept-Ranges": "bytes"
+    }
+  });
+}
+
+async function media(req, ev) {
+  const url = req.url.split("#")[0];
+  const rango = req.headers.get("range");
+  const c = await caches.open(CACHE);
+  const guardada = await c.match(url, { ignoreSearch: true });
+  if (guardada) {
+    // Con señal, se renueva por detrás (sin bloquear la respuesta).
+    ev.waitUntil(bajarMedia(url).catch(() => {}));
+    return rango ? parte(guardada, rango) : guardada;
+  }
+  try {
+    const r = (await bajarMedia(url)) && (await c.match(url));
+    if (r) return rango ? parte(r, rango) : r;
+  } catch { /* sin señal y sin copia: se intenta la red tal cual */ }
+  return fetch(req);
 }

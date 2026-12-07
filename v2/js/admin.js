@@ -9,6 +9,7 @@ import { alCambiarSesion, entrarConGoogle, cerrarSesion } from "./auth.js";
 import { ADMIN_EMAIL } from "./firebase-config.js";
 import { VERSION } from "./version.js";
 import { huellaEjercicios } from "./huella.js";
+import { problemasMedia } from "./media.js";
 
 const vista = document.getElementById("vista");
 document.getElementById("version").textContent = VERSION;
@@ -220,6 +221,7 @@ function revisarSemilla({ ejercicios, indice, rutinas, musculos, claves, program
     if (!e.id || !/^[a-z0-9-]+$/.test(e.id)) problemas.push(`Ejercicio con id no válido: "${e.id}"`);
     if (ids.has(e.id)) problemas.push(`Ejercicio repetido: ${e.id}`);
     ids.add(e.id);
+    problemas.push(...problemasMedia(e)); // H17: rutas relativas que empiezan con media/
   }
   if (ejercicios.total !== lista.length) problemas.push(`ejercicios.json dice total ${ejercicios.total} pero trae ${lista.length}`);
   problemas.push(...revisarRutinas(indice, rutinas, ids));

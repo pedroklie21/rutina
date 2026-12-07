@@ -54,6 +54,8 @@ import { appSeccionHTML, tarjetaInstalarHTML } from "./instalar-ui.js";
 import * as invitacion from "../invitacion.js";
 import { confirmar, mensaje, cerrarConfirmar } from "../confirmar.js";
 import { musculosHTML } from "./musculos-ui.js";
+import { anim2dHTML, boton3DHTML, abrir3D, cerrar3D } from "./animacion-ui.js";
+import { esSVG } from "../media.js";
 import { clavesHTML } from "./claves-ui.js";
 import {
   tipoDe, camposDe, leerNumero, limpiarSeries, seriesValidas, serieCompleta, idRegistro, vezPasada, fechaCorta, textoSeries, fkg,
@@ -617,12 +619,14 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   }
 
   /**
-   * Imagen de la tarjeta cerrada. Hoy, el mapa muscular. Cuando el ejercicio
-   * tenga miniatura (media.miniatura), va la miniatura y el mapa pasa a la
-   * parte abierta (ver detallesHTML).
+   * Imagen de la tarjeta cerrada. Sin miniatura, el mapa muscular. Con
+   * miniatura (media.miniatura), va la miniatura y el mapa pasa a la parte
+   * abierta (ver detallesHTML). H17: si es un SVG, la animación 2D en línea
+   * (con el mapa de respaldo si no carga); tocarla abre el 3D si lo hay.
    */
-  function visualHTML(e) {
+  function visualHTML(e, bloqueId = "") {
     const src = e?.media?.miniatura;
+    if (esSVG(src)) return anim2dHTML(e, { clase: "slot-vis anim", respaldo: mapaDe(e) || "", bloque: bloqueId });
     if (src) return `<div class="slot-vis mini"><img src="${esc(src)}" alt="" loading="lazy"></div>`;
     const mapa = e ? mapaDe(e) : null;
     return mapa
@@ -644,12 +648,13 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
 
   const etiquetaHoy = () => (fecha() === hoyStr() ? "Solo hoy" : "Solo esta sesión");
 
-  /** Botones Video e Imágenes (H12.1: con `busqueda` si el ejercicio la trae). */
-  function enlacesHTML(e) {
+  /** Botones Video e Imágenes (H12.1: con `busqueda` si el ejercicio la trae) y "Ver en 3D" (H17). */
+  function enlacesHTML(e, bloqueId = "") {
     const l = enlacesTecnica(e);
     return `<div class="links">
           <a href="${esc(l.video)}" target="_blank" rel="noopener">${ICON_PLAY}Video</a>
           <a href="${esc(l.imagenes)}" target="_blank" rel="noopener">${ICON_IMG}Imágenes</a>
+          ${boton3DHTML(e, bloqueId)}
         </div>`;
   }
 
@@ -1112,12 +1117,12 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         ${e.consejo ? `<button class="tip${consejoAbierto ? " abierto" : ""}" type="button" data-consejo="${esc(b.id)}" aria-expanded="${consejoAbierto}">${esc(e.consejo)}</button>` : ""}
         <p class="musc">${esc(musculosTexto(e))}</p>
         ${notaHTML(b, e)}
-        ${enlacesHTML(e)}`
+        ${enlacesHTML(e, b.id)}`
       : `<p class="small">Las opciones de este bloque no están en la librería. Hay que volver a cargar los datos en Administración.</p>`;
 
     const arriba = `
-      <div class="slot-h">
-        ${visualHTML(e)}
+      <div class="slot-h${esSVG(e?.media?.miniatura) ? " con-anim" : ""}">
+        ${visualHTML(e, b.id)}
         <div class="slot-txt">
           ${cabeza}
           ${marcaHoy}
@@ -2305,13 +2310,14 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
         <div class="alt-meta"><span class="type k-${k}"><i class="plate"></i>${esc(etiquetaEquipo(equipoVisto(x)))}</span>${etiquetasHTML(x)}</div>
         ${lineaCargaHTML(x)}
         ${mini || mapa ? `<div class="ficha-vis">
-          ${mini ? `<div class="mini"><img src="${esc(mini)}" alt="" loading="lazy"></div>` : ""}
+          ${esSVG(mini) ? anim2dHTML(x, { clase: "ficha-anim", bloque: b.id })
+            : mini ? `<div class="mini"><img src="${esc(mini)}" alt="" loading="lazy"></div>` : ""}
           ${mapa || ""}
         </div>` : ""}
         <p class="musc"><span class="lbl">Principal:</span> ${esc(nombreMusculo(x.musculoPrincipal))}</p>
         ${sec ? `<p class="musc"><span class="lbl">Secundarios:</span> ${esc(sec)}</p>` : ""}
         ${x.consejo ? `<p class="ficha-tip">${esc(x.consejo)}</p>` : ""}
-        ${enlacesHTML(x)}
+        ${enlacesHTML(x, b.id)}
         ${prev ? `<p class="prev">La vez pasada (${esc(fechaCorta(prev.fecha))}): <b>${esc(textoSeries(prev.series, tipo))}</b></p>` : ""}
         <div class="ficha-b">
           ${esHab
@@ -2372,6 +2378,23 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     const art = vista.querySelector(`[data-bloque="${CSS.escape(f.bloqueId)}"]`);
     (art?.querySelector(`[data-ficha][data-ej="${CSS.escape(f.ejId)}"]`) || art?.querySelector(".vermas") ||
       art?.querySelector("button.slot-abrir"))?.focus({ preventScroll: true });
+  }
+
+  // ---------- Hoja 3D (H17, C-14) ----------
+  /**
+   * Abre el video 3D del ejercicio. Al cerrarla, el foco vuelve al mismo
+   * control; si la tarjeta o la ficha se repintó mientras tanto, se busca de
+   * nuevo (mismo tipo de control, ejercicio y bloque).
+   */
+  function ver3D(t, raiz) {
+    const e = contenido?.ejercicios.get(t.dataset.ver3d);
+    if (!e) return;
+    const sel = `${t.classList.contains("enl3d") ? ".enl3d" : ".ver3d"}[data-ver3d="${CSS.escape(e.id)}"][data-b="${CSS.escape(t.dataset.b || "")}"]`;
+    abrir3D({
+      ejercicio: e, musculos: musculosTexto(e),
+      volverA: () => (t.isConnected ? t : null) ||
+        (raiz === dialogo && dialogo?.open ? dialogo.querySelector(sel) : vista.querySelector(sel))
+    });
   }
 
   // ---------- Detalle de un ejercicio en Progreso (F-16) ----------
@@ -3922,7 +3945,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
   /** Clics en la vista y en la ficha. */
   function alClic(ev) {
     const raiz = ev.currentTarget;
-    const t = ev.target.closest("[data-pestana],[data-pv],[data-av],[data-akg],[data-abase],[data-aprog],[data-anivel],[data-aregion],[data-achip],[data-eje],[data-detalle],[data-abrir],[data-usar],[data-solohoy],[data-volver],[data-vermas],[data-ficha],[data-siempre],[data-fav],[data-filtro],[data-cerrar],[data-consejo],[data-accion]");
+    const t = ev.target.closest("[data-pestana],[data-pv],[data-av],[data-akg],[data-abase],[data-aprog],[data-anivel],[data-aregion],[data-achip],[data-eje],[data-detalle],[data-abrir],[data-usar],[data-solohoy],[data-volver],[data-vermas],[data-ficha],[data-siempre],[data-fav],[data-filtro],[data-cerrar],[data-consejo],[data-ver3d],[data-accion]");
     // H13: un toque fuera del menú del tipo de serie lo cierra.
     if (menuSerie && raiz === vista && !(t && raiz.contains(t) && (t.dataset.accion === "tipo-serie" || t.dataset.accion === "tipo-elegir"))) cerrarMenuSerie();
     if (!t || !raiz.contains(t)) return;
@@ -3951,6 +3974,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     else if (d.solohoy) { if (enFicha) cerrarFicha(true); usarSoloHoy(d.solohoy, d.ej); }
     else if (d.volver) volver(d.volver);
     else if (d.ficha) abrirFicha(d.ficha, d.ej);
+    else if (d.ver3d) ver3D(t, raiz);
     else if (t.hasAttribute("data-cerrar")) {
       if (raiz === dialogoDet) cerrarDetalle();
       else if (raiz === dialogoRes || raiz === dialogoEq) raiz.close();
@@ -4523,6 +4547,7 @@ export function montarRutina({ vista, usuario, esAdmin, alCerrarSesion }) {
     pararPrivado?.(); pararEquipo?.(); pararNotas?.(); pararMedidas?.();
     pararGrupoTodo();
     cerrarConfirmar();
+    cerrar3D();
     if (botonAjustes) botonAjustes.hidden = true;
     for (const d of [dialogoRes, dialogoEq]) { if (d?.open) d.close(); d?.remove(); }
     if (dialogo?.open) dialogo.close();
