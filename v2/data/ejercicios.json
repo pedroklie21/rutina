@@ -3028,9 +3028,10 @@
    ],
    "consejo": "Palmas hacia ti, al ancho de hombros. Lleva la barra al pecho alto con los codos pegados al cuerpo.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/jalon-supino/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/jalon-supino/animacion-3d-720.webm",
+    "poster": "media/ejercicios/jalon-supino/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Underhand Cable Pulldowns",
    "activo": true
@@ -3287,9 +3288,10 @@
    "cargaArticular": [],
    "consejo": "Pecho apoyado en el cojín todo el recorrido y pies firmes atrás. Lleva los codos hacia atrás pegados al cuerpo, aprieta la espalda 1 segundo arriba y baja con control hasta estirar los brazos.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/remo-inclinado-maquina-discos/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/remo-inclinado-maquina-discos/animacion-3d-720.webm",
+    "poster": "media/ejercicios/remo-inclinado-maquina-discos/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Lying T-Bar Row",
    "activo": true,
@@ -3725,9 +3727,10 @@
    ],
    "consejo": "Cada brazo se mueve por separado: empuja parejo. Asiento a una altura en la que las manijas queden a nivel de los hombros.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/press-hombros-maquina-discos/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/press-hombros-maquina-discos/animacion-3d-720.webm",
+    "poster": "media/ejercicios/press-hombros-maquina-discos/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Leverage Shoulder Press",
    "activo": true,
