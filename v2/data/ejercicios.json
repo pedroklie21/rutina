@@ -1,7 +1,7 @@
 {
  "version": 1,
  "esquema": "docs/plan_v2.md#5",
- "total": 183,
+ "total": 184,
  "ejercicios": [
   {
    "id": "press-pecho-maquina",
@@ -3258,6 +3258,42 @@
    "activo": true,
    "busqueda": "plate loaded chest supported row machine",
    "pareja": "remo-maquina-apoyo-pecho",
+   "cargaFija": true
+  },
+  {
+   "id": "remo-inclinado-maquina-discos",
+   "nombre": "Remo inclinado con apoyo en el pecho en máquina de discos",
+   "alias": [
+    "Remo en T con apoyo en el pecho",
+    "Remo en T inclinado",
+    "Chest supported T-bar row",
+    "Lying T-bar row",
+    "Incline lever row"
+   ],
+   "equipo": "maquina_discos",
+   "musculoPrincipal": "espalda_media",
+   "musculosSecundarios": [
+    "dorsal",
+    "hombro_posterior",
+    "biceps"
+   ],
+   "patron": "tiron_horizontal",
+   "mecanica": "compuesto",
+   "lateralidad": "bilateral",
+   "tipoRegistro": "peso",
+   "incrementoKg": 5,
+   "posicion": "boca_abajo",
+   "nivel": "principiante",
+   "cargaArticular": [],
+   "consejo": "Pecho apoyado en el cojín todo el recorrido y pies firmes atrás. Lleva los codos hacia atrás pegados al cuerpo, aprieta la espalda 1 segundo arriba y baja con control hasta estirar los brazos.",
+   "media": {
+    "miniatura": null,
+    "imagenes": [],
+    "video": null
+   },
+   "fuente": "free-exercise-db (dominio público, Unlicense): Lying T-Bar Row",
+   "activo": true,
+   "busqueda": "chest supported incline t-bar row machine",
    "cargaFija": true
   },
   {
