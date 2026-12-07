@@ -588,6 +588,25 @@ def main():
     for e in EX:
         if e["id"] in BUSQUEDA:
             e["busqueda"] = BUSQUEDA[e["id"]]
+    # H17 (C-14): animaciones. Rutas relativas a v2/ que empiezan con "media/".
+    # miniatura = 2D en la tarjeta (SVG en línea); video = 3D (la de 480 se elige
+    # sola en pantallas angostas); poster = primer cuadro del 3D mientras carga.
+    # Las fuentes están en tools/animaciones/<id>/salida/.
+    MEDIA = {
+        "press-banca-barra": dict(
+            miniatura="media/ejercicios/press-banca-barra/animacion-2d.svg",
+            imagenes=[],
+            video="media/ejercicios/press-banca-barra/animacion-3d-720.webm",
+            poster="media/ejercicios/press-banca-barra/poster-3d.webp"),
+    }
+    assert set(MEDIA) <= ids, set(MEDIA) - ids
+    import os
+    for i, m in MEDIA.items():
+        for r in [m["miniatura"], m["video"], m["poster"], *m["imagenes"]]:
+            assert r.startswith("media/") and os.path.isfile(REPO + "/v2/" + r), (i, r)
+    for e in EX:
+        if e["id"] in MEDIA:
+            e["media"] = dict(MEDIA[e["id"]])
     # Ejercicios con UNA sola mancuerna (se anota su peso, no "kg c/u"). H10.
     UNA_MANCUERNA = {"pullover-mancuerna", "extension-tras-nuca-mancuerna", "sentadilla-goblet",
                      "sentadilla-goblet-talones-elevados", "curl-femoral-mancuerna", "hip-thrust-mancuerna",

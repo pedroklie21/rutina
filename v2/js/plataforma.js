@@ -1,7 +1,7 @@
 // Plataforma: TODO lo que cambia entre la web y la app nativa (Capacitor,
 // plan sección 10) pasa por aquí: login, compartir, instalar (service worker
-// y aviso de versión nueva), descargar archivos (H15), vibrar y, más adelante,
-// notificaciones.
+// y aviso de versión nueva), descargar archivos (H15), vibrar, si se puede
+// mostrar el video 3D de los ejercicios (H17) y, más adelante, notificaciones.
 // El resto del código no pregunta en qué plataforma está: llama a estas
 // funciones. Este módulo no importa Firebase de forma fija (así app.js puede
 // mostrar el aviso de "No se pudo cargar" sin señal).
@@ -280,4 +280,32 @@ export async function descargarArchivo({ nombre, texto, tipo = "text/plain;chars
 /** Vibra si el teléfono lo permite. App nativa: plugin Haptics. */
 export function vibrar(patron = [250, 120, 250]) {
   try { navigator.vibrate?.(patron); } catch { /* sin vibración */ }
+}
+
+// ---------- Video 3D de los ejercicios (H17, C-14) ----------
+
+/** Safari de escritorio (WebKit sin Chrome, Edge, Opera ni Firefox). */
+export function esSafari(ua = navigator.userAgent || "") {
+  return /Safari\//.test(ua) && /Version\//.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|Edg\/|OPR\/|Android/i.test(ua);
+}
+
+let ver3d = null;
+/**
+ * ¿Se puede mostrar el video 3D? Los videos son WebM VP9 con transparencia.
+ * Safari (Mac y todo lo de iPhone/iPad, que usa WebKit) dice que reproduce
+ * VP9, pero sin transparencia: ahí no se ofrece "Ver en 3D" y queda la 2D.
+ * App nativa: en Android (WebView de Chrome) sirve igual; en iOS habrá que
+ * cambiar aquí cuando exista una versión HEVC con transparencia.
+ */
+export function puedeVer3D() {
+  if (ver3d !== null) return ver3d;
+  try {
+    const v = document.createElement("video");
+    const vp9 = !!v.canPlayType?.('video/webm; codecs="vp9"');
+    const ua = navigator.userAgent || "";
+    // iOS también dentro de WhatsApp/Instagram (plataforma() dice "interno").
+    const ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+    ver3d = vp9 && !ios && !esSafari(ua);
+  } catch { ver3d = false; }
+  return ver3d;
 }
