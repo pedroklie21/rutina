@@ -62,20 +62,27 @@ test("la animación del press de banca se prepara bien y conserva sus colores de
   for (const v of ["var(--body", "var(--muted", "var(--accent", "prefers-reduced-motion"]) assert.ok(s.includes(v), v);
 });
 
-test("ejercicios.json: media válida y el press de banca con sus archivos", () => {
+test("ejercicios.json: media válida y los ejercicios con animación con sus archivos", () => {
   const problemas = json.ejercicios.flatMap(problemasMedia);
   assert.deepEqual(problemas, []);
-  const pb = json.ejercicios.find((e) => e.id === "press-banca-barra");
-  assert.deepEqual(pb.media, {
-    miniatura: "media/ejercicios/press-banca-barra/animacion-2d.svg",
-    imagenes: [],
-    video: "media/ejercicios/press-banca-barra/animacion-3d-720.webm",
-    poster: "media/ejercicios/press-banca-barra/poster-3d.webp"
-  });
-  for (const r of [pb.media.miniatura, pb.media.video, pb.media.poster, videoSegunAncho(pb.media.video, 400)]) {
-    assert.ok(existsSync(new URL(r, raiz)), r);
+  // C-14 lote 1 (alfa.26): los 4 ejercicios con animación 2D y 3D.
+  const conMedia = ["press-banca-barra", "remo-inclinado-maquina-discos", "press-hombros-maquina-discos", "jalon-supino"];
+  for (const id of conMedia) {
+    const e = json.ejercicios.find((x) => x.id === id);
+    assert.ok(e, id);
+    assert.deepEqual(e.media, {
+      miniatura: `media/ejercicios/${id}/animacion-2d.svg`,
+      imagenes: [],
+      video: `media/ejercicios/${id}/animacion-3d-720.webm`,
+      poster: `media/ejercicios/${id}/poster-3d.webp`
+    });
+    for (const r of [e.media.miniatura, e.media.video, e.media.poster, videoSegunAncho(e.media.video, 400)]) {
+      assert.ok(existsSync(new URL(r, raiz)), r);
+    }
+    const svg = prepararSVG(readFileSync(new URL(e.media.miniatura, raiz), "utf8"));
+    for (const v of ["var(--body", "var(--muted", "var(--accent", "prefers-reduced-motion"]) assert.ok(svg.includes(v), `${id}: ${v}`);
   }
   // Los demás siguen sin media.
-  const otros = json.ejercicios.filter((e) => e.id !== "press-banca-barra" && (e.media?.miniatura || e.media?.video));
+  const otros = json.ejercicios.filter((e) => !conMedia.includes(e.id) && (e.media?.miniatura || e.media?.video));
   assert.deepEqual(otros.map((e) => e.id), []);
 });
