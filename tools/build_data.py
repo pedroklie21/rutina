@@ -594,7 +594,7 @@ def main():
     # H17 (C-14): animaciones. Rutas relativas a v2/ que empiezan con "media/".
     # miniatura = 2D en la tarjeta (SVG en línea); video = 3D (la de 480 se elige
     # sola en pantallas angostas); poster = primer cuadro del 3D mientras carga.
-    # Las fuentes están en tools/animaciones/<id>/salida/.
+    # Los archivos están en v2/media/ejercicios/<id>/ (una sola copia en el repo).
     MEDIA = {
         "press-banca-barra": dict(
             miniatura="media/ejercicios/press-banca-barra/animacion-2d.svg",
@@ -616,6 +616,21 @@ def main():
             imagenes=[],
             video="media/ejercicios/jalon-supino/animacion-3d-720.webm",
             poster="media/ejercicios/jalon-supino/poster-3d.webp"),
+        "sentadilla-hack": dict(
+            miniatura="media/ejercicios/sentadilla-hack/animacion-2d.svg",
+            imagenes=[],
+            video="media/ejercicios/sentadilla-hack/animacion-3d-720.webm",
+            poster="media/ejercicios/sentadilla-hack/poster-3d.webp"),
+        "peso-muerto-rumano-smith": dict(
+            miniatura="media/ejercicios/peso-muerto-rumano-smith/animacion-2d.svg",
+            imagenes=[],
+            video="media/ejercicios/peso-muerto-rumano-smith/animacion-3d-720.webm",
+            poster="media/ejercicios/peso-muerto-rumano-smith/poster-3d.webp"),
+        "prensa-piernas": dict(
+            miniatura="media/ejercicios/prensa-piernas/animacion-2d.svg",
+            imagenes=[],
+            video="media/ejercicios/prensa-piernas/animacion-3d-720.webm",
+            poster="media/ejercicios/prensa-piernas/poster-3d.webp"),
     }
     assert set(MEDIA) <= ids, set(MEDIA) - ids
     import os
