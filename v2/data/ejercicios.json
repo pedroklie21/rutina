@@ -2578,9 +2578,10 @@
    ],
    "consejo": "Coloca el banco para que la barra baje a la mitad del pecho. Ajusta los topes un poco por encima del pecho.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/press-banca-smith/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/press-banca-smith/animacion-3d-720.webm",
+    "poster": "media/ejercicios/press-banca-smith/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Smith Machine Bench Press",
    "activo": true
@@ -2676,9 +2677,10 @@
    ],
    "consejo": "Trayectoria hacia arriba y adelante. Espalda pegada al respaldo, sin arquear de más.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/press-inclinado-maquina-discos/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/press-inclinado-maquina-discos/animacion-3d-720.webm",
+    "poster": "media/ejercicios/press-inclinado-maquina-discos/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Leverage Incline Chest Press",
    "activo": true,
@@ -2900,9 +2902,10 @@
    ],
    "consejo": "Poleas abajo. Sube las manos en arco hasta la altura del pecho: trabaja la parte alta.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/cruces-polea-baja/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/cruces-polea-baja/animacion-3d-720.webm",
+    "poster": "media/ejercicios/cruces-polea-baja/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Low Cable Crossover",
    "activo": true

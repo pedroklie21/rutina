@@ -2,11 +2,13 @@
 
 Lote 3 de C-14, renderizado el 2026-12-08. **2D en la tarjeta del ejercicio y 3D al tocar "Ver en 3D".**
 
-## Archivos listos (`salida/`)
+## Archivos finales (`v2/media/ejercicios/press-banca-smith/`)
+Cada animación existe una sola vez en el repo: en `v2/media/ejercicios/press-banca-smith/`, que es lo que usa la app. Aquí quedan solo este README y los guiones de `blender/`. Al volver a renderizar, los archivos nuevos se copian directo a esa carpeta.
+
 | Archivo | Qué es |
 |---|---|
 | `animacion-2d.svg` | 2D en bucle (vista lateral, 30 posturas), generada desde el 3D. Colores con `--body`, `--muted` y `--accent` con valor de respaldo. Quieta con `prefers-reduced-motion` |
-| `inicio-2d.svg`, `fin-2d.svg` | Pose inicial y final en 2D (quietas) |
+| `inicio-2d.svg`, `fin-2d.svg` | Pose inicial y final en 2D (quietas). La app no las usa: no están en `v2/media`, solo en el historial de git |
 | `animacion-3d-720.webm` | 3D en bucle, 720 × 540, VP9 con transparencia, **60 fps**, 3,6 s (216 cuadros) |
 | `animacion-3d-480.webm` | Igual, 480 × 360 |
 | `poster-3d.webp` | Primer cuadro del 3D |
