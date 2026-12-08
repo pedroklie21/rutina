@@ -78,6 +78,13 @@ def mascaras_musculos(h,rig,principal,secundarios):
         p=co[i]; n=no[i]
         P[i]=m(p,n,principal) if principal else 0.0
         Sx[i]=max([m(p,n,s) for s in secundarios] or [0.0])
+    # en el reposo las manos cuelgan junto a los muslos: los músculos de piernas y tronco no se pintan en brazos ni manos
+    brazos={g.index for g in h.vertex_groups if g.name.startswith(("wrist","finger","metacarpal","lowerarm"))}
+    piernas=("gluteos","abductores","cuadriceps","isquios","aductores","gemelos","lumbar","abdomen","oblicuos")
+    for v in h.data.vertices:
+        if v.index<len(co) and any(g.group in brazos and g.weight>.3 for g in v.groups):
+            if principal in piernas: P[v.index]=0.0
+            if any(x in piernas for x in secundarios): Sx[v.index]=max([m(co[v.index],no[v.index],x_) for x_ in secundarios if x_ not in piernas] or [0.0])
     for v in h.data.vertices:   # solo la piel del cuerpo (los ayudantes van al final y no están en la malla evaluada)
         if v.index<len(co) and not any(g.group==body and g.weight>.5 for g in v.groups): P[v.index]=0.0; Sx[v.index]=0.0
     attr=h.data.color_attributes.get("musculo") or h.data.color_attributes.new("musculo",'FLOAT_COLOR','POINT')

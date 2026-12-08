@@ -124,6 +124,13 @@ PIE={s:emp("pie"+s) for s in "LR"}; RODI={s:emp("rodilla"+s) for s in "LR"}; PUN
 for s in "LR":
     c=pb[f"lowerleg02.{s}"].constraints.new("IK"); c.target=PIE[s]; c.pole_target=RODI[s]; c.chain_count=4; c.pole_angle=math.radians(-90)
     d=pb[f"foot.{s}"].constraints.new("DAMPED_TRACK"); d.target=PUNTA[s]; d.track_axis='TRACK_Y'
+# HUESOS RÍGIDOS (pedido de Pedro, 7 dic): en el rig de MakeHuman el muslo (upperleg01+02), la tibia (lowerleg01+02)
+# y el brazo (upperarm01+02) son dos huesos seguidos. Si el IK los dobla entre sí, la pierna parece de goma.
+# La segunda mitad queda bloqueada: solo se doblan las articulaciones (cadera, rodilla, hombro, codo, tobillo, muñeca).
+for s in "LR":
+    for bn in (f"upperleg02.{s}",f"lowerleg02.{s}"):
+        pb[bn].lock_ik_x=True; pb[bn].lock_ik_y=True; pb[bn].lock_ik_z=True
+    pb[f"upperarm02.{s}"].lock_ik_x=True; pb[f"upperarm02.{s}"].lock_ik_z=True
 def poner_pies(tobillo_L,rodilla_L,punta_L):
     for s,sg in (("L",1),("R",-1)):
         f=lambda v: Vector((sg*v[0],v[1],v[2]))
@@ -295,6 +302,18 @@ def _parte_vertices():
             if g.weight>bw and not nm.startswith(("joint","helper","Helper","body","Left","Right","Mid","nipple","Joint")): bw=g.weight; best=nm
         out[v.index]=best or "?"
     return out
+PARES_HUESO=(("upperleg01","upperleg02","muslo"),("lowerleg01","lowerleg02","tibia"),("upperarm01","upperarm02","brazo"),("lowerarm01","lowerarm02","antebrazo"))
+def huesos_rigidos(tol=3.0):
+    """los huesos no se doblan: el ángulo entre las dos mitades de cada hueso no puede pasar el del reposo en más de tol grados"""
+    out=[]; M=rig.matrix_world.to_3x3()
+    for s in "LR":
+        for a,b,nom in PARES_HUESO:
+            A_=pb[f"{a}.{s}"]; B_=pb[f"{b}.{s}"]
+            ya=(M@A_.matrix.to_3x3().col[1]).normalized(); yb=(M@B_.matrix.to_3x3().col[1]).normalized()
+            r=math.degrees(rig.data.bones[f"{a}.{s}"].matrix_local.to_3x3().col[1].angle(rig.data.bones[f"{b}.{s}"].matrix_local.to_3x3().col[1]))
+            d=math.degrees(ya.angle(yb))
+            if d>r+tol: out.append(f"{nom} {s} doblado {d-r:.0f}° (los huesos no se doblan)")
+    return out
 def revisar(pose_fn, ts=(0,0.25,0.5,0.75,1.0), contactos=(), trayectoria=None, ignorar=()):
     """Busca el cuerpo atravesando el equipo, mide contactos (parte del cuerpo ↔ objeto) y la rectitud de una trayectoria.
     contactos: [(grupo_de_vertices, prefijo_de_objeto, 'apoyado'|'libre')]. trayectoria: función t -> Vector."""
@@ -317,6 +336,7 @@ def revisar(pose_fn, ts=(0,0.25,0.5,0.75,1.0), contactos=(), trayectoria=None, i
                     k=(partes.get(i,"?").split(".")[0],o.name); dentro[k]=max(dentro.get(k,0),dist)
         for (pt,ob),d in sorted(dentro.items(),key=lambda x:-x[1])[:8]:
             if d>0.008: problemas.append(f"t={t}: {pt} atraviesa {ob} ({d*100:.1f} cm)")
+        for pr in huesos_rigidos(): problemas.append(f"t={t}: {pr}")
         for grupo,pref,tipo in contactos:
             gi=h.vertex_groups[grupo].index
             vs=[h.matrix_world@me.vertices[v.index].co for v in h.data.vertices if v.index<len(me.vertices) and any(g.group==gi and g.weight>.5 for g in v.groups)]
@@ -336,4 +356,104 @@ def revisar(pose_fn, ts=(0,0.25,0.5,0.75,1.0), contactos=(), trayectoria=None, i
         (problemas.append if dev>0.02 else log)(msg)
     for p in problemas: log("REVISAR ✗",p)
     if not problemas: log("REVISAR ✓ sin problemas")
+    return problemas
+
+# ---------- Pies rígidos y revisión de piernas y pies (C-22, desde el lote 2) ----------
+# El pie se coloca como un cuerpo rígido: la planta del reposo (pie plano en el piso) se lleva a donde va,
+# con una rotación Rf alrededor del tobillo. La rodilla la resuelve el IK; el pie no apunta a un punto:
+# copia una orientación fija en el mundo, así queda plano y quieto aunque se mueva la pierna.
+ORP={}
+def pies_rigidos():
+    for s in "LR":
+        fb=pb[f"foot.{s}"]
+        for c in list(fb.constraints): fb.constraints.remove(c)
+        e=emp("orientpie"+s); e.rotation_mode='QUATERNION'
+        c=fb.constraints.new("COPY_ROTATION"); c.target=e; c.target_space='WORLD'; c.owner_space='WORLD'
+        ORP[s]=e
+def rot_pie(s,abre=0.0,R=None):
+    """rotación del pie: 'abre' grados de punta hacia afuera (espejo en cada lado) y luego R (inclinación de la superficie)"""
+    sg=1 if s=="L" else -1
+    Rz=Matrix.Rotation(math.radians(abre)*sg,3,'Z')
+    return (R or Matrix.Identity(3))@Rz
+def poner_pie_rigido(s,A,Rf,rodilla=None):
+    """A: tobillo (mundo). Rf: rotación del pie respecto del reposo. rodilla: hacia dónde apunta la rodilla (pole)."""
+    rb=rig.data.bones[f"foot.{s}"]
+    PIE[s].location=Vector(A)
+    ORP[s].rotation_quaternion=(Rf@rb.matrix_local.to_3x3()).to_quaternion()
+    f=Rf@Vector((0,-1,0))
+    if rodilla is None: rodilla=Vector(A)+Vector((0,0,0.45))+f*0.8
+    RODI[s].location=Vector(rodilla); PUNTA[s].location=Vector(A)+f*0.15
+def key_pies(fr):
+    for s in "LR":
+        PIE[s].keyframe_insert("location",frame=fr); RODI[s].keyframe_insert("location",frame=fr)
+        ORP[s].keyframe_insert("rotation_quaternion",frame=fr)
+def _planta_rest():
+    """vértices de la planta en el reposo: talón y parte delantera"""
+    gs={h.vertex_groups[n].index for n in h.vertex_groups.keys() if (n.startswith("foot.") or n.startswith("toe"))}
+    out={"L":{"talon":[],"delante":[]},"R":{"talon":[],"delante":[]}}
+    for v in h.data.vertices:
+        if v.co.z>0.012 or not any(g.group in gs and g.weight>.4 for g in v.groups): continue
+        s="L" if v.co.x>0 else "R"
+        if v.co.y>0.015: out[s]["talon"].append(v.index)
+        elif v.co.y<-0.07: out[s]["delante"].append(v.index)
+    return out
+def revisar_piernas(pose_fn, superficies, ts=(0,0.25,0.5,0.75,1.0), quietos=True):
+    """superficies: {'L': prefijo_objeto, 'R': prefijo_objeto} donde apoya cada pie.
+    Mide en cada momento: talón y parte delantera contra la superficie (apoyado ≤ 1,2 cm, atraviesa > 0,8 cm),
+    ángulo planta–superficie (< 10°), flexión del tobillo (arriba ≤ 25°, abajo ≤ 45°), rodilla fuera de la línea
+    del pie (< 3 cm) y, si quietos=True, que el pie no se deslice sobre la superficie (< 0,5 cm)."""
+    for m in h.modifiers:
+        if m.type=='SUBSURF': m.show_viewport=False
+    PR=_planta_rest(); problemas=[]; prev={}
+    B=rig.data.bones
+    for t in ts:
+        pose_fn(t); bpy.context.view_layer.update()
+        dg=bpy.context.evaluated_depsgraph_get(); he=h.evaluated_get(dg); me=he.to_mesh()
+        W=lambda i: h.matrix_world@me.vertices[i].co
+        NV=len(me.vertices)
+        for s in "LR":
+            obs=[o for o in sc.objects if o.type=='MESH' and o.name.startswith(superficies[s])]
+            def dist(p):
+                best=None
+                for o in obs:
+                    bvh=BVHTree.FromObject(o,dg); Mi=o.matrix_world.inverted(); q=Mi@p
+                    r=bvh.find_nearest(q,0.5)
+                    if r[0] is None: continue
+                    loc,nor,_,d=r; sd=(q-loc).dot(nor); n_w=(o.matrix_world.to_3x3()@nor).normalized()
+                    if best is None or abs(sd)<abs(best[0]): best=(sd*o.matrix_world.to_scale()[0],n_w,o.matrix_world@loc,o)
+                return best
+            res={}
+            for zona in ("talon","delante"):
+                ds=[dist(W(i)) for i in PR[s][zona] if i<NV]; ds=[d for d in ds if d]
+                res[zona]=(min(d[0] for d in ds),ds)   # el punto más cercano (o más metido) de esa zona
+            for zona,(dmin,ds) in res.items():
+                if dmin>0.012: problemas.append(f"t={t}: {zona} del pie {s} flota ({dmin*100:.1f} cm)")
+                if dmin<-0.008: problemas.append(f"t={t}: {zona} del pie {s} atraviesa ({-dmin*100:.1f} cm)")
+            # ángulo de la planta: plano por los puntos más bajos del talón y de la parte delantera
+            ps=[W(i) for i in PR[s]["talon"]+PR[s]["delante"] if i<NV]
+            import numpy as np
+            P=np.array([tuple(p) for p in ps]); c=P.mean(0); w,V=np.linalg.eigh(np.cov((P-c).T)); n=Vector(tuple(V[:,0]))
+            nsup=res["talon"][1][0][1]
+            ang=math.degrees(math.acos(min(1,abs(n.dot(nsup)))))
+            if ang>10: problemas.append(f"t={t}: planta del pie {s} a {ang:.0f}° de la superficie")
+            # tobillo y rodilla
+            K=rig.matrix_world@pb[f"lowerleg01.{s}"].head; A_=rig.matrix_world@pb[f"foot.{s}"].head; Hh=rig.matrix_world@pb[f"upperleg02.{s}"].head
+            fw=(rig.matrix_world.to_3x3()@pb[f"foot.{s}"].matrix.to_3x3()@(B[f"foot.{s}"].matrix_local.to_3x3().inverted()@Vector((0,-1,0)))).normalized()
+            u=(K-A_).normalized(); u0=(B[f"lowerleg01.{s}"].head_local-B[f"foot.{s}"].head_local).normalized()
+            dors=math.degrees(Vector((0,-1,0)).angle(u0))-math.degrees(fw.angle(u))
+            if dors>25: problemas.append(f"t={t}: tobillo {s} doblado hacia arriba {dors:.0f}° (máx. ~25°)")
+            if dors<-45: problemas.append(f"t={t}: tobillo {s} doblado hacia abajo {-dors:.0f}° (máx. ~45°)")
+            nrm=(Hh-A_).cross(fw)
+            off=(K-A_).dot(nrm.normalized()) if nrm.length>1e-6 else 0
+            if abs(off)>0.03: problemas.append(f"t={t}: rodilla {s} fuera de la línea del pie {off*100:+.1f} cm")
+            # deslizamiento sobre la superficie (en coordenadas del objeto)
+            o=res["talon"][1][0][3]; loc_rel=o.matrix_world.inverted()@W([i for i in PR[s]["talon"] if i<NV][0])
+            if quietos and s in prev:
+                d=(loc_rel-prev[s]).length*o.matrix_world.to_scale()[0]
+                if d>0.005: problemas.append(f"t={t}: pie {s} se desliza {d*100:.1f} cm")
+            prev[s]=loc_rel
+            if s=="L": log(f"PIERNAS t={t}: talón {res['talon'][0]*100:+.1f} cm · delante {res['delante'][0]*100:+.1f} cm · planta {ang:.0f}° · tobillo {dors:+.0f}° · rodilla {off*100:+.1f} cm")
+        he.to_mesh_clear()
+    for p in problemas: log("PIERNAS ✗",p)
+    if not problemas: log("PIERNAS ✓ sin problemas")
     return problemas

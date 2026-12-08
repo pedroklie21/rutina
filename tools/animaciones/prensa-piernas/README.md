@@ -1,0 +1,28 @@
+# Animaciones · Prensa de piernas (`prensa-piernas`)
+
+Lote 2 de C-14, renderizado el 2026-12-08 (versión corregida con las notas de Pedro). **2D en la tarjeta del ejercicio y 3D al tocar "Ver en 3D".**
+
+## Archivos listos (`salida/`)
+| Archivo | Qué es |
+|---|---|
+| `animacion-2d.svg` | 2D en bucle (vista lateral, 30 posturas), generada desde el 3D. Colores con `--body`, `--muted` y `--accent` con valor de respaldo. Quieta con `prefers-reduced-motion` |
+| `inicio-2d.svg`, `fin-2d.svg` | Pose inicial y final en 2D (quietas) |
+| `animacion-3d-720.webm` | 3D en bucle, 720 × 540, VP9 con transparencia, **60 fps**, 3,6 s (216 cuadros) |
+| `animacion-3d-480.webm` | Igual, 480 × 360 |
+| `poster-3d.webp` | Primer cuadro del 3D |
+
+Músculo principal en rojo: cuádriceps. Secundarios en rojo suave: glúteos y aductores.
+Técnica: respaldo a 25° del piso, carro a 45°; pies altos en la plataforma; baja acercando las rodillas al pecho (muslo a ~60° del tronco, rodilla ≈ 106°) sin despegar la cadera ni la espalda baja; pies quietos sobre la plataforma.
+Referencias: free-exercise-db "Leg Press" (dominio público); guías de PureGym, WebMD, Gravitus y GymGeek.
+
+Límite conocido: Safari (iPhone) no reproduce VP9 con transparencia.
+
+## Cómo se generan
+- Base común en `tools/animaciones/_base/` (`construir.py prensa-piernas` arma `blender/prensa_piernas.py` y sus .bat). Guía completa: `claude/10_Guia_animaciones.md` del proyecto.
+- **3D:** Blender 5.3 + MPFB 2 (MakeHuman). En el PC de Pedro (GTX 1070 Ti, OptiX): `blender/2_animacion_prensa_piernas.bat` (216 cuadros, ~17 min). WebM con ffmpeg a `-framerate 60` (720: `-crf 36`; 480: `-crf 38`).
+- **2D:** modo `plano` del mismo guion (siluetas planas, contornos y sombras) y `_base/vectorizar.py` (potrace) para el SVG.
+- Revisión automática (modos `revisar` y `revisar_piernas`) en 5 momentos del movimiento: huesos rígidos (solo se doblan las articulaciones), sin partes del cuerpo dentro del equipo, apoyos cumplidos, planta completa apoyada, tobillos en rango, rodillas en la línea del pie y pies quietos.
+
+## Licencias
+- Personaje y esqueleto: MakeHuman / MPFB 2, assets CC0. Blender es GPL; lo que renderiza es del autor.
+- Máquina genérica modelada a partir de referencias públicas de técnica; guiones y dibujos: contenido propio del proyecto.
