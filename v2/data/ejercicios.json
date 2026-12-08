@@ -1433,9 +1433,10 @@
    ],
    "consejo": "Pies a media plataforma; súbelos un poco para cargar más el glúteo. Baja hasta que el muslo quede al menos paralelo.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/sentadilla-hack/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/sentadilla-hack/animacion-3d-720.webm",
+    "poster": "media/ejercicios/sentadilla-hack/poster-3d.webp"
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
    "activo": true,
@@ -1535,9 +1536,10 @@
    ],
    "consejo": "Baja hasta donde la espalda baja no se despegue del respaldo. No bloquees las rodillas arriba.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/prensa-piernas/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/prensa-piernas/animacion-3d-720.webm",
+    "poster": "media/ejercicios/prensa-piernas/poster-3d.webp"
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
    "activo": true,
@@ -5003,9 +5005,10 @@
    ],
    "consejo": "La barra guiada ayuda a aprender la bisagra. Cadera atrás y espalda recta; para cuando sientas el estiramiento.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/peso-muerto-rumano-smith/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/peso-muerto-rumano-smith/animacion-3d-720.webm",
+    "poster": "media/ejercicios/peso-muerto-rumano-smith/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Smith Machine Stiff-Legged Deadlift",
    "activo": true
