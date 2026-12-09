@@ -820,9 +820,10 @@
    ],
    "consejo": "Codos apoyados en las almohadillas. Sube hasta la altura de los hombros, sin encogerlos.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/elevaciones-laterales-maquina/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/elevaciones-laterales-maquina/animacion-3d-720.webm",
+    "poster": "media/ejercicios/elevaciones-laterales-maquina/poster-3d.webp"
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
    "activo": true,
@@ -1401,9 +1402,10 @@
    ],
    "consejo": "Acostado, baja la barra hacia la frente o justo detrás de la cabeza, moviendo solo los codos.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/press-frances-barra-z/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/press-frances-barra-z/animacion-3d-720.webm",
+    "poster": "media/ejercicios/press-frances-barra-z/poster-3d.webp"
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
    "activo": true
@@ -4477,9 +4479,10 @@
    ],
    "consejo": "Empuja las manijas hacia abajo hasta estirar los brazos, con la espalda pegada al respaldo.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/fondos-maquina/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/fondos-maquina/animacion-3d-720.webm",
+    "poster": "media/ejercicios/fondos-maquina/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Dip Machine",
    "activo": true,
