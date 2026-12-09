@@ -65,11 +65,12 @@ test("la animación del press de banca se prepara bien y conserva sus colores de
 test("ejercicios.json: media válida y los ejercicios con animación con sus archivos", () => {
   const problemas = json.ejercicios.flatMap(problemasMedia);
   assert.deepEqual(problemas, []);
-  // C-14 lote 1 (alfa.26), lote 2 (alfa.27), lote 3 (alfa.28) y lote 4 (alfa.29): los 13 ejercicios con animación 2D y 3D.
+  // C-14 lote 1 (alfa.26), lote 2 (alfa.27), lote 3 (alfa.28), lote 4 (alfa.29) y lote 5 (alfa.30): los 16 ejercicios con animación 2D y 3D.
   const conMedia = ["press-banca-barra", "remo-inclinado-maquina-discos", "press-hombros-maquina-discos", "jalon-supino",
     "sentadilla-hack", "peso-muerto-rumano-smith", "prensa-piernas",
     "press-inclinado-maquina-discos", "press-banca-smith", "cruces-polea-baja",
-    "press-frances-barra-z", "elevaciones-laterales-maquina", "fondos-maquina"];
+    "press-frances-barra-z", "elevaciones-laterales-maquina", "fondos-maquina",
+    "remo-alto-maquina", "remo-mancuernas-inclinado", "remo-polea-baja"];
   for (const id of conMedia) {
     const e = json.ejercicios.find((x) => x.id === id);
     assert.ok(e, id);
