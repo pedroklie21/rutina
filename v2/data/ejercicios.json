@@ -3956,9 +3956,10 @@
    ],
    "consejo": "Poleas a la altura de los hombros, cables cruzados. Abre los brazos hacia atrás sin encoger los hombros.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/pajaros-polea/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/pajaros-polea/animacion-3d-720.webm",
+    "poster": "media/ejercicios/pajaros-polea/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Cable Rear Delt Fly",
    "activo": true
@@ -4245,9 +4246,10 @@
    "cargaArticular": [],
    "consejo": "Palma hacia dentro; lleva la mancuerna en diagonal hacia el hombro contrario.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/curl-martillo-cruzado/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/curl-martillo-cruzado/animacion-3d-720.webm",
+    "poster": "media/ejercicios/curl-martillo-cruzado/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Cross Body Hammer Curl",
    "activo": true
@@ -4273,9 +4275,10 @@
    ],
    "consejo": "Entre dos poleas altas, brazos abiertos a la altura de los hombros. Lleva las manos hacia la cabeza.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/curl-polea-alta/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/curl-polea-alta/animacion-3d-720.webm",
+    "poster": "media/ejercicios/curl-polea-alta/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): High Cable Curls",
    "activo": true
