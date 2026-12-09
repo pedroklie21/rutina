@@ -32,7 +32,10 @@ def mascaras_musculos(h,rig,principal,secundarios):
         if nombre in ("hombro_frontal","hombro_lateral","hombro_posterior"):
             cap=(1-_ss(0.06,0.098,dS))*_ss(SH.z-0.12,SH.z-0.06,p.z)*_ss(SH.x-0.06,SH.x-0.02,ax)
             if nombre=="hombro_frontal": return cap*_ss(0.15,-0.35,n.y)
-            if nombre=="hombro_posterior": return cap*_ss(-0.05,0.35,n.y)
+            if nombre=="hombro_posterior":
+                # posterior: la parte de atrás del hombro, desde arriba hasta la mitad alta del brazo (no la espalda ni la axila)
+                capP=(1-_ss(0.11,0.15,dS))*_ss(SH.z-0.22,SH.z-0.13,p.z)*_ss(SH.x-0.04,SH.x-0.005,ax)
+                return max(cap*_ss(-0.05,0.35,n.y), capP*_ss(0.15,0.45,n.y)*_ss(-0.02,0.01,(q-SH).dot(Vector((0.6,0,0.8)))+0.03))
             # lateral: la cabeza media cubre el hombro por fuera y baja por el brazo (en reposo el brazo cae en A)
             capL=(1-_ss(0.11,0.15,dS))*_ss(SH.z-0.23,SH.z-0.14,p.z)*_ss(SH.x-0.03,SH.x,ax)
             o=nx*0.6+n.z*0.8                                 # mira hacia afuera y arriba (no la axila)
@@ -89,6 +92,13 @@ def mascaras_musculos(h,rig,principal,secundarios):
         if v.index<len(co) and any(g.group in brazos and g.weight>.3 for g in v.groups):
             if principal in piernas: P[v.index]=0.0
             if any(x in piernas for x in secundarios): Sx[v.index]=max([m(co[v.index],no[v.index],x_) for x_ in secundarios if x_ not in piernas] or [0.0])
+    # y al revés: los músculos del brazo no se pintan en el muslo ni la cadera (en el reposo la mano roza el muslo)
+    piern={g.index for g in h.vertex_groups if g.name.startswith(("upperleg","lowerleg","pelvis","foot","toe"))}
+    brazom=("biceps","triceps","antebrazo","hombro_frontal","hombro_lateral","hombro_posterior")
+    for v in h.data.vertices:
+        if v.index<len(co) and any(g.group in piern and g.weight>.3 for g in v.groups):
+            if principal in brazom: P[v.index]=0.0
+            if any(x in brazom for x in secundarios): Sx[v.index]=max([m(co[v.index],no[v.index],x_) for x_ in secundarios if x_ not in brazom] or [0.0])
     for v in h.data.vertices:   # solo la piel del cuerpo (los ayudantes van al final y no están en la malla evaluada)
         if v.index<len(co) and not any(g.group==body and g.weight>.5 for g in v.groups): P[v.index]=0.0; Sx[v.index]=0.0
     attr=h.data.color_attributes.get("musculo") or h.data.color_attributes.new("musculo",'FLOAT_COLOR','POINT')
