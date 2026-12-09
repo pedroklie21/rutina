@@ -42,7 +42,7 @@ DIAS = [
  dict(corto="Tirón", nombre="Tirón", desc="Espalda, hombros, bíceps y braquial.", tiempo="65–75 min", bloques=[
   B("Tirón vertical", "espalda", ["biceps"], 3, 8, 12, "2 min", ["remo-alto-maquina", "dominadas-supinas", "jalon-agarre-neutro"]),
   B("Remo con apoyo", "espalda", ["biceps", "hombro_posterior"], 3, 8, 10, "2 min", ["remo-mancuernas-inclinado", "remo-maquina-apoyo-pecho", "remo-t"]),
-  B("Remo en polea", "espalda", ["biceps"], 2, 10, 12, "1,5 min", ["remo-polea-una-mano", "remo-trx", "remo-polea-baja"]),
+  B("Remo en polea", "espalda", ["biceps"], 2, 10, 12, "1,5 min", ["remo-polea-baja", "remo-polea-una-mano", "remo-trx"]),
   B("Hombro posterior", "hombro_posterior", ["espalda_media"], 3, 12, 15, "1–1,5 min", ["pajaros-polea", "face-pull", "pajaros-mancuernas"]),
   B("Elevación lateral", "hombro_lateral", [], 3, 12, 15, "1–1,5 min", ["elevacion-lateral-inclinada", "elevaciones-laterales-mancuernas", "elevaciones-laterales-maquina"]),
   B("Curl con bíceps estirado", "biceps", ["antebrazo"], 3, 10, 12, "1,5 min", ["curl-polea-alta", "curl-banco-inclinado", "curl-bayesian-polea"]),
