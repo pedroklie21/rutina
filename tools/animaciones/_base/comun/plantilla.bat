@@ -13,7 +13,8 @@ if not defined BLENDER (
 )
 echo Usando Blender: %BLENDER%
 echo Trabajando en %~nx0 ... no cierres esta ventana. {MSG}
-"%BLENDER%" -b -P "%AQUI%{SCRIPT}" -- {ARGS} "%CARPETA%" > "%AQUI%{SALIDA}" 2>&1
+rem Prioridad baja de Windows: lo que estes usando tiene preferencia y Blender usa lo que sobra.
+start "" /low /b /wait "%BLENDER%" -b -P "%AQUI%{SCRIPT}" -- {ARGS} "%CARPETA%" > "%AQUI%{SALIDA}" 2>&1
 echo.
 echo Listo.
 if not "%~1"=="lote" pause
