@@ -530,9 +530,10 @@
    ],
    "consejo": "Deja que los hombros se estiren hacia delante al volver y luego tira hacia el abdomen sin balancear el torso.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/remo-polea-baja/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/remo-polea-baja/animacion-3d-720.webm",
+    "poster": "media/ejercicios/remo-polea-baja/poster-3d.webp"
    },
    "fuente": "Rutina 5 Días v1.2 (contenido propio)",
    "activo": true
@@ -3130,9 +3131,10 @@
    ],
    "consejo": "Torso inclinado unos 45° con la espalda recta. Tira de las dos mancuernas hacia la cintura.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/remo-mancuernas-inclinado/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/remo-mancuernas-inclinado/animacion-3d-720.webm",
+    "poster": "media/ejercicios/remo-mancuernas-inclinado/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Bent Over Two-Dumbbell Row",
    "activo": true
@@ -3224,9 +3226,10 @@
    "cargaArticular": [],
    "consejo": "Tira de arriba hacia abajo y atrás, entre un jalón y un remo. Pecho apoyado y hombros abajo.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/remo-alto-maquina/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/remo-alto-maquina/animacion-3d-720.webm",
+    "poster": "media/ejercicios/remo-alto-maquina/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Leverage High Row",
    "activo": true,

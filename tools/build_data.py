@@ -661,6 +661,21 @@ def main():
             imagenes=[],
             video="media/ejercicios/fondos-maquina/animacion-3d-720.webm",
             poster="media/ejercicios/fondos-maquina/poster-3d.webp"),
+        "remo-alto-maquina": dict(
+            miniatura="media/ejercicios/remo-alto-maquina/animacion-2d.svg",
+            imagenes=[],
+            video="media/ejercicios/remo-alto-maquina/animacion-3d-720.webm",
+            poster="media/ejercicios/remo-alto-maquina/poster-3d.webp"),
+        "remo-mancuernas-inclinado": dict(
+            miniatura="media/ejercicios/remo-mancuernas-inclinado/animacion-2d.svg",
+            imagenes=[],
+            video="media/ejercicios/remo-mancuernas-inclinado/animacion-3d-720.webm",
+            poster="media/ejercicios/remo-mancuernas-inclinado/poster-3d.webp"),
+        "remo-polea-baja": dict(
+            miniatura="media/ejercicios/remo-polea-baja/animacion-2d.svg",
+            imagenes=[],
+            video="media/ejercicios/remo-polea-baja/animacion-3d-720.webm",
+            poster="media/ejercicios/remo-polea-baja/poster-3d.webp"),
     }
     assert set(MEDIA) <= ids, set(MEDIA) - ids
     import os
