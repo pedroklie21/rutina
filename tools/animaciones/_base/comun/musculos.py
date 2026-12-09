@@ -33,7 +33,11 @@ def mascaras_musculos(h,rig,principal,secundarios):
             cap=(1-_ss(0.06,0.098,dS))*_ss(SH.z-0.12,SH.z-0.06,p.z)*_ss(SH.x-0.06,SH.x-0.02,ax)
             if nombre=="hombro_frontal": return cap*_ss(0.15,-0.35,n.y)
             if nombre=="hombro_posterior": return cap*_ss(-0.05,0.35,n.y)
-            return cap*_ss(0.25,0.6,nx)*_ss(0.3,-0.1,abs(n.y))
+            # lateral: la cabeza media cubre el hombro por fuera y baja por el brazo (en reposo el brazo cae en A)
+            capL=(1-_ss(0.11,0.15,dS))*_ss(SH.z-0.23,SH.z-0.14,p.z)*_ss(SH.x-0.03,SH.x,ax)
+            o=nx*0.6+n.z*0.8                                 # mira hacia afuera y arriba (no la axila)
+            arriba_fuera=(q-SH).dot(Vector((0.6,0,0.8)))           # por encima y por fuera de la articulación (no la axila)
+            return capL*_ss(0.05,0.35,o)*_ss(0.97,0.75,abs(n.y))*_ss(-0.015,0.015,arriba_fuera)
         if nombre in ("biceps","triceps"):
             t,d=_seg(q,SH,EL)
             w=_ss(0.18,0.35,t)*(1-_ss(0.88,0.98,t))*brazo

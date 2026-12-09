@@ -314,6 +314,18 @@ def huesos_rigidos(tol=3.0):
             d=math.degrees(ya.angle(yb))
             if d>r+tol: out.append(f"{nom} {s} doblado {d-r:.0f}° (los huesos no se doblan)")
     return out
+MUNECA_TOL=globals().get("MUNECA_TOL",15.0)   # grados que la mano se puede salir de la línea del antebrazo
+def munecas_rectas(tol=None):
+    """la mano sigue la línea del antebrazo (pedido de Pedro, 8 dic): solo se dobla en los ejercicios de muñeca,
+    que lo declaran con MUNECA_TOL más alto en la parte CONFIG"""
+    tol=MUNECA_TOL if tol is None else tol
+    out=[]; M=rig.matrix_world.to_3x3(); B=rig.data.bones
+    for s in "LR":
+        fa=(M@pb[f"lowerarm02.{s}"].matrix.to_3x3().col[1]).normalized(); hy=(M@pb[f"wrist.{s}"].matrix.to_3x3().col[1]).normalized()
+        r=math.degrees(B[f"lowerarm02.{s}"].matrix_local.to_3x3().col[1].angle(B[f"wrist.{s}"].matrix_local.to_3x3().col[1]))
+        d=math.degrees(fa.angle(hy))-r
+        if abs(d)>tol: out.append(f"muñeca {s} doblada {abs(d):.0f}° (la mano va en línea con el antebrazo)")
+    return out
 def revisar(pose_fn, ts=(0,0.25,0.5,0.75,1.0), contactos=(), trayectoria=None, ignorar=()):
     """Busca el cuerpo atravesando el equipo, mide contactos (parte del cuerpo ↔ objeto) y la rectitud de una trayectoria.
     contactos: [(grupo_de_vertices, prefijo_de_objeto, 'apoyado'|'libre')]. trayectoria: función t -> Vector."""
@@ -336,7 +348,7 @@ def revisar(pose_fn, ts=(0,0.25,0.5,0.75,1.0), contactos=(), trayectoria=None, i
                     k=(partes.get(i,"?").split(".")[0],o.name); dentro[k]=max(dentro.get(k,0),dist)
         for (pt,ob),d in sorted(dentro.items(),key=lambda x:-x[1])[:8]:
             if d>0.008: problemas.append(f"t={t}: {pt} atraviesa {ob} ({d*100:.1f} cm)")
-        for pr in huesos_rigidos(): problemas.append(f"t={t}: {pr}")
+        for pr in huesos_rigidos()+munecas_rectas(): problemas.append(f"t={t}: {pr}")
         for grupo,pref,tipo in contactos:
             gi=h.vertex_groups[grupo].index
             vs=[h.matrix_world@me.vertices[v.index].co for v in h.data.vertices if v.index<len(me.vertices) and any(g.group==gi and g.weight>.5 for g in v.groups)]
