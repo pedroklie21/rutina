@@ -480,9 +480,9 @@
           "descanso": "1,5 min",
           "nota": null,
           "opciones": [
+            "remo-polea-baja",
             "remo-polea-una-mano",
-            "remo-trx",
-            "remo-polea-baja"
+            "remo-trx"
           ]
         },
         {
