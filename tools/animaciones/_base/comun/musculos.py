@@ -101,6 +101,10 @@ def mascaras_musculos(h,rig,principal,secundarios):
             if any(x in brazom for x in secundarios): Sx[v.index]=max([m(co[v.index],no[v.index],x_) for x_ in secundarios if x_ not in brazom] or [0.0])
     for v in h.data.vertices:   # solo la piel del cuerpo (los ayudantes van al final y no están en la malla evaluada)
         if v.index<len(co) and not any(g.group==body and g.weight>.5 for g in v.groups): P[v.index]=0.0; Sx[v.index]=0.0
+    lado=EJ.get("lado")                 # ejercicio a un brazo: solo se pinta el lado que trabaja ("L" = +x, "R" = -x en el reposo)
+    if lado in ("L","R"):
+        for i in range(len(co)):
+            if (lado=="R" and co[i].x>0.02) or (lado=="L" and co[i].x<-0.02): P[i]=0.0; Sx[i]=0.0
     attr=h.data.color_attributes.get("musculo") or h.data.color_attributes.new("musculo",'FLOAT_COLOR','POINT')
     for i in range(len(co)): attr.data[i].color=(P[i],Sx[i],0,1)
     rig.data.pose_position='POSE'
