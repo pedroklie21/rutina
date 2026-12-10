@@ -2718,9 +2718,10 @@
    ],
    "consejo": "Acostado con la espalda apoyada, como un press de banca guiado. Pies firmes, omóplatos juntos y baja hasta sentir el estiramiento del pecho sin despegar los hombros del respaldo.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/press-supino-maquina-discos/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/press-supino-maquina-discos/animacion-3d-720.webm",
+    "poster": "media/ejercicios/press-supino-maquina-discos/poster-3d.webp"
    },
    "fuente": "Contenido propio",
    "activo": true,
@@ -3891,9 +3892,10 @@
    ],
    "consejo": "De lado sobre un banco inclinado o sujeto a un poste y echado hacia fuera. El hombro trabaja más estirado.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/elevacion-lateral-inclinada/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/elevacion-lateral-inclinada/animacion-3d-720.webm",
+    "poster": "media/ejercicios/elevacion-lateral-inclinada/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): One-Arm Incline Lateral Raise",
    "activo": true
@@ -4578,9 +4580,10 @@
    ],
    "consejo": "Antebrazos sobre los muslos, palmas hacia arriba. Sube y baja solo la muñeca, con rango completo.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/curl-muneca-mancuernas/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/curl-muneca-mancuernas/animacion-3d-720.webm",
+    "poster": "media/ejercicios/curl-muneca-mancuernas/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Seated Dumbbell Palms-Up Wrist Curl",
    "activo": true
