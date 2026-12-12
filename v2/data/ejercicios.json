@@ -4861,9 +4861,10 @@
    ],
    "consejo": "Pie de atrás sobre un banco. La barra guiada da estabilidad para cargar más peso.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/sentadilla-bulgara-smith/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/sentadilla-bulgara-smith/animacion-3d-720.webm",
+    "poster": "media/ejercicios/sentadilla-bulgara-smith/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Smith Single-Leg Split Squat",
    "activo": true
@@ -4889,9 +4890,10 @@
    ],
    "consejo": "Igual que la extensión normal, pero de a una pierna. Sirve para igualar los dos lados.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/extension-cuadriceps-una-pierna/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/extension-cuadriceps-una-pierna/animacion-3d-720.webm",
+    "poster": "media/ejercicios/extension-cuadriceps-una-pierna/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Single-Leg Leg Extension",
    "activo": true,
@@ -5112,9 +5114,10 @@
    "cargaArticular": [],
    "consejo": "Espalda en el suelo y barra sobre la cadera, con almohadilla. Sube la cadera y aprieta 1 segundo. Rango más corto que el hip thrust.",
    "media": {
-    "miniatura": null,
+    "miniatura": "media/ejercicios/puente-gluteo-barra/animacion-2d.svg",
     "imagenes": [],
-    "video": null
+    "video": "media/ejercicios/puente-gluteo-barra/animacion-3d-720.webm",
+    "poster": "media/ejercicios/puente-gluteo-barra/poster-3d.webp"
    },
    "fuente": "free-exercise-db (dominio público, Unlicense): Barbell Glute Bridge",
    "activo": true
