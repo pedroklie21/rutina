@@ -706,6 +706,21 @@ def main():
             imagenes=[],
             video="media/ejercicios/curl-muneca-mancuernas/animacion-3d-720.webm",
             poster="media/ejercicios/curl-muneca-mancuernas/poster-3d.webp"),
+        "sentadilla-bulgara-smith": dict(
+            miniatura="media/ejercicios/sentadilla-bulgara-smith/animacion-2d.svg",
+            imagenes=[],
+            video="media/ejercicios/sentadilla-bulgara-smith/animacion-3d-720.webm",
+            poster="media/ejercicios/sentadilla-bulgara-smith/poster-3d.webp"),
+        "puente-gluteo-barra": dict(
+            miniatura="media/ejercicios/puente-gluteo-barra/animacion-2d.svg",
+            imagenes=[],
+            video="media/ejercicios/puente-gluteo-barra/animacion-3d-720.webm",
+            poster="media/ejercicios/puente-gluteo-barra/poster-3d.webp"),
+        "extension-cuadriceps-una-pierna": dict(
+            miniatura="media/ejercicios/extension-cuadriceps-una-pierna/animacion-2d.svg",
+            imagenes=[],
+            video="media/ejercicios/extension-cuadriceps-una-pierna/animacion-3d-720.webm",
+            poster="media/ejercicios/extension-cuadriceps-una-pierna/poster-3d.webp"),
     }
     assert set(MEDIA) <= ids, set(MEDIA) - ids
     import os
