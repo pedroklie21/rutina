@@ -1,0 +1,28 @@
+# Animaciones · Extensión de cuádriceps a una pierna (`extension-cuadriceps-una-pierna`)
+
+Lote 8 de C-14, renderizado el 2026-12-10. **2D en la tarjeta del ejercicio y 3D al tocar "Ver en 3D".**
+
+## Archivos listos (`salida/`)
+| Archivo | Qué es |
+|---|---|
+| `animacion-2d.svg` | 2D en bucle (vista de lado, 30 posturas), generada desde el 3D. Colores con `--body`, `--muted` y `--accent` con valor de respaldo. Quieta con `prefers-reduced-motion` |
+| `inicio-2d.svg`, `fin-2d.svg` | Pose inicial y final en 2D (quietas) |
+| `animacion-3d-720.webm` | 3D en bucle, 720 × 540, VP9 con transparencia, **60 fps**, 3,6 s (216 cuadros) |
+| `animacion-3d-480.webm` | Igual, 480 × 360 |
+| `poster-3d.webp` | Primer cuadro del 3D |
+
+Músculo principal en rojo: cuádriceps (solo la pierna que trabaja).
+Técnica: sentado con la espalda en el respaldo y las manos en las manijas del asiento. El eje de la palanca está alineado con la rodilla y el rodillo apoya en la parte baja de la tibia. La pierna izquierda estira la rodilla desde ~90° hasta casi recta, sin trabar, y baja con control; el pie acompaña la tibia. La pierna derecha descansa detrás del rodillo.
+Referencias: free-exercise-db "Single-Leg Leg Extension" (dominio público) y guías de técnica de la máquina de extensión (ACE, StrengthLog).
+
+Límite conocido: Safari (iPhone) no reproduce VP9 con transparencia.
+
+## Cómo se generan
+- Base común en `tools/animaciones/_base/` (`construir.py extension-cuadriceps-una-pierna` arma `blender/extension_cuadriceps_una_pierna.py` y sus .bat). Guía completa: `claude/10_Guia_animaciones.md` del proyecto.
+- **3D:** Blender 5.3 + MPFB 2 (MakeHuman). En el PC de Pedro (GTX 1070 Ti, OptiX): `blender/2_animacion_extension_cuadriceps_una_pierna.bat` (216 cuadros, ~17 min, prioridad baja). WebM con ffmpeg a `-framerate 60` (720: `-crf 36`; 480: `-crf 38`).
+- **2D:** modo `plano` del mismo guion (siluetas planas, contornos y sombras) y `_base/vectorizar.py` (potrace) para el SVG.
+- Revisión automática (modos `revisar` y `revisar_piernas`) en 5 momentos del movimiento: huesos rígidos (solo se doblan las articulaciones), manos en línea con el antebrazo (muñecas rectas, C-24; manijas perpendiculares al antebrazo), muslo apoyado en el asiento, rodillo apoyado en la tibia, sin partes del cuerpo dentro del equipo, apoyos cumplidos, planta completa apoyada, tobillos en rango, rodillas en la línea del pie y pies quietos.
+
+## Licencias
+- Personaje y esqueleto: MakeHuman / MPFB 2, assets CC0. Blender es GPL; lo que renderiza es del autor.
+- Máquina genérica modelada a partir de referencias públicas; guiones y dibujos: contenido propio del proyecto.

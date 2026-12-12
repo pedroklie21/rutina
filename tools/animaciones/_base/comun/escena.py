@@ -424,6 +424,7 @@ def revisar_piernas(pose_fn, superficies, ts=(0,0.25,0.5,0.75,1.0), quietos=True
         W=lambda i: h.matrix_world@me.vertices[i].co
         NV=len(me.vertices)
         for s in "LR":
+            if superficies.get(s) is None: continue      # pie que no apoya la planta (p. ej. el de atrás sobre un banco)
             obs=[o for o in sc.objects if o.type=='MESH' and o.name.startswith(superficies[s])]
             def dist(p):
                 best=None
@@ -456,6 +457,8 @@ def revisar_piernas(pose_fn, superficies, ts=(0,0.25,0.5,0.75,1.0), quietos=True
             if dors>25: problemas.append(f"t={t}: tobillo {s} doblado hacia arriba {dors:.0f}° (máx. ~25°)")
             if dors<-45: problemas.append(f"t={t}: tobillo {s} doblado hacia abajo {-dors:.0f}° (máx. ~45°)")
             nrm=(Hh-A_).cross(fw)
+            if nrm.length<0.30*(Hh-A_).length:          # cadera casi en la línea del pie (acostado): el plano queda mal definido;
+                nrm=fw.cross(Vector((0,0,1)))            # se usa el plano vertical del pie (tobillo + punta)
             off=(K-A_).dot(nrm.normalized()) if nrm.length>1e-6 else 0
             if abs(off)>0.03: problemas.append(f"t={t}: rodilla {s} fuera de la línea del pie {off*100:+.1f} cm")
             # deslizamiento sobre la superficie (en coordenadas del objeto)
